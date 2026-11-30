@@ -42,6 +42,28 @@ object IconPaths {
     const val FLAME = "M12 2.5c1 4 5 5.5 5 10a5 5 0 0 1 -10 0c0 -2.5 1.5 -3.5 2 -5.5c1 1.5 1.5 2 2.5 2.5C11.5 7 11 4.5 12 2.5z"
     const val CAMERA = "M4 8.5h3.2l1.8 -2.5h6l1.8 2.5H20v10.5H4zM12 10.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0 -6.4z"
     const val UNDO = "M9 14L4 9l5 -5M4 9h10a6 6 0 0 1 0 12h-3"
+    const val STAR = "M12 3.5l2.6 5.3l5.9 0.9l-4.3 4.1l1 5.8L12 16.9l-5.2 2.7l1 -5.8L3.5 9.7l5.9 -0.9z"
+    const val HEART = "M12 20s-7 -4.4 -7 -10a4 4 0 0 1 7 -2.6A4 4 0 0 1 19 10c0 5.6 -7 10 -7 10z"
+    const val BOOK = "M5 4.5h5.5a2 2 0 0 1 1.5 0.8a2 2 0 0 1 1.5 -0.8H19v14h-5.5a1.5 1.5 0 0 0 -1.5 1.2a1.5 1.5 0 0 0 -1.5 -1.2H5zM12 5.3v14"
+    const val WALK = "M13 4.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0 -3zM10 21l2 -6l2.5 2.5V21M8 12l2.5 -3.5h3l2 3l2.5 1M10.5 8.5L9 14"
+    const val NOTE = "M4 20h4L19 9l-4 -4L4 16zM13.5 6.5l4 4"
+    const val CALENDAR = "M4 6.5h16V20H4zM4 10.5h16M8.5 4v4M15.5 4v4"
+    const val TODO = "M4 6.5l1.5 1.5l3 -3M11 7h9M4 12.5l1.5 1.5l3 -3M11 13h9M11 19h9M5 19h2"
+    const val FLAG = "M6 21V4h11l-2 4l2 4H6"
+    const val ALARM = "M12 6.5a7 7 0 1 0 0 14a7 7 0 1 0 0 -14zM12 10v3.5l2 1.5M5 4.5l-2 2M19 4.5l2 2"
+    const val TRASH = "M5 7h14M10 7V5h4v2M7 7l1 13h8l1 -13"
+    const val SPARK = "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8 -5.2L5 10l5.2 -1.8zM18.5 15.5l0.7 1.8l1.8 0.7l-1.8 0.7l-0.7 1.8l-0.7 -1.8l-1.8 -0.7l1.8 -0.7z"
+    const val CLOSE = "M6 6l12 12M18 6L6 18"
+    const val MINUS = "M5 12h14"
+
+    /** Icons offered for custom check-in items, by key. */
+    val choices: Map<String, String> = linkedMapOf(
+        "sun" to SUN, "moon" to MOON, "bowl" to BOWL, "drop" to DROP, "leaf" to LEAF,
+        "brush" to BRUSH, "mood" to MOOD, "pill" to PILL, "fruit" to FRUIT, "scale" to SCALE,
+        "walk" to WALK, "book" to BOOK, "heart" to HEART, "star" to STAR, "bell" to BELL, "note" to NOTE,
+    )
+
+    fun byKey(key: String): String = choices[key] ?: STAR
 }
 
 /**
@@ -130,6 +152,24 @@ object Habits {
 
     /** Water reminders fire at these times until the day's goal is reached. */
     val waterSlots: List<LocalTime> = (0 until 8).map { LocalTime.of(8, 30).plusMinutes(90L * it) }
+
+    private val reminderTitles = mapOf(
+        "wake" to "早上好，该起床啦",
+        "wash" to "该洗漱啦",
+        "breakfast" to "该吃早饭啦",
+        "med" to "该吃药啦",
+        "weight" to "该称体重啦",
+        GUT to "今天肠道通畅吗",
+        "sun" to "出去晒晒太阳吧",
+        "lunch" to "该吃午饭啦",
+        "fruit" to "今天吃水果蔬菜了吗",
+        "dinner" to "该吃晚饭啦",
+        "mood" to "今天心情怎么样",
+        "sleep" to "该准备睡觉啦",
+    )
+
+    fun reminderTitle(h: Habit): String =
+        if (h.builtIn && h.id in reminderTitles) reminderTitles.getValue(h.id) else "到点啦：${h.name}"
 
     fun group(id: String) = groups.first { it.id == id }
     fun item(id: String) = items.firstOrNull { it.id == id }

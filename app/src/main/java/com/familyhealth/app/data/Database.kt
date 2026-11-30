@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -58,16 +60,43 @@ interface CheckInDao {
     @Query("DELETE FROM check_ins WHERE date = :date AND itemId = :itemId")
     suspend fun deleteItem(date: String, itemId: String)
 
+    @Query("SELECT * FROM check_ins WHERE date BETWEEN :from AND :to")
+    suspend fun range(from: String, to: String): List<CheckIn>
+
     @Query("DELETE FROM check_ins WHERE id = (SELECT id FROM check_ins WHERE date = :date AND itemId = :itemId ORDER BY createdAt DESC LIMIT 1)")
     suspend fun deleteLatest(date: String, itemId: String)
 }
 
-@Database(entities = [CheckIn::class], version = 1, exportSchema = true)
+@Database(entities = [CheckIn::class, Habit::class, Entry::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
+    abstract fun habits(): HabitDao
+    abstract fun entries(): EntryDao
 
     companion object {
+        /** v2 adds editable check-in items and the journal / to-do / event list; old check-ins are kept. */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `habits` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL, " +
+                        "`color` TEXT NOT NULL, `detail` TEXT NOT NULL, `target` INTEGER NOT NULL, `days` INTEGER NOT NULL, " +
+                        "`times` TEXT NOT NULL, `remind` INTEGER NOT NULL, `ringtone` TEXT, `prompt` TEXT NOT NULL, " +
+                        "`builtIn` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, `sort` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, `date` TEXT NOT NULL, `minute` INTEGER, `title` TEXT NOT NULL, " +
+                        "`body` TEXT NOT NULL, `tag` TEXT NOT NULL, `done` INTEGER NOT NULL, `important` INTEGER NOT NULL, " +
+                        "`remind` INTEGER NOT NULL, `lead` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `syncedAt` INTEGER)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_entries_date` ON `entries` (`date`)")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "healthy.db").build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "healthy.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }
