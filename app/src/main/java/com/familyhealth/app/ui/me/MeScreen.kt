@@ -2,7 +2,6 @@ package com.familyhealth.app.ui.me
 
 import android.Manifest
 import android.app.TimePickerDialog
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -73,7 +72,11 @@ import com.familyhealth.app.data.FontSize
 import com.familyhealth.app.data.Habits
 import com.familyhealth.app.data.IconPaths
 import com.familyhealth.app.data.Settings
+import com.familyhealth.app.reminder.PhoneBrand
 import com.familyhealth.app.reminder.Reminders
+import com.familyhealth.app.reminder.ignoresBatteryOptimizations
+import com.familyhealth.app.reminder.openAppSettings
+import com.familyhealth.app.reminder.requestIgnoreBatteryOptimizations
 import com.familyhealth.app.ui.components.Card
 import com.familyhealth.app.ui.components.IconTile
 import com.familyhealth.app.ui.components.Segmented
@@ -104,6 +107,8 @@ fun MeScreen(container: AppContainer, contentPadding: PaddingValues) {
     }
     val notifOk = remember(resumeTick) { notificationsAllowed(context) }
     val exactOk = remember(resumeTick) { Reminders.canScheduleExact(context) }
+    val batteryOk = remember(resumeTick) { ignoresBatteryOptimizations(context) }
+    val brand = remember { PhoneBrand.current() }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumeTick++ }
 
     LazyColumn(
@@ -146,15 +151,17 @@ fun MeScreen(container: AppContainer, contentPadding: PaddingValues) {
 
         item(key = "setup") {
             ReminderSetup(
+                brand = brand,
                 notifOk = notifOk,
                 exactOk = exactOk,
+                batteryOk = batteryOk,
                 onNotif = {
                     if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else openAppSettings(context)
                 },
                 onExact = { openExactAlarmSettings(context) },
-                onAutostart = { openAutostart(context) },
-                onBattery = { openAppSettings(context) },
+                onAutostart = { brand.openAutostart(context) },
+                onBattery = { if (batteryOk) openAppSettings(context) else requestIgnoreBatteryOptimizations(context) },
                 onTest = {
                     Reminders.scheduleTest(context)
                     Toast.makeText(context, "5 秒后会收到一条测试提醒", Toast.LENGTH_SHORT).show()
@@ -331,8 +338,10 @@ private fun SectionHeader(title: String, sub: String) {
 /** The Redmi checklist: MIUI kills background apps unless these are set. */
 @Composable
 private fun ReminderSetup(
+    brand: PhoneBrand,
     notifOk: Boolean,
     exactOk: Boolean,
+    batteryOk: Boolean,
     onNotif: () -> Unit,
     onExact: () -> Unit,
     onAutostart: () -> Unit,
@@ -341,13 +350,17 @@ private fun ReminderSetup(
     modifier: Modifier = Modifier,
 ) {
     Card(modifier) {
-        SectionHeader("让提醒准时响", "红米手机需要设置一下，不然锁屏后可能收不到提醒")
+        SectionHeader("让提醒准时响", "${brand.label}需要设置一下，不然锁屏后可能收不到提醒")
         SetupStep(1, "允许通知", if (notifOk) "已开启" else "点这里开启", done = notifOk, onClick = onNotif)
         if (Build.VERSION.SDK_INT >= 31) {
             SetupStep(2, "允许准时提醒", if (exactOk) "已开启" else "点这里，打开「闹钟和提醒」", done = exactOk, onClick = onExact)
         }
-        SetupStep(3, "允许自启动", "在设置里打开「自启动」", done = null, onClick = onAutostart)
-        SetupStep(4, "省电策略选「无限制」", "应用信息 → 省电策略 → 无限制", done = null, onClick = onBattery)
+        SetupStep(
+            3, "不限制后台耗电",
+            if (batteryOk) "已允许 · 也可以再看看：${brand.batteryHint}" else "点这里，选「允许」",
+            done = batteryOk, onClick = onBattery,
+        )
+        SetupStep(4, brand.autostartTitle, brand.autostartHint, done = null, onClick = onAutostart)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -392,15 +405,6 @@ private fun notificationsAllowed(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     else androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-private fun openAppSettings(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
-}
-
 private fun openExactAlarmSettings(context: Context) {
     if (Build.VERSION.SDK_INT < 31) return
     runCatching {
@@ -411,17 +415,3 @@ private fun openExactAlarmSettings(context: Context) {
     }.onFailure { openAppSettings(context) }
 }
 
-/** MIUI's autostart manager; falls back to the app's settings page on other phones. */
-private fun openAutostart(context: Context) {
-    val candidates = listOf(
-        ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
-        ComponentName("com.miui.securitycenter", "com.miui.powercenter.PowerSettings"),
-    )
-    for (c in candidates) {
-        val ok = runCatching {
-            context.startActivity(Intent().setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.isSuccess
-        if (ok) return
-    }
-    openAppSettings(context)
-}
