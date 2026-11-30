@@ -103,7 +103,7 @@ private fun buildStats(weekStart: LocalDate, today: LocalDate, checks: List<Chec
 }
 
 @Composable
-fun RecordsScreen(container: AppContainer, contentPadding: PaddingValues) {
+fun RecordsScreen(container: AppContainer, contentPadding: PaddingValues, showTitle: Boolean = true) {
     val now by rememberNow()
     val today = now.toLocalDate()
     var week by rememberSaveable { mutableIntStateOf(0) }
@@ -135,7 +135,7 @@ fun RecordsScreen(container: AppContainer, contentPadding: PaddingValues) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp).appear(0),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("记录", style = Type.Title)
+                    if (showTitle) Text("统计", style = Type.Title)
                     Text(
                         "${weekStart.monthValue}月${weekStart.dayOfMonth}日 – ${weekStart.plusDays(6).monthValue}月${weekStart.plusDays(6).dayOfMonth}日",
                         style = Type.Small,

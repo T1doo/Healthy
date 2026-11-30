@@ -1,0 +1,255 @@
+package com.familyhealth.app.data
+
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * A check-in task, built in or made by the user.
+ *
+ * @param detail what the check-in records besides "done": none, mood, meal, gut or water
+ * @param target how many check-ins a day completes it
+ * @param days weekdays it is due, bit 0 = Monday … bit 6 = Sunday
+ * @param times reminder times, "07:00,12:30"
+ * @param remind 0 off, 1 notification, 2 ring like an alarm
+ * @param ringtone sound for ring mode; null means the phone's default alarm
+ * @param prompt the question asked when checking in, e.g. "昨晚睡得怎么样？"
+ */
+@Entity(tableName = "habits")
+data class Habit(
+    @PrimaryKey val id: String,
+    val name: String,
+    val icon: String,
+    val color: String,
+    val detail: String = Detail.NONE,
+    val target: Int = 1,
+    val days: Int = Days.EVERY,
+    val times: String = "",
+    val remind: Int = Remind.NOTIFY,
+    val ringtone: String? = null,
+    val prompt: String = "",
+    val builtIn: Boolean = false,
+    val enabled: Boolean = true,
+    val sort: Int = 0,
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    val category: Category get() = runCatching { Category.valueOf(color) }.getOrDefault(Category.Med)
+    val iconPath: String get() = IconPaths.byKey(icon)
+    val timeList: List<LocalTime>
+        get() = times.split(",").mapNotNull { t -> runCatching { LocalTime.parse(t.trim()) }.getOrNull() }.sorted()
+    val firstTime: LocalTime? get() = timeList.firstOrNull()
+    fun dueOn(date: LocalDate): Boolean = Days.has(days, date.dayOfWeek)
+    val isWater: Boolean get() = detail == Detail.WATER
+}
+
+object Detail {
+    const val NONE = "none"
+    const val MOOD = "mood"
+    const val MEAL = "meal"
+    const val GUT = "gut"
+    const val WATER = "water"
+
+    /** Details that need an answer, so the check-in card opens right after checking. */
+    val asks = setOf(MOOD, MEAL, GUT)
+}
+
+object Remind {
+    const val OFF = 0
+    const val NOTIFY = 1
+    const val RING = 2
+}
+
+object Days {
+    const val EVERY = 0b1111111
+    const val WORKDAYS = 0b0011111
+    const val WEEKEND = 0b1100000
+
+    fun has(mask: Int, d: DayOfWeek) = mask and (1 shl (d.value - 1)) != 0
+    fun toggle(mask: Int, d: DayOfWeek) = mask xor (1 shl (d.value - 1))
+
+    fun label(mask: Int): String = when (mask) {
+        EVERY -> "每天"
+        WORKDAYS -> "工作日"
+        WEEKEND -> "周末"
+        0 -> "不重复"
+        else -> "每周" + DayOfWeek.entries.filter { has(mask, it) }.joinToString("") { "一二三四五六日"[it.value - 1].toString() }
+    }
+}
+
+/** A journal note, a to-do or a calendar event. */
+@Entity(tableName = "entries", indices = [Index("date")])
+data class Entry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val kind: String,
+    /** yyyy-MM-dd; empty for a to-do with no date. */
+    val date: String,
+    /** Minute of the day, or null for "any time". */
+    val minute: Int? = null,
+    val title: String,
+    val body: String = "",
+    val tag: String = "",
+    val done: Boolean = false,
+    val important: Boolean = false,
+    val remind: Int = Remind.OFF,
+    /** Minutes before [minute] to remind. */
+    val lead: Int = 0,
+    val createdAt: Long = System.currentTimeMillis(),
+    val syncedAt: Long? = null,
+) {
+    val time: LocalTime? get() = minute?.let { LocalTime.of(it / 60, it % 60) }
+    val localDate: LocalDate? get() = date.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
+
+    companion object {
+        const val NOTE = "note"
+        const val TODO = "todo"
+        const val EVENT = "event"
+
+        /** Tags for journal notes, each with a color. */
+        val noteTags: List<Pair<String, Category>> = listOf(
+            "饮食" to Category.Meal, "睡眠" to Category.Sleep, "肠道" to Category.Gut,
+            "身体" to Category.Weight, "心情" to Category.Mood, "随手记" to Category.Wash,
+        )
+
+        fun tagCategory(tag: String): Category = noteTags.firstOrNull { it.first == tag }?.second ?: Category.Wash
+    }
+}
+
+@Dao
+interface HabitDao {
+    @Query("SELECT * FROM habits ORDER BY sort, createdAt")
+    fun observeAll(): Flow<List<Habit>>
+
+    @Query("SELECT * FROM habits ORDER BY sort, createdAt")
+    suspend fun all(): List<Habit>
+
+    @Query("SELECT * FROM habits WHERE id = :id")
+    suspend fun get(id: String): Habit?
+
+    @Query("SELECT COUNT(*) FROM habits")
+    suspend fun count(): Int
+
+    @Upsert
+    suspend fun upsert(habit: Habit)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(habits: List<Habit>)
+
+    @Query("DELETE FROM habits WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("UPDATE habits SET enabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: String, enabled: Boolean)
+
+    @Query("SELECT COALESCE(MAX(sort), 0) FROM habits")
+    suspend fun maxSort(): Int
+}
+
+@Dao
+interface EntryDao {
+    @Query("SELECT * FROM entries WHERE date BETWEEN :from AND :to ORDER BY date, COALESCE(minute, 1440), createdAt")
+    fun observeRange(from: String, to: String): Flow<List<Entry>>
+
+    /** Undated to-dos and unfinished to-dos from before [today]. */
+    @Query("SELECT * FROM entries WHERE kind = 'todo' AND done = 0 AND (date = '' OR date < :today) ORDER BY important DESC, createdAt")
+    fun observeOpenTodos(today: String): Flow<List<Entry>>
+
+    @Query("SELECT * FROM entries WHERE remind > 0 AND done = 0 AND date >= :from")
+    suspend fun upcomingReminders(from: String): List<Entry>
+
+    @Query("SELECT * FROM entries WHERE id = :id")
+    suspend fun get(id: Long): Entry?
+
+    @Upsert
+    suspend fun upsert(entry: Entry): Long
+
+    @Query("UPDATE entries SET done = :done, syncedAt = NULL WHERE id = :id")
+    suspend fun setDone(id: Long, done: Boolean)
+
+    @Query("DELETE FROM entries WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+class PlanRepository(private val habits: HabitDao, private val entries: EntryDao) {
+    val allHabits: Flow<List<Habit>> = habits.observeAll()
+    suspend fun habitList() = habits.all()
+    suspend fun habit(id: String) = habits.get(id)
+    suspend fun saveHabit(h: Habit) {
+        habits.upsert(if (h.sort == 0 && !h.builtIn) h.copy(sort = habits.maxSort() + 1) else h)
+    }
+    suspend fun deleteHabit(id: String) = habits.delete(id)
+    suspend fun setHabitEnabled(id: String, on: Boolean) = habits.setEnabled(id, on)
+
+    fun entries(from: LocalDate, to: LocalDate): Flow<List<Entry>> = entries.observeRange(from.toString(), to.toString())
+    fun openTodos(today: LocalDate): Flow<List<Entry>> = entries.observeOpenTodos(today.toString())
+    suspend fun entry(id: Long) = entries.get(id)
+    suspend fun saveEntry(e: Entry): Long {
+        val row = entries.upsert(e.copy(syncedAt = null))
+        return if (e.id != 0L) e.id else row
+    }
+    suspend fun setDone(id: Long, done: Boolean) = entries.setDone(id, done)
+    suspend fun deleteEntry(id: Long) = entries.delete(id)
+    suspend fun upcomingReminders(from: LocalDate) = entries.upcomingReminders(from.toString())
+
+    /** First run of this version: turn the old fixed list (and its settings) into editable items. */
+    suspend fun seedIfEmpty(settings: Settings) {
+        if (habits.count() > 0) return
+        habits.insertAll(BuiltIns.habits(settings))
+    }
+}
+
+/** The starting set of items, matching what earlier versions showed. */
+object BuiltIns {
+    private val prompts = mapOf(
+        "wake" to "昨晚睡得怎么样？",
+        "breakfast" to "早饭吃了什么？",
+        "lunch" to "午饭吃了什么？",
+        "dinner" to "晚饭吃了什么？",
+        Habits.GUT to "今天顺畅吗？",
+        "mood" to "今天心情怎么样？",
+        "sleep" to "今天过得怎么样？",
+        "fruit" to "吃了哪些水果蔬菜？",
+        "weight" to "今天多少斤？",
+        "med" to "吃了什么药？",
+    )
+    private val icons = mapOf(
+        IconPaths.SUN to "sun", IconPaths.MOON to "moon", IconPaths.BOWL to "bowl", IconPaths.DROP to "drop",
+        IconPaths.LEAF to "leaf", IconPaths.BRUSH to "brush", IconPaths.MOOD to "mood", IconPaths.PILL to "pill",
+        IconPaths.FRUIT to "fruit", IconPaths.SCALE to "scale",
+    )
+
+    fun habits(settings: Settings): List<Habit> {
+        val list = Habits.items.mapIndexed { i, item ->
+            Habit(
+                id = item.id,
+                name = item.label,
+                icon = icons[item.icon] ?: "star",
+                color = item.category.name,
+                detail = when {
+                    item.id == "mood" -> Detail.MOOD
+                    item.id == Habits.GUT -> Detail.GUT
+                    item.id in Habits.meals -> Detail.MEAL
+                    else -> Detail.NONE
+                },
+                times = settings.timeOf(item).toString(),
+                prompt = prompts[item.id].orEmpty(),
+                builtIn = true,
+                enabled = item.groupId in settings.enabledGroups,
+                sort = i + 1,
+            )
+        }
+        val water = Habit(
+            id = Habits.WATER, name = "喝水", icon = "drop", color = Category.Water.name,
+            detail = Detail.WATER, builtIn = true, enabled = settings.waterEnabled, sort = 0,
+        )
+        return listOf(water) + list
+    }
+}

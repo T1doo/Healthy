@@ -38,5 +38,15 @@ class CheckInRepository(private val dao: CheckInDao) {
         dao.insert(CheckIn(date = date.toString(), itemId = Habits.WATER, value = ml))
     }
 
+    /** One more of a several-times-a-day item. */
+    suspend fun addOne(date: LocalDate, itemId: String, value: Int = 0) {
+        dao.insert(CheckIn(date = date.toString(), itemId = itemId, value = value))
+    }
+
+    suspend fun undoLatest(date: LocalDate, itemId: String) = dao.deleteLatest(date.toString(), itemId)
+
+    suspend fun countOn(date: LocalDate, itemId: String): Int =
+        dao.getDay(date.toString()).count { it.itemId == itemId }
+
     suspend fun undoWater(date: LocalDate) = dao.deleteLatest(date.toString(), Habits.WATER)
 }

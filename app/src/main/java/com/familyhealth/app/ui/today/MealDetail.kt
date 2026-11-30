@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.familyhealth.app.data.DailyItem
+import com.familyhealth.app.data.Habit
 import com.familyhealth.app.data.Habits
 import com.familyhealth.app.data.IconPaths
 import com.familyhealth.app.data.MealNote
@@ -52,7 +52,7 @@ import kotlinx.coroutines.delay
 /** What was eaten and how much: quick picks, a portion, a free note, and (later) a photo. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MealDetail(item: DailyItem, portion: Int, note: String?, onSave: (portion: Int, note: String?) -> Unit) {
+fun MealDetail(item: Habit, portion: Int, note: String?, onSave: (portion: Int, note: String?) -> Unit) {
     val cat = item.category
     val saved = remember(note) { MealNote.decode(note) }
     var foods by remember { mutableStateOf(saved.foods) }
@@ -71,7 +71,7 @@ fun MealDetail(item: DailyItem, portion: Int, note: String?, onSave: (portion: I
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         Text("吃了什么", style = Type.Tiny)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Habits.mealFoods[item.id].orEmpty().forEach { food ->
+            (Habits.mealFoods[item.id] ?: Habits.mealFoods.getValue("lunch")).forEach { food ->
                 val on = food in foods
                 val bg by animateColorAsState(if (on) cat.color else Palette.Field, tween(180), label = "food")
                 val fg by animateColorAsState(if (on) Color.White else Palette.Ink, tween(180), label = "foodText")

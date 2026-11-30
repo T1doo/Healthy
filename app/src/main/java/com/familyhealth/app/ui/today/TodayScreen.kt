@@ -2,15 +2,26 @@ package com.familyhealth.app.ui.today
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,41 +41,46 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyhealth.app.AppContainer
 import com.familyhealth.app.data.Category
-import com.familyhealth.app.data.CheckIn
-import com.familyhealth.app.data.DailyItem
+import com.familyhealth.app.data.Detail
+import com.familyhealth.app.data.Entry
 import com.familyhealth.app.data.Habits
 import com.familyhealth.app.data.IconPaths
 import com.familyhealth.app.data.Settings
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import com.familyhealth.app.ui.components.moodColor
-import com.familyhealth.app.ui.components.MoodSlider
-import com.familyhealth.app.data.MealNote
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.runtime.saveable.rememberSaveable
 import com.familyhealth.app.reminder.Reminders
-import com.familyhealth.app.ui.clock
+import com.familyhealth.app.ui.DayPart
+import com.familyhealth.app.ui.TaskState
+import com.familyhealth.app.ui.answerOf
 import com.familyhealth.app.ui.cnDate
 import com.familyhealth.app.ui.components.Card
 import com.familyhealth.app.ui.components.CheckCircle
-import com.familyhealth.app.ui.components.ChoicePill
 import com.familyhealth.app.ui.components.IconTile
 import com.familyhealth.app.ui.components.RollingNumber
 import com.familyhealth.app.ui.components.SegmentRing
@@ -75,9 +91,13 @@ import com.familyhealth.app.ui.components.pressable
 import com.familyhealth.app.ui.components.tick
 import com.familyhealth.app.ui.greeting
 import com.familyhealth.app.ui.hm
+import com.familyhealth.app.ui.partOf
 import com.familyhealth.app.ui.rememberNow
+import com.familyhealth.app.ui.tasksFor
 import com.familyhealth.app.ui.theme.Palette
 import com.familyhealth.app.ui.theme.Type
+import com.familyhealth.app.ui.timeText
+import com.familyhealth.app.ui.clock
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.random.Random
@@ -88,72 +108,94 @@ fun TodayScreen(
     contentPadding: PaddingValues,
     onOpenWater: () -> Unit,
     onOpenMe: () -> Unit,
+    onOpenAssistant: () -> Unit,
+    onOpenHabits: () -> Unit,
+    onAdd: (kind: String?, date: LocalDate) -> Unit,
+    onEditEntry: (Entry) -> Unit,
 ) {
     val now by rememberNow()
     val today = now.toLocalDate()
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
+    val habits by container.plan.allHabits.collectAsStateWithLifecycle(emptyList())
     val checks by remember(today) { container.repository.day(today) }.collectAsStateWithLifecycle(emptyList())
+    val entries by remember(today) { container.plan.entries(today, today) }.collectAsStateWithLifecycle(emptyList())
+    val openTodos by remember(today) { container.plan.openTodos(today) }.collectAsStateWithLifecycle(emptyList())
     val activeDates by remember(today) { container.repository.activeDates(today.minusDays(400)) }
         .collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val items = settings.activeItems
-    val byItem: Map<String, CheckIn> = checks.filter { it.itemId != Habits.WATER }.associateBy { it.itemId }
+    val tasks = tasksFor(habits, checks, today)
+    val water = habits.firstOrNull { it.isWater && it.enabled }
     val waterMl = checks.filter { it.itemId == Habits.WATER }.sumOf { it.value }
-    val waterDone = settings.waterEnabled && waterMl >= settings.waterGoalMl
-    val nextId = items.firstOrNull { it.id !in byItem }?.id
-    val total = items.size + if (settings.waterEnabled) 1 else 0
-    val done = items.count { it.id in byItem } + if (waterDone) 1 else 0
+    val waterDone = water != null && waterMl >= settings.waterGoalMl
+    val total = tasks.size + if (water != null) 1 else 0
+    val done = tasks.count { it.done } + if (waterDone) 1 else 0
+    val nextId = tasks.firstOrNull { !it.done }?.habit?.id
     val streak = streakOf(activeDates.toSet(), today)
 
-    var celebrate by remember { mutableStateOf(0) }
-    var lastDone by remember { mutableStateOf(-1) }
+    var celebrate by remember { mutableIntStateOf(0) }
+    var lastDone by remember { mutableIntStateOf(-1) }
     LaunchedEffect(done, total) {
         if (lastDone in 0 until total && done == total && total > 0) celebrate++
         lastDone = done
     }
 
-    // The item whose detail panel (mood slider, meal notes) is open.
-    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
 
-    fun toggle(item: DailyItem) {
+    fun tapCircle(t: TaskState) {
         scope.launch {
-            if (item.id in byItem) {
-                container.repository.undo(today, item.id)
-                if (openId == item.id) openId = null
-            } else {
-                val value = if (item.id == Habits.GUT || item.id == "mood") -1 else 0
-                container.repository.checkIn(today, item.id, value)
-                Reminders.dismiss(context, item.id)
-                if (item.id == "mood" || item.id in Habits.meals) openId = item.id
+            val h = t.habit
+            when {
+                h.target > 1 && !t.done -> container.repository.addOne(today, h.id)
+                h.target > 1 -> container.repository.undoLatest(today, h.id)
+                t.done -> container.repository.undo(today, h.id)
+                else -> {
+                    container.repository.checkIn(today, h.id, if (h.detail == Detail.MOOD || h.detail == Detail.GUT) -1 else 0)
+                    if (h.detail in Detail.asks) sheetFor = h.id
+                }
             }
+            if (!t.done) Reminders.dismissHabit(context, h.id)
         }
     }
+
+    val agenda = (entries.filter { it.kind != Entry.NOTE } + openTodos)
+        .distinctBy { it.id }
+        .sortedWith(compareBy({ it.done }, { it.minute ?: 9999 }, { it.createdAt }))
+    val notes = entries.filter { it.kind == Entry.NOTE }
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
                 top = contentPadding.calculateTopPadding() + 14.dp,
-                bottom = contentPadding.calculateBottomPadding() + 20.dp,
+                bottom = contentPadding.calculateBottomPadding() + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") {
-                Header(today, greeting(now), settings.name, Modifier.appear(0), onOpenMe)
+                Header(today, greeting(now), settings.name, Modifier.appear(0), onOpenMe, onOpenAssistant)
             }
             item(key = "summary") {
                 SummaryCard(
-                    segments = items.map { it.category.color to (it.id in byItem) } +
-                        (if (settings.waterEnabled) listOf(Category.Water.color to waterDone) else emptyList()),
+                    segments = tasks.map { it.habit.category.color to it.done } +
+                        (if (water != null) listOf(Category.Water.color to waterDone) else emptyList()),
                     done = done, total = total, streak = streak,
-                    categories = (items.map { it.category } + if (settings.waterEnabled) listOf(Category.Water) else emptyList()).distinct(),
+                    categories = (tasks.map { it.habit.category } + if (water != null) listOf(Category.Water) else emptyList()).distinct(),
                     modifier = Modifier.appear(1),
                 )
             }
-            if (settings.waterEnabled) {
+            item(key = "agenda") {
+                AgendaCard(
+                    agenda, today,
+                    onToggle = { e -> scope.launch { container.plan.setDone(e.id, !e.done) } },
+                    onOpen = onEditEntry,
+                    onAdd = { onAdd(null, today) },
+                    modifier = Modifier.appear(2),
+                )
+            }
+            if (water != null) {
                 item(key = "water") {
                     WaterCard(
                         ml = waterMl, goal = settings.waterGoalMl, cupMl = settings.cupMl,
@@ -164,66 +206,87 @@ fun TodayScreen(
                                 Reminders.dismiss(context, Habits.WATER)
                             }
                         },
-                        modifier = Modifier.appear(2),
+                        modifier = Modifier.appear(3),
                     )
                 }
             }
-            item(key = "list") {
-                Card(Modifier.appear(3).padding(vertical = 0.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        Text("今日打卡", style = Type.Section)
-                        Text("点圆圈完成", style = Type.Small)
-                    }
-                    if (items.isEmpty()) {
-                        Text("在“我的”里打开想记录的项目", style = Type.Small, modifier = Modifier.padding(18.dp))
-                    }
-                    items.forEachIndexed { index, item ->
-                        CheckRow(
-                            item = item,
-                            time = settings.timeOf(item).hm(),
-                            checkIn = byItem[item.id],
-                            isNext = item.id == nextId,
-                            showDivider = index < items.lastIndex,
-                            expanded = openId == item.id,
-                            onToggle = { toggle(item) },
-                            onRowTap = {
-                                val hasDetail = item.id == "mood" || item.id in Habits.meals
-                                if (item.id in byItem && hasDetail) openId = if (openId == item.id) null else item.id
-                                else toggle(item)
-                            },
-                            onChoose = { v -> scope.launch { container.repository.checkIn(today, item.id, v) } },
-                            onDetail = { v, note -> scope.launch { container.repository.updateDetail(today, item.id, v, note) } },
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
+            item(key = "tasks") {
+                TasksCard(
+                    tasks = tasks, nextId = nextId,
+                    onCircle = ::tapCircle,
+                    onOpen = { sheetFor = it.habit.id },
+                    onManage = onOpenHabits,
+                    modifier = Modifier.appear(4),
+                )
+            }
+            item(key = "journal") {
+                JournalCard(
+                    notes = notes,
+                    answers = tasks.mapNotNull { t -> answerOf(t)?.let { t to it } },
+                    onAdd = { onAdd(Entry.NOTE, today) },
+                    onOpenNote = onEditEntry,
+                    onOpenTask = { sheetFor = it.habit.id },
+                    modifier = Modifier.appear(5),
+                )
             }
         }
         Confetti(trigger = celebrate)
     }
-}
 
-private fun streakOf(dates: Set<String>, today: LocalDate): Int {
-    var day = if (today.toString() in dates) today else today.minusDays(1)
-    var n = 0
-    while (day.toString() in dates) {
-        n++
-        day = day.minusDays(1)
+    val sheetTask = tasks.firstOrNull { it.habit.id == sheetFor }
+    if (sheetTask != null) {
+        CheckInSheet(
+            task = sheetTask,
+            onDismiss = { sheetFor = null },
+            onCheck = { tapCircle(sheetTask) },
+            onAddOne = { scope.launch { container.repository.addOne(today, sheetTask.habit.id); Reminders.dismissHabit(context, sheetTask.habit.id) } },
+            onRemoveOne = { scope.launch { container.repository.undoLatest(today, sheetTask.habit.id) } },
+            onSave = { value, note ->
+                scope.launch {
+                    val h = sheetTask.habit
+                    if (sheetTask.count == 0) {
+                        container.repository.checkIn(today, h.id, value)
+                        Reminders.dismissHabit(context, h.id)
+                    }
+                    container.repository.updateDetail(today, h.id, value, note)
+                }
+            },
+        )
     }
-    return n
 }
 
 @Composable
-private fun Header(today: LocalDate, hello: String, name: String, modifier: Modifier, onOpenMe: () -> Unit) {
+private fun Header(
+    today: LocalDate,
+    hello: String,
+    name: String,
+    modifier: Modifier,
+    onOpenMe: () -> Unit,
+    onOpenAssistant: () -> Unit,
+) {
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(today.cnDate(), style = Type.Small)
             Text(if (name.isBlank()) hello else "$name，$hello", style = Type.Title)
         }
+        // The health assistant lives here; it glows softly to invite a tap.
+        val glow = rememberInfiniteTransition(label = "assistant")
+        val turn by glow.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "turn")
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .pressable(onClick = onOpenAssistant)
+                .graphicsLayer { rotationZ = turn }
+                .clip(CircleShape)
+                .background(Brush.sweepGradient(listOf(Category.Mood.color, Category.Sun.color, Category.Water.color, Category.Sleep.color, Category.Mood.color))),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(34.dp).graphicsLayer { rotationZ = -turn }.clip(CircleShape).background(Color.White),
+            ) { SvgIcon(IconPaths.SPARK, Palette.Ink, size = 18.dp, stroke = 1.8f) }
+        }
+        Spacer(Modifier.width(10.dp))
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -235,6 +298,314 @@ private fun Header(today: LocalDate, hello: String, name: String, modifier: Modi
             Text(name.take(1).ifBlank { "我" }, color = Palette.StreakInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }
+}
+
+@Composable
+private fun CardTitle(title: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = Type.Section, modifier = Modifier.weight(1f))
+        if (action != null) {
+            Text(
+                action, style = Type.Small.copy(color = Palette.Ink, fontWeight = FontWeight.Medium),
+                modifier = Modifier
+                    .pressable(onClick = onAction)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Palette.Field)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AgendaCard(
+    items: List<Entry>,
+    today: LocalDate,
+    onToggle: (Entry) -> Unit,
+    onOpen: (Entry) -> Unit,
+    onAdd: () -> Unit,
+    modifier: Modifier,
+) {
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    Card(modifier.animateContentSize(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))) {
+        CardTitle("今日安排", "＋ 添加", onAdd)
+        if (items.isEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp),
+            ) {
+                SvgIcon(IconPaths.CALENDAR, Palette.Off, size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("今天没有日程和待办，轻松一天", style = Type.Small)
+            }
+            return@Card
+        }
+        val shown = if (showAll) items else items.take(4)
+        shown.forEach { e -> key(e.id) { AgendaRow(e, today, onToggle, onOpen) } }
+        if (items.size > 4) {
+            Text(
+                if (showAll) "收起" else "还有 ${items.size - 4} 项",
+                style = Type.Small,
+                modifier = Modifier.fillMaxWidth().pressable { showAll = !showAll }.padding(start = 18.dp, top = 4.dp, bottom = 12.dp),
+            )
+        } else Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun AgendaRow(e: Entry, today: LocalDate, onToggle: (Entry) -> Unit, onOpen: (Entry) -> Unit) {
+    val isTodo = e.kind == Entry.TODO
+    val color = if (isTodo) Category.Meal.color else Category.Water.color
+    val textColor by animateColorAsState(if (e.done) Palette.Faint else Palette.Ink, label = "agendaText")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(pressedScale = 0.98f) { onOpen(e) }
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+    ) {
+        if (isTodo) {
+            CheckCircle(done = e.done, color = color, highlight = false, onClick = { onToggle(e) }, label = e.title)
+        } else {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Text(
+                    e.timeText(), color = Category.Water.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Category.Water.tint).padding(horizontal = 6.dp, vertical = 3.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (e.important) {
+                    SvgIcon(IconPaths.FLAG, Palette.Danger, size = 14.dp)
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    e.title, fontSize = 15.sp, color = textColor, fontWeight = FontWeight.Medium,
+                    textDecoration = if (e.done) TextDecoration.LineThrough else null,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val sub = buildList {
+                if (isTodo) add("待办")
+                val d = e.localDate
+                if (isTodo && d != null && d.isBefore(today)) add("${d.monthValue}月${d.dayOfMonth}日 · 已过期")
+                if (isTodo && e.minute != null) add(e.timeText())
+                if (e.remind > 0) add(if (e.remind == 2) "响铃" else "提醒")
+                if (e.body.isNotBlank() && !isTodo) add(e.body)
+            }.joinToString(" · ")
+            if (sub.isNotEmpty()) Text(sub, style = Type.Tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun TasksCard(
+    tasks: List<TaskState>,
+    nextId: String?,
+    onCircle: (TaskState) -> Unit,
+    onOpen: (TaskState) -> Unit,
+    onManage: () -> Unit,
+    modifier: Modifier,
+) {
+    Card(modifier) {
+        CardTitle("打卡", "管理", onManage)
+        if (tasks.isEmpty()) {
+            Text("今天没有要打卡的项目，点“管理”添加", style = Type.Small, modifier = Modifier.padding(18.dp))
+            return@Card
+        }
+        val groups = tasks.groupBy { partOf(it.habit.firstTime) }
+        DayPart.entries.forEach { part ->
+            val list = groups[part] ?: return@forEach
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 2.dp),
+            ) {
+                Text(part.label, style = Type.Tiny.copy(fontWeight = FontWeight.SemiBold))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f).height(1.dp).background(Palette.Bg))
+                Spacer(Modifier.width(8.dp))
+                Text("${list.count { it.done }}/${list.size}", style = Type.Tiny)
+            }
+            list.forEach { t ->
+                key(t.habit.id) {
+                    TaskRow(t, isNext = t.habit.id == nextId, onCircle = { onCircle(t) }, onOpen = { onOpen(t) })
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen: () -> Unit) {
+    val h = t.habit
+    val rowBg by animateColorAsState(if (isNext) Color(0xFFFAFAFB) else Color.White, label = "row")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(rowBg)
+            .pressable(pressedScale = 0.98f, onClick = onOpen)
+            .padding(start = 18.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+    ) {
+        Text(h.firstTime?.hm() ?: "", style = Type.Small, modifier = Modifier.width(46.dp))
+        IconTile(h.iconPath, h.category.color, h.category.tint)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(h.name, style = Type.Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                AnimatedVisibility(isNext && !t.done, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+                    Text(
+                        "下一项",
+                        color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Palette.Ink)
+                            .padding(horizontal = 7.dp, vertical = 1.dp),
+                    )
+                }
+            }
+            val answer = answerOf(t)
+            val sub = when {
+                t.count == 0 -> h.prompt.ifEmpty { if (h.target > 1) "每天 ${h.target} 次" else "点圆圈完成" }
+                h.target > 1 -> "已完成 ${t.count}/${h.target} 次" + (answer?.let { " · $it" } ?: "")
+                answer != null -> "${t.latest!!.createdAt.clock()} · $answer"
+                h.detail in Detail.asks -> "${t.latest!!.createdAt.clock()} · 点这里记一下"
+                else -> "${t.latest!!.createdAt.clock()} 已完成 · 记一句"
+            }
+            Text(
+                sub, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (t.count > 0 && answer == null && h.target == 1) Palette.Faint else Palette.Muted,
+            )
+        }
+        if (h.target > 1) {
+            CountCircle(t.count, h.target, h.category.color, isNext, onCircle)
+        } else {
+            CheckCircle(done = t.done, color = h.category.color, highlight = isNext, onClick = onCircle, label = h.name)
+        }
+    }
+}
+
+/** A check circle split into [target] arcs that fill one by one; shows the count inside. */
+@Composable
+private fun CountCircle(count: Int, target: Int, color: Color, highlight: Boolean, onClick: () -> Unit) {
+    val progress by animateFloatAsState(
+        (count.toFloat() / target).coerceAtMost(1f),
+        spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow), label = "count",
+    )
+    val done = count >= target
+    val bg by animateColorAsState(if (done) color else Color.White, label = "countBg")
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(32.dp)
+                .pressable(pressedScale = 0.85f, role = Role.Button, onClick = onClick)
+                .clip(CircleShape)
+                .background(bg),
+        ) {
+            Canvas(Modifier.size(32.dp)) {
+                val sw = 2.5.dp.toPx()
+                val gap = if (target > 1) 18f else 0f
+                val per = 360f / target
+                for (i in 0 until target) {
+                    drawArc(
+                        if (done) color else if (highlight) Palette.Ink.copy(alpha = 0.25f) else Palette.Off,
+                        -90f + i * per + gap / 2, per - gap, false,
+                        Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw, cap = StrokeCap.Round),
+                    )
+                }
+                val filled = progress * target
+                for (i in 0 until target) {
+                    val f = (filled - i).coerceIn(0f, 1f)
+                    if (f > 0f) drawArc(
+                        color, -90f + i * per + gap / 2, (per - gap) * f, false,
+                        Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), style = Stroke(sw, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            if (done) SvgIcon(IconPaths.CHECK, Color.White, size = 18.dp, stroke = 3.2f)
+            else Text("$count", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (count > 0) color else Palette.Faint)
+        }
+    }
+}
+
+@Composable
+private fun JournalCard(
+    notes: List<Entry>,
+    answers: List<Pair<TaskState, String>>,
+    onAdd: () -> Unit,
+    onOpenNote: (Entry) -> Unit,
+    onOpenTask: (TaskState) -> Unit,
+    modifier: Modifier,
+) {
+    Card(modifier) {
+        CardTitle("今天的记录", "＋ 记一笔", onAdd)
+        if (notes.isEmpty() && answers.isEmpty()) {
+            Text(
+                "吃了什么、睡得怎样、身体感觉，都可以随手记下来",
+                style = Type.Small, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp),
+            )
+            return@Card
+        }
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            val rows = notes.map { Triple(it.createdAt, it as Any, 0) } + answers.map { Triple(it.first.latest!!.createdAt, it as Any, 1) }
+            val sorted = rows.sortedBy { it.first }
+            sorted.forEachIndexed { i, (at, item, kind) ->
+                val (color, title, text, click) = if (kind == 0) {
+                    val e = item as Entry
+                    Quad(Entry.tagCategory(e.tag).color, e.tag.ifEmpty { "随手记" }, e.body.ifEmpty { e.title }, { onOpenNote(e) })
+                } else {
+                    @Suppress("UNCHECKED_CAST")
+                    val pair = item as Pair<TaskState, String>
+                    val (t, a) = pair
+                    Quad(t.habit.category.color, t.habit.name, a, { onOpenTask(t) })
+                }
+                TimelineRow(at.clock(), color, title, text, last = i == sorted.lastIndex, onClick = click)
+            }
+        }
+    }
+}
+
+private data class Quad(val color: Color, val title: String, val text: String, val click: () -> Unit)
+
+/** A dot on a thin line, then the time, a colored label and the text. */
+@Composable
+fun TimelineRow(time: String, color: Color, title: String, text: String, last: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().pressable(pressedScale = 0.98f, onClick = onClick)) {
+        Box(Modifier.width(14.dp).height(if (last) 22.dp else 56.dp)) {
+            Box(Modifier.padding(top = 6.dp).size(9.dp).clip(CircleShape).background(color).align(Alignment.TopCenter))
+            if (!last) Box(Modifier.padding(top = 18.dp).width(1.5.dp).fillMaxSize().background(Palette.Hairline).align(Alignment.TopCenter))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f).padding(bottom = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color)
+                Spacer(Modifier.width(6.dp))
+                Text(time, style = Type.Tiny)
+            }
+            Text(text, style = Type.Body.copy(fontSize = 14.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+private fun streakOf(dates: Set<String>, today: LocalDate): Int {
+    var day = if (today.toString() in dates) today else today.minusDays(1)
+    var n = 0
+    while (day.toString() in dates) {
+        n++
+        day = day.minusDays(1)
+    }
+    return n
 }
 
 @Composable
@@ -341,105 +712,6 @@ private fun WaterCard(ml: Int, goal: Int, cupMl: Int, onOpen: () -> Unit, onAdd:
     }
 }
 
-@Composable
-private fun CheckRow(
-    item: DailyItem,
-    time: String,
-    checkIn: CheckIn?,
-    isNext: Boolean,
-    showDivider: Boolean,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onRowTap: () -> Unit,
-    onChoose: (Int) -> Unit,
-    onDetail: (Int, String?) -> Unit,
-) {
-    val done = checkIn != null
-    val isMood = item.id == "mood"
-    val isMeal = item.id in Habits.meals
-    val rowBg by animateColorAsState(if (isNext) Color(0xFFFAFAFB) else Color.White, label = "row")
-    val options = if (item.id == Habits.GUT) Habits.gutOptions else emptyList()
-    Column(Modifier.background(rowBg)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .pressable(pressedScale = 0.98f, onClick = onRowTap)
-                .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-        ) {
-            Text(time, style = Type.Small, modifier = Modifier.width(46.dp))
-            IconTile(item.icon, item.category.color, item.category.tint)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.label, style = Type.Label)
-                    AnimatedVisibility(isNext && !done, enter = fadeIn(), exit = fadeOut()) {
-                        Text(
-                            "下一项",
-                            color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .padding(start = 6.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Palette.Ink)
-                                .padding(horizontal = 7.dp, vertical = 1.dp),
-                        )
-                    }
-                }
-                val sub = when {
-                    checkIn == null -> item.hint
-                    isMood -> if (checkIn.value < 0) "拖动下面的滑块记录心情"
-                        else "${checkIn.createdAt.clock()} · ${Habits.moodLabel(checkIn.value)} ${checkIn.value}%"
-                    isMeal -> {
-                        val what = MealNote.decode(checkIn.note).summary()
-                        val how = Habits.portions.getOrNull(checkIn.value - 1)
-                        listOfNotNull(checkIn.createdAt.clock(), what.ifEmpty { null }, how)
-                            .joinToString(" · ")
-                            .let { if (what.isEmpty() && how == null && !expanded) "$it · 点这里记下吃了什么" else it }
-                    }
-                    checkIn.value >= 0 && options.isNotEmpty() -> "${checkIn.createdAt.clock()} · ${options[checkIn.value]}"
-                    else -> "${checkIn.createdAt.clock()} 已完成"
-                }
-                Text(
-                    sub,
-                    style = if (isMood && checkIn != null && checkIn.value > 100) Type.Small.copy(color = moodColor(checkIn.value.toFloat()), fontWeight = FontWeight.SemiBold) else Type.Small,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            CheckCircle(done = done, color = item.category.color, highlight = isNext, onClick = onToggle, label = item.label)
-        }
-        AnimatedVisibility(
-            visible = done && options.isNotEmpty(),
-            enter = expandVertically(tween(260, easing = FastOutSlowInEasing)) + fadeIn(),
-            exit = shrinkVertically(tween(200)) + fadeOut(),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(start = 116.dp, bottom = 10.dp),
-            ) {
-                options.forEachIndexed { i, label ->
-                    ChoicePill(label, checkIn?.value == i, item.category.color, item.category.ink, item.category.tint) { onChoose(i) }
-                }
-            }
-        }
-        AnimatedVisibility(
-            visible = done && expanded && (isMood || isMeal),
-            enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
-            exit = shrinkVertically(tween(220)) + fadeOut(tween(160)),
-        ) {
-            Box(Modifier.padding(start = 76.dp, end = 18.dp, bottom = 14.dp)) {
-                if (isMood) {
-                    MoodSlider(value = checkIn?.value ?: -1, onChange = { onDetail(it, null) })
-                } else if (checkIn != null) {
-                    MealDetail(item, portion = checkIn.value, note = checkIn.note, onSave = onDetail)
-                }
-            }
-        }
-        if (showDivider) Box(Modifier.fillMaxWidth().padding(start = 18.dp).height(1.dp).background(Palette.Bg))
-    }
-}
-
-/** A short burst of colored confetti when the day is complete. */
 @Composable
 private fun Confetti(trigger: Int) {
     if (trigger == 0) return

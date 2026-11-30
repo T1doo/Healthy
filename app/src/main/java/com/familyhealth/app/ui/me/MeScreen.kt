@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.draw.rotate
 import com.familyhealth.app.AppContainer
+import com.familyhealth.app.data.Category
 import com.familyhealth.app.data.FontSize
 import com.familyhealth.app.data.Habits
 import com.familyhealth.app.data.IconPaths
@@ -90,12 +91,17 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 @Composable
-fun MeScreen(container: AppContainer, contentPadding: PaddingValues) {
+fun MeScreen(
+    container: AppContainer,
+    contentPadding: PaddingValues,
+    onOpenHabits: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenAssistant: () -> Unit,
+) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var editingName by rememberSaveable { mutableStateOf(false) }
-    var showTimes by rememberSaveable { mutableStateOf(false) }
 
     // Re-read permission state whenever the user comes back from system settings.
     var resumeTick by remember { mutableIntStateOf(0) }
@@ -107,6 +113,7 @@ fun MeScreen(container: AppContainer, contentPadding: PaddingValues) {
     }
     val notifOk = remember(resumeTick) { notificationsAllowed(context) }
     val exactOk = remember(resumeTick) { Reminders.canScheduleExact(context) }
+    val fullScreenOk = remember(resumeTick) { Reminders.canFullScreen(context) }
     val batteryOk = remember(resumeTick) { ignoresBatteryOptimizations(context) }
     val brand = remember { PhoneBrand.current() }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumeTick++ }
@@ -142,10 +149,18 @@ fun MeScreen(container: AppContainer, contentPadding: PaddingValues) {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(settings.name.ifEmpty { "点这里填写称呼" }, style = Type.Label.copy(fontSize = 18.sp))
-                        Text("本机记录 · 家庭群即将上线", style = Type.Small)
+                        Text("记录保存在这台手机 · 家庭群即将上线", style = Type.Small)
                     }
                     SvgIcon(IconPaths.CHEVRON, Palette.Off, size = 18.dp)
                 }
+            }
+        }
+
+        item(key = "nav") {
+            Card(Modifier.appear(2)) {
+                NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onOpenHabits)
+                NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onOpenStats)
+                NavRow(IconPaths.SPARK, Category.Mood, "健康助手", "即将上线", onOpenAssistant)
             }
         }
 
@@ -154,109 +169,26 @@ fun MeScreen(container: AppContainer, contentPadding: PaddingValues) {
                 brand = brand,
                 notifOk = notifOk,
                 exactOk = exactOk,
+                fullScreenOk = fullScreenOk,
                 batteryOk = batteryOk,
                 onNotif = {
                     if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else openAppSettings(context)
                 },
                 onExact = { openExactAlarmSettings(context) },
+                onFullScreen = { openFullScreenSettings(context) },
+                onTestRing = {
+                    Reminders.scheduleTest(context, ring = true)
+                    Toast.makeText(context, "5 秒后会响铃，可以先锁屏试试", Toast.LENGTH_SHORT).show()
+                },
                 onAutostart = { brand.openAutostart(context) },
                 onBattery = { if (batteryOk) openAppSettings(context) else requestIgnoreBatteryOptimizations(context) },
                 onTest = {
                     Reminders.scheduleTest(context)
                     Toast.makeText(context, "5 秒后会收到一条测试提醒", Toast.LENGTH_SHORT).show()
                 },
-                modifier = Modifier.appear(2),
+                modifier = Modifier.appear(3),
             )
-        }
-
-        item(key = "habits") {
-            Card(Modifier.appear(3)) {
-                SectionHeader("每天打卡哪些", "关掉的项目不会提醒，也不显示在今天")
-                Habits.groups.forEachIndexed { i, g ->
-                    if (i > 0) HorizontalDivider(color = Palette.Hairline, thickness = 0.5.dp, modifier = Modifier.padding(start = 66.dp))
-                    val on = g.id in settings.enabledGroups
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .pressable(pressedScale = 0.98f) { scope.launch { container.settings.setGroupEnabled(g.id, !on) } }
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                    ) {
-                        IconTile(g.icon, g.category.color, g.category.tint, size = 36.dp, iconSize = 18.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(g.label, style = Type.Label.copy(fontSize = 15.sp))
-                            Text(g.sub, style = Type.Tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Switch(
-                            checked = on,
-                            onCheckedChange = { scope.launch { container.settings.setGroupEnabled(g.id, it) } },
-                            colors = SwitchDefaults.colors(
-                                checkedTrackColor = Palette.SwitchOn,
-                                checkedThumbColor = Color.White,
-                                checkedBorderColor = Palette.SwitchOn,
-                                uncheckedTrackColor = Palette.Track,
-                                uncheckedThumbColor = Color.White,
-                                uncheckedBorderColor = Palette.Off,
-                            ),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-            }
-        }
-
-        item(key = "times") {
-            Card(Modifier.appear(4).animateContentSize(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f) { showTimes = !showTimes }.padding(16.dp),
-                ) {
-                    IconTile(IconPaths.CLOCK, Palette.Ink, Palette.Track, size = 36.dp, iconSize = 18.dp)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("提醒时间", style = Type.Label.copy(fontSize = 15.sp))
-                        Text("点一项就能改时间", style = Type.Tiny)
-                    }
-                    val rot by androidx.compose.animation.core.animateFloatAsState(if (showTimes) 90f else 0f, label = "chev")
-                    SvgIcon(IconPaths.CHEVRON, Palette.Faint, size = 18.dp, modifier = Modifier.rotate(rot))
-                }
-                AnimatedVisibility(showTimes, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Column(Modifier.padding(bottom = 8.dp)) {
-                        settings.activeItems.forEach { item ->
-                            val t = settings.timeOf(item)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .pressable(pressedScale = 0.98f) {
-                                        TimePickerDialog(context, { _, h, m ->
-                                            scope.launch { container.settings.setTime(item.id, LocalTime.of(h, m)) }
-                                        }, t.hour, t.minute, true).show()
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 9.dp),
-                            ) {
-                                Box(Modifier.size(8.dp).clip(CircleShape).background(item.category.color))
-                                Spacer(Modifier.width(12.dp))
-                                Text(item.label, style = Type.Body.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
-                                Text(
-                                    t.hm(),
-                                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Palette.Field).padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                        if (settings.waterEnabled) {
-                            Text(
-                                "饮水：8:30 起每 1.5 小时提醒一次，喝够 ${settings.waterGoalMl} ml 就停",
-                                style = Type.Tiny,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         item(key = "font") {
@@ -341,9 +273,12 @@ private fun ReminderSetup(
     brand: PhoneBrand,
     notifOk: Boolean,
     exactOk: Boolean,
+    fullScreenOk: Boolean,
     batteryOk: Boolean,
     onNotif: () -> Unit,
     onExact: () -> Unit,
+    onFullScreen: () -> Unit,
+    onTestRing: () -> Unit,
     onAutostart: () -> Unit,
     onBattery: () -> Unit,
     onTest: () -> Unit,
@@ -361,12 +296,15 @@ private fun ReminderSetup(
             done = batteryOk, onClick = onBattery,
         )
         SetupStep(4, brand.autostartTitle, brand.autostartHint, done = null, onClick = onAutostart)
+        if (Build.VERSION.SDK_INT >= 34) {
+            SetupStep(5, "允许全屏响铃", if (fullScreenOk) "已允许" else "响铃提醒要在锁屏时亮屏，点这里打开", done = fullScreenOk, onClick = onFullScreen)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth()
+                .weight(1f)
                 .height(46.dp)
                 .pressable(pressedScale = 0.97f, onClick = onTest)
                 .clip(RoundedCornerShape(23.dp))
@@ -374,9 +312,50 @@ private fun ReminderSetup(
         ) {
             SvgIcon(IconPaths.BELL, Color.White, size = 17.dp)
             Spacer(Modifier.width(6.dp))
-            Text("发一条测试提醒", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("测试通知", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .weight(1f)
+                .height(46.dp)
+                .pressable(pressedScale = 0.97f, onClick = onTestRing)
+                .clip(RoundedCornerShape(23.dp))
+                .background(Palette.Field),
+        ) {
+            SvgIcon(IconPaths.ALARM, Palette.Ink, size = 17.dp)
+            Spacer(Modifier.width(6.dp))
+            Text("测试响铃", color = Palette.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
         }
     }
+}
+
+@Composable
+private fun NavRow(icon: String, cat: Category, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        IconTile(icon, cat.color, cat.tint, size = 36.dp, iconSize = 18.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Type.Label.copy(fontSize = 15.sp))
+            Text(sub, style = Type.Tiny)
+        }
+        SvgIcon(IconPaths.CHEVRON, Palette.Off, size = 16.dp)
+    }
+}
+
+private fun openFullScreenSettings(context: Context) {
+    if (Build.VERSION.SDK_INT < 34) return
+    runCatching {
+        context.startActivity(
+            Intent(AndroidSettings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", context.packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }.onFailure { openAppSettings(context) }
 }
 
 @Composable
