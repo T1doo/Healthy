@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp adaptive icon: a white heart circled by four colored dots (作息、饮食、饮水、通畅). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF8A00" android:pathData="M54,27m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#1E90FF" android:pathData="M81,54m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#22B07D" android:pathData="M54,81m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#5856D6" android:pathData="M27,54m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,68C54,68 40,59.2 40,48C40,43.6 43.6,40 48,40C50.4,40 52.6,41.2 54,43C55.4,41.2 57.6,40 60,40C64.4,40 68,43.6 68,48C68,59.2 54,68 54,68Z" />
+</vector>
