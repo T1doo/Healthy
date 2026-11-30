@@ -215,7 +215,7 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                     }
                 }
             }
-            AnimatedVisibility(error != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
+            androidx.compose.animation.AnimatedVisibility(visible = error != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
                 Text(
                     error.orEmpty(), color = Color.White, fontSize = 12.sp,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Ink.copy(alpha = 0.8f)).padding(horizontal = 12.dp, vertical = 6.dp),
