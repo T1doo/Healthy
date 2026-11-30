@@ -52,6 +52,9 @@ interface CheckInDao {
     @Insert
     suspend fun insert(checkIn: CheckIn): Long
 
+    @Query("UPDATE check_ins SET value = :value, note = :note, syncedAt = NULL WHERE date = :date AND itemId = :itemId")
+    suspend fun updateDetail(date: String, itemId: String, value: Int, note: String?)
+
     @Query("DELETE FROM check_ins WHERE date = :date AND itemId = :itemId")
     suspend fun deleteItem(date: String, itemId: String)
 
