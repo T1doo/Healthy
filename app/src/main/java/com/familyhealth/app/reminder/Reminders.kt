@@ -70,31 +70,6 @@ object Reminders {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    /** One channel per ring sound, since a channel's sound can't change after it is made. */
-    private fun ringChannel(context: Context, ringtone: String?): String {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        val id = "ring_" + (ringtone?.hashCode()?.toUInt()?.toString(16) ?: "default")
-        if (nm.getNotificationChannel(id) == null) {
-            val sound: Uri = ringtone?.let(Uri::parse) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            val channel = NotificationChannel(id, "响铃提醒", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "像闹钟一样响铃，直到你处理"
-                setSound(
-                    sound,
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build(),
-                )
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 600, 400, 600, 400, 600)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            }
-            nm.createNotificationChannel(channel)
-        }
-        return id
-    }
-
     fun canScheduleExact(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         return context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
@@ -115,12 +90,12 @@ object Reminders {
 
         c.plan.habitList().filter { it.enabled && it.remind != Remind.OFF }.forEach { h ->
             if (h.isWater) {
-                scheduleAt(context, Habits.WATER, nextWater(now)); planned += Habits.WATER
+                scheduleAt(context, Habits.WATER, nextWater(now), h.remind == Remind.RING); planned += Habits.WATER
             } else {
                 h.timeList.forEachIndexed { slot, time ->
                     val at = nextFor(h, time, now) ?: return@forEachIndexed
                     val key = "h:${h.id}:$slot"
-                    scheduleAt(context, key, at); planned += key
+                    scheduleAt(context, key, at, h.remind == Remind.RING); planned += key
                 }
             }
         }
@@ -128,7 +103,7 @@ object Reminders {
             val at = entryTime(e) ?: return@forEach
             if (at.isAfter(now)) {
                 val key = "e:${e.id}"
-                scheduleAt(context, key, at); planned += key
+                scheduleAt(context, key, at, e.remind == Remind.RING); planned += key
             }
         }
         prefs.edit().putStringSet("keys", planned).apply()
@@ -158,7 +133,7 @@ object Reminders {
 
     /** Fires a sample reminder in five seconds, so the family can check it works. */
     fun scheduleTest(context: Context, ring: Boolean = false) {
-        scheduleAt(context, if (ring) "test:ring" else "test", LocalDateTime.now().plusSeconds(5))
+        scheduleAt(context, if (ring) "test:ring" else "test", LocalDateTime.now().plusSeconds(5), alarm = ring)
     }
 
     private fun pendingFor(context: Context, key: String): PendingIntent {
@@ -173,12 +148,22 @@ object Reminders {
         context.getSystemService(AlarmManager::class.java).cancel(pendingFor(context, key))
     }
 
-    fun scheduleAt(context: Context, key: String, at: LocalDateTime) {
+    /**
+     * Plans one reminder. Ring-mode ones go in as alarm clocks, which phones keep exactly on
+     * time even in deep battery saving, and which let the ringing service start in the background.
+     */
+    fun scheduleAt(context: Context, key: String, at: LocalDateTime, alarm: Boolean = false) {
         val am = context.getSystemService(AlarmManager::class.java)
         val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val pi = pendingFor(context, key)
         try {
-            if (canScheduleExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
+            if (alarm && canScheduleExact(context)) {
+                val show = PendingIntent.getActivity(
+                    context, 1, Intent(context, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), pi)
+            } else if (canScheduleExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
         } catch (e: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
@@ -187,7 +172,7 @@ object Reminders {
 
     fun snooze(context: Context, key: String) {
         val base = key.removePrefix("z:")
-        scheduleAt(context, "z:$base", LocalDateTime.now().plusMinutes(SNOOZE_MINUTES))
+        scheduleAt(context, "z:$base", LocalDateTime.now().plusMinutes(SNOOZE_MINUTES), alarm = true)
     }
 
     /** Works out what a key's reminder should say, or null if nothing is due any more. */
@@ -240,6 +225,7 @@ object Reminders {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
+        if (alert.ring) { RingService.start(context, alert); return }
 
         val id = alert.key.hashCode()
         val open = PendingIntent.getActivity(
@@ -247,41 +233,20 @@ object Reminders {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val channel = if (alert.ring) ringChannel(context, alert.ringtone) else CHANNEL_ID
-        val builder = NotificationCompat.Builder(context, channel)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(alert.color)
             .setContentTitle(alert.title)
             .setContentText(alert.text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)
-
         alert.doneLabel?.let { builder.addAction(0, it, actionIntent(context, alert.key, ACTION_DONE)) }
-        if (alert.ring) {
-            val ringScreen = PendingIntent.getActivity(
-                context, id,
-                AlarmActivity.intent(context, alert),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            builder
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setFullScreenIntent(ringScreen, true)
-                .setContentIntent(ringScreen)
-                .setOngoing(true)
-                .setTimeoutAfter(3 * 60_000L)
-                .addAction(0, "稍后 10 分钟", actionIntent(context, alert.key, ACTION_SNOOZE))
-                .addAction(0, "关闭", actionIntent(context, alert.key, ACTION_STOP))
-        } else {
-            builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
-        }
-        val n = builder.build()
-        // Ring mode repeats its sound until someone answers it.
-        if (alert.ring) n.flags = n.flags or Notification.FLAG_INSISTENT
-        NotificationManagerCompat.from(context).notify(id, n)
+        NotificationManagerCompat.from(context).notify(id, builder.build())
     }
 
-    private fun actionIntent(context: Context, key: String, action: String): PendingIntent =
+    fun actionIntent(context: Context, key: String, action: String): PendingIntent =
         PendingIntent.getBroadcast(
             context, (key + action).hashCode(),
             Intent(context, CheckInActionReceiver::class.java).putExtra(EXTRA_KEY, key).putExtra(EXTRA_ACTION, action),
@@ -303,6 +268,7 @@ object Reminders {
         val c = context.container
         val today = LocalDate.now()
         val base = key.removePrefix("z:")
+        RingService.stop(context)
         when (action) {
             ACTION_DONE -> when {
                 base == Habits.WATER -> c.repository.addWater(today, c.settings.current().cupMl)
@@ -347,12 +313,15 @@ class ReminderReceiver : BroadcastReceiver() {
             val base = key.removePrefix("z:")
             if (key.startsWith("z:")) return@runAsync
             when {
-                base == Habits.WATER -> Reminders.scheduleAt(context, base, Reminders.nextWater(now))
+                base == Habits.WATER -> {
+                    val ring = context.container.plan.habit(Habits.WATER)?.remind == Remind.RING
+                    Reminders.scheduleAt(context, base, Reminders.nextWater(now), ring)
+                }
                 base.startsWith("h:") -> {
                     val parts = base.split(":")
                     val h = context.container.plan.habit(parts[1]) ?: return@runAsync
                     val time = h.timeList.getOrNull(parts[2].toIntOrNull() ?: -1) ?: return@runAsync
-                    Reminders.nextFor(h, time, now)?.let { Reminders.scheduleAt(context, base, it) }
+                    Reminders.nextFor(h, time, now)?.let { Reminders.scheduleAt(context, base, it, h.remind == Remind.RING) }
                 }
             }
         }

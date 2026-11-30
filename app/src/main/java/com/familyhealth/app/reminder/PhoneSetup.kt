@@ -78,6 +78,16 @@ enum class PhoneBrand(
         emptyList(),
     );
 
+    /** Where this brand hides the "pop up the alarm page from the background" switch. */
+    val popupHint: String
+        get() = when (this) {
+            Xiaomi -> "还要在 应用信息 → 其他权限 里打开「后台弹出界面」和「锁屏显示」"
+            Huawei -> "华为一般在 应用信息 → 权限 → 悬浮窗"
+            Oppo -> "还要在 应用信息 → 权限 里打开「后台弹出界面」/「悬浮窗」和「锁屏显示」"
+            Vivo -> "还要在 权限 里打开「后台弹出界面」和「锁屏显示」"
+            else -> "这样响铃时能直接弹出提醒页面"
+        }
+
     /** Opens this brand's autostart manager; falls back to the app's own settings page. */
     fun openAutostart(context: Context) {
         for (c in autostart) {

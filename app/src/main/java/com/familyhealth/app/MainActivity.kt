@@ -166,6 +166,7 @@ private fun App(container: AppContainer) {
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
+                    onOpenFamily = { nav.navigateTab("family") },
                 )
             }
             composable("calendar") {
@@ -176,13 +177,21 @@ private fun App(container: AppContainer) {
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                 )
             }
-            composable("family") { FamilyScreen(padding) }
+            composable("family") { FamilyScreen(container, padding, onLogin = { nav.navigate("login") }) }
             composable("me") {
                 MeScreen(
                     container, padding,
                     onOpenHabits = { nav.navigate("habits") },
                     onOpenStats = { nav.navigate("stats") },
                     onOpenAssistant = { nav.navigate("assistant") },
+                    onLogin = { nav.navigate("login") },
+                )
+            }
+            pushed("login") {
+                com.familyhealth.app.ui.account.LoginScreen(
+                    container,
+                    onBack = { nav.popBackStack() },
+                    onDone = { nav.popBackStack(); nav.navigateTab("family") },
                 )
             }
             pushed("water") { WaterScreen(container, onBack = { nav.popBackStack() }) }
@@ -203,7 +212,7 @@ private fun App(container: AppContainer) {
             pushed("habit/{id}") { back ->
                 HabitEditorScreen(container, back.arguments?.getString("id") ?: "new", onBack = { nav.popBackStack() })
             }
-            pushed("assistant") { AssistantScreen(onBack = { nav.popBackStack() }) }
+            pushed("assistant") { AssistantScreen(container, onBack = { nav.popBackStack() }) }
         }
 
         val barOffset by animateDpAsState(
