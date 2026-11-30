@@ -177,7 +177,7 @@ private fun FamilySummary(members: List<Member>, byUser: Map<String, List<Shared
 }
 
 @Composable
-private fun ProgressRing(progress: Float, color: Color, size: androidx.compose.ui.unit.Dp, stroke: androidx.compose.ui.unit.Dp = 3.dp) {
+internal fun ProgressRing(progress: Float, color: Color, size: androidx.compose.ui.unit.Dp, stroke: androidx.compose.ui.unit.Dp = 3.dp) {
     val p by animateFloatAsState(progress, tween(700), label = "ring")
     Canvas(Modifier.size(size)) {
         val w = stroke.toPx()

@@ -112,6 +112,7 @@ fun TodayScreen(
     onOpenHabits: () -> Unit,
     onAdd: (kind: String?, date: LocalDate) -> Unit,
     onEditEntry: (Entry) -> Unit,
+    onOpenFamily: () -> Unit = {},
 ) {
     val now by rememberNow()
     val today = now.toLocalDate()
@@ -124,6 +125,8 @@ fun TodayScreen(
         .collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val familyState by container.cloud.family.collectAsStateWithLifecycle()
+    val inFamily = (familyState as? com.familyhealth.app.cloud.FamilyState.In)?.family?.members?.let { it.size > 1 } == true
 
     val tasks = tasksFor(habits, checks, today)
     val water = habits.firstOrNull { it.isWater && it.enabled }
@@ -185,6 +188,11 @@ fun TodayScreen(
                     categories = (tasks.map { it.habit.category } + if (water != null) listOf(Category.Water) else emptyList()).distinct(),
                     modifier = Modifier.appear(1),
                 )
+            }
+            if (inFamily) {
+                item(key = "family") {
+                    com.familyhealth.app.ui.family.FamilyPulse(container, onOpenFamily, Modifier.appear(2))
+                }
             }
             item(key = "agenda") {
                 AgendaCard(

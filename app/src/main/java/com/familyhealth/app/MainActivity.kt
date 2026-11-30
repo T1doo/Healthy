@@ -166,6 +166,7 @@ private fun App(container: AppContainer) {
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
+                    onOpenFamily = { nav.navigateTab("family") },
                 )
             }
             composable("calendar") {
