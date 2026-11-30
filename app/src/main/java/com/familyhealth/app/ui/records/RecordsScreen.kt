@@ -73,6 +73,7 @@ private data class DayStat(
     val meals: List<Boolean>,
     val gut: Boolean,
     val gutValue: Int,
+    val mood: Int?,
 )
 
 private fun minutesOfDay(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalTime().let { it.hour * 60 + it.minute }
@@ -96,6 +97,7 @@ private fun buildStats(weekStart: LocalDate, today: LocalDate, checks: List<Chec
             meals = listOf("breakfast", "lunch", "dinner").map { id -> day.any { it.itemId == id } },
             gut = gut != null,
             gutValue = gut?.value ?: -1,
+            mood = day.firstOrNull { it.itemId == "mood" }?.value?.takeIf { it >= 0 },
         )
     }
 }
@@ -154,6 +156,7 @@ fun RecordsScreen(container: AppContainer, contentPadding: PaddingValues) {
                     SummaryTiles(stats, bedtimes, wakeTimes, settings)
                     SleepCard(stats)
                     WaterBars(stats, settings.waterGoalMl)
+                    if (stats.any { it.mood != null }) MoodBars(stats)
                     DotGrid(stats, today)
                 }
             }
@@ -288,6 +291,15 @@ private fun WaterBars(stats: List<DayStat>, goal: Int) {
             { if (it >= 1000) "%.1fL".format(it / 1000) else it.toInt().toString() },
             goal = goal.toFloat(),
         )
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun MoodBars(stats: List<DayStat>) {
+    Card(Modifier.appear(7)) {
+        CardHeader("心情", "超过 100% 是超级开心的日子")
+        BarChart(stats, stats.map { it.mood?.toFloat() }, 150f, Category.Mood.color, { "${it.toInt()}%" })
         Spacer(Modifier.height(14.dp))
     }
 }

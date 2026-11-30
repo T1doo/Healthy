@@ -40,6 +40,7 @@ object IconPaths {
     const val BELL = "M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3 -1 3 -8M10 20a2 2 0 0 0 4 0"
     const val CLOCK = "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0 -17zM12 7.5V12l3 2"
     const val FLAME = "M12 2.5c1 4 5 5.5 5 10a5 5 0 0 1 -10 0c0 -2.5 1.5 -3.5 2 -5.5c1 1.5 1.5 2 2.5 2.5C11.5 7 11 4.5 12 2.5z"
+    const val CAMERA = "M4 8.5h3.2l1.8 -2.5h6l1.8 2.5H20v10.5H4zM12 10.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0 -6.4z"
     const val UNDO = "M9 14L4 9l5 -5M4 9h10a6 6 0 0 1 0 12h-3"
 }
 
@@ -102,10 +103,50 @@ object Habits {
     val gutOptions = listOf("顺畅", "偏干", "偏稀")
     val moodOptions = listOf("开心", "还行", "不太好")
 
+    val meals = setOf("breakfast", "lunch", "dinner")
+
+    /** Quick picks per meal; anything else goes in the free-text note. */
+    val mealFoods: Map<String, List<String>> = mapOf(
+        "breakfast" to listOf("粥", "包子", "鸡蛋", "牛奶", "豆浆", "面包", "面条", "水果"),
+        "lunch" to listOf("米饭", "面食", "青菜", "肉", "鱼虾", "豆腐", "汤", "水果"),
+        "dinner" to listOf("米饭", "粥", "面食", "青菜", "肉", "鱼虾", "豆腐", "汤"),
+    )
+
+    /** How much was eaten; stored as value 1..3, 0 means not said. */
+    val portions = listOf("吃得少", "刚刚好", "吃撑了")
+
+    /** Mood is a 0..150 level; past 100 is the "super happy" easter egg. */
+    const val MOOD_MAX = 150
+
+    fun moodLabel(v: Int): String = when {
+        v < 0 -> "拖动记录心情"
+        v > 100 -> "超级开心！"
+        v >= 80 -> "开心"
+        v >= 60 -> "不错"
+        v >= 40 -> "平静"
+        v >= 20 -> "有点低落"
+        else -> "很低落"
+    }
+
     /** Water reminders fire at these times until the day's goal is reached. */
     val waterSlots: List<LocalTime> = (0 until 8).map { LocalTime.of(8, 30).plusMinutes(90L * it) }
 
     fun group(id: String) = groups.first { it.id == id }
     fun item(id: String) = items.firstOrNull { it.id == id }
     val defaultEnabled: Set<String> = groups.filter { it.defaultOn }.map { it.id }.toSet()
+}
+
+/** What was eaten at a meal, kept in the check-in's note as "foods;;text". */
+data class MealNote(val foods: List<String> = emptyList(), val text: String = "") {
+    fun encode(): String? = if (foods.isEmpty() && text.isBlank()) null else foods.joinToString("、") + ";;" + text.trim()
+
+    fun summary(): String = (foods + listOfNotNull(text.trim().ifEmpty { null })).joinToString("、")
+
+    companion object {
+        fun decode(note: String?): MealNote {
+            if (note.isNullOrEmpty()) return MealNote()
+            val parts = note.split(";;", limit = 2)
+            return MealNote(parts[0].split("、").filter { it.isNotBlank() }, parts.getOrElse(1) { "" })
+        }
+    }
 }

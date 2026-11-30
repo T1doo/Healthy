@@ -76,6 +76,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
+import kotlinx.coroutines.launch
 import com.familyhealth.app.data.IconPaths
 import com.familyhealth.app.ui.theme.Palette
 import kotlinx.coroutines.delay
@@ -245,7 +250,10 @@ fun SegmentRing(segments: List<Pair<Color, Boolean>>, modifier: Modifier = Modif
     }
 }
 
-/** A glass that fills with gently moving water. */
+/**
+ * A glass of water: three drifting wave layers, rising bubbles, a glassy highlight,
+ * and, each time it fills up, a drop falls in, the surface sloshes and ripples spread.
+ */
 @Composable
 fun WaterGlass(
     fraction: Float,
@@ -254,16 +262,38 @@ fun WaterGlass(
     bottomRadius: Dp = 18.dp,
     showBubbles: Boolean = false,
 ) {
+    val target = fraction.coerceIn(0f, 1f)
     val level by animateFloatAsState(
-        targetValue = fraction.coerceIn(0f, 1f),
+        targetValue = target,
         animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessVeryLow),
         label = "level",
     )
+    val slosh = remember { Animatable(0f) }
+    val drop = remember { Animatable(1f) }
+    var last by remember { mutableFloatStateOf(target) }
+    LaunchedEffect(target) {
+        val rose = target > last + 0.001f
+        last = target
+        if (rose) {
+            launch {
+                drop.snapTo(0f)
+                drop.animateTo(1f, tween(1100, easing = LinearEasing))
+            }
+            launch {
+                kotlinx.coroutines.delay(330)
+                slosh.snapTo(1f)
+                slosh.animateTo(0f, tween(1600, easing = FastOutSlowInEasing))
+            }
+        }
+    }
     val t = rememberInfiniteTransition(label = "wave")
-    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "p1")
-    val phase2 by t.animateFloat(0f, 1f, infiniteRepeatable(tween(6200, easing = LinearEasing)), label = "p2")
-    val bubble by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "b")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3400, easing = LinearEasing)), label = "p1")
+    val phase2 by t.animateFloat(1f, 0f, infiniteRepeatable(tween(5200, easing = LinearEasing)), label = "p2")
+    val phase3 by t.animateFloat(0f, 1f, infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "p3")
+    val bubble by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "b")
+    val deep = Color(0xFF0A6FE0)
     val water = Color(0xFF1E90FF)
+    val light = Color(0xFF6CC0FF)
     Canvas(modifier) {
         val tr = topRadius.toPx()
         val br = bottomRadius.toPx()
@@ -276,34 +306,96 @@ fun WaterGlass(
                 ),
             )
         }
+        val surface = size.height * (1f - level)
+        val sl = slosh.value
         clipPath(shape) {
-            drawRect(Color(0xFFF6FAFF))
+            drawRect(Brush.verticalGradient(listOf(Color(0xFFF8FBFF), Color(0xFFEEF5FF))))
             if (level > 0.002f) {
-                val surface = size.height * (1f - level)
-                val amp = 4.dp.toPx() * (if (level > 0.98f) 0.4f else 1f)
-                fun wave(ph: Float, a: Float, flip: Float): Path = Path().apply {
+                val calm = if (level > 0.98f) 0.4f else 1f
+                val amp = 3.5.dp.toPx() * calm * (1f + sl * 2.2f)
+                fun wave(ph: Float, a: Float, waves: Float, lift: Float): Path = Path().apply {
                     moveTo(0f, size.height)
-                    lineTo(0f, surface)
-                    val steps = 24
+                    val base = surface + lift
+                    lineTo(0f, base)
+                    val steps = 28
                     for (s in 0..steps) {
                         val x = size.width * s / steps
-                        val y = surface + flip * a * sin((x / size.width * 2f * PI.toFloat()) + ph * 2f * PI.toFloat())
+                        val k = x / size.width
+                        // The slosh tilts the surface side to side as it settles.
+                        val tilt = sl * a * 1.4f * (k - 0.5f) * 2f * sin(sl * 9f)
+                        val y = base + a * sin(k * waves * 2f * PI.toFloat() + ph * 2f * PI.toFloat()) + tilt
                         lineTo(x, y)
                     }
                     lineTo(size.width, size.height)
                     close()
                 }
-                drawPath(wave(phase2, amp, -1f), water.copy(alpha = 0.4f))
-                drawPath(wave(phase, amp, 1f), water)
+                drawPath(wave(phase3, amp * 0.8f, 0.8f, -amp * 0.6f), light.copy(alpha = 0.35f))
+                drawPath(wave(phase2, amp, 1.2f, -amp * 0.2f), water.copy(alpha = 0.5f))
+                drawPath(
+                    wave(phase, amp, 1f, 0f),
+                    Brush.verticalGradient(listOf(water, deep), startY = surface, endY = size.height),
+                )
                 if (showBubbles) {
                     val travel = (size.height - surface).coerceAtLeast(1f)
-                    listOf(0.28f to 0f, 0.62f to 0.4f, 0.45f to 0.7f).forEach { (xf, off) ->
+                    listOf(
+                        Triple(0.24f, 0f, 3.2f), Triple(0.62f, 0.35f, 2.2f), Triple(0.45f, 0.7f, 4f),
+                        Triple(0.78f, 0.15f, 2.6f), Triple(0.34f, 0.55f, 1.8f),
+                    ).forEach { (xf, off, r) ->
                         val p = (bubble + off) % 1f
                         val y = size.height - p * travel
-                        if (y > surface + 6f) drawCircle(Color.White.copy(alpha = 0.7f * (1f - p)), 3.dp.toPx(), Offset(size.width * xf, y))
+                        val x = size.width * xf + sin(p * 12f + off * 10f) * 3.dp.toPx()
+                        if (y > surface + 6f) {
+                            drawCircle(Color.White.copy(alpha = 0.55f * (1f - p)), r.dp.toPx(), Offset(x, y), style = Stroke(1.dp.toPx()))
+                        }
                     }
                 }
             }
+            // Falling drop, then rings spreading on the surface.
+            val d = drop.value
+            if (d < 1f) {
+                val fall = (d / 0.3f).coerceAtMost(1f)
+                if (d < 0.3f) {
+                    val y = -8.dp.toPx() + (surface + 8.dp.toPx()) * fall * fall
+                    val r = 4.dp.toPx()
+                    val tear = Path().apply {
+                        moveTo(size.width / 2, y - r * 2.2f)
+                        cubicTo(size.width / 2 + r * 1.1f, y - r * 0.6f, size.width / 2 + r, y + r, size.width / 2, y + r)
+                        cubicTo(size.width / 2 - r, y + r, size.width / 2 - r * 1.1f, y - r * 0.6f, size.width / 2, y - r * 2.2f)
+                        close()
+                    }
+                    drawPath(tear, water)
+                } else {
+                    val q = (d - 0.3f) / 0.7f
+                    for (i in 0..1) {
+                        val qi = (q - i * 0.18f).coerceIn(0f, 1f)
+                        if (qi > 0f) {
+                            val w = size.width * 0.8f * qi
+                            drawOval(
+                                Color.White.copy(alpha = 0.7f * (1f - qi)),
+                                topLeft = Offset(size.width / 2 - w / 2, surface - w * 0.08f),
+                                size = Size(w, w * 0.16f),
+                                style = Stroke(1.5.dp.toPx()),
+                            )
+                        }
+                    }
+                    // A few droplets splash up.
+                    val sp = (q / 0.5f).coerceAtMost(1f)
+                    if (q < 0.5f) {
+                        listOf(-1f, -0.4f, 0.5f, 1f).forEachIndexed { i, dir ->
+                            val x = size.width / 2 + dir * size.width * 0.22f * sp
+                            val y = surface - sin(sp * PI.toFloat()) * (10 + i * 3).dp.toPx()
+                            drawCircle(water.copy(alpha = 1f - sp), 2.dp.toPx(), Offset(x, y))
+                        }
+                    }
+                }
+            }
+            // Glassy highlight on the left side.
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.05f))),
+                topLeft = Offset(size.width * 0.12f, size.height * 0.1f),
+                size = Size(size.width * 0.07f, size.height * 0.7f),
+                cornerRadius = CornerRadius(size.width * 0.04f),
+            )
         }
         drawPath(shape, Color(0xFFCFE4FF), style = Stroke(2.dp.toPx()))
     }

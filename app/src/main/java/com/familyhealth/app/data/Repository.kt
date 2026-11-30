@@ -28,6 +28,10 @@ class CheckInRepository(private val dao: CheckInDao) {
         dao.insert(CheckIn(date = date.toString(), itemId = itemId, value = value))
     }
 
+    /** Changes the detail of a done item (mood level, what was eaten) without moving its time. */
+    suspend fun updateDetail(date: LocalDate, itemId: String, value: Int, note: String?) =
+        dao.updateDetail(date.toString(), itemId, value, note)
+
     suspend fun undo(date: LocalDate, itemId: String) = dao.deleteItem(date.toString(), itemId)
 
     suspend fun addWater(date: LocalDate, ml: Int) {

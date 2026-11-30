@@ -52,6 +52,13 @@ import com.familyhealth.app.data.DailyItem
 import com.familyhealth.app.data.Habits
 import com.familyhealth.app.data.IconPaths
 import com.familyhealth.app.data.Settings
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import com.familyhealth.app.ui.components.moodColor
+import com.familyhealth.app.ui.components.MoodSlider
+import com.familyhealth.app.data.MealNote
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.familyhealth.app.reminder.Reminders
 import com.familyhealth.app.ui.clock
 import com.familyhealth.app.ui.cnDate
@@ -107,13 +114,19 @@ fun TodayScreen(
         lastDone = done
     }
 
+    // The item whose detail panel (mood slider, meal notes) is open.
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+
     fun toggle(item: DailyItem) {
         scope.launch {
-            if (item.id in byItem) container.repository.undo(today, item.id)
-            else {
+            if (item.id in byItem) {
+                container.repository.undo(today, item.id)
+                if (openId == item.id) openId = null
+            } else {
                 val value = if (item.id == Habits.GUT || item.id == "mood") -1 else 0
                 container.repository.checkIn(today, item.id, value)
                 Reminders.dismiss(context, item.id)
+                if (item.id == "mood" || item.id in Habits.meals) openId = item.id
             }
         }
     }
@@ -175,8 +188,15 @@ fun TodayScreen(
                             checkIn = byItem[item.id],
                             isNext = item.id == nextId,
                             showDivider = index < items.lastIndex,
+                            expanded = openId == item.id,
                             onToggle = { toggle(item) },
+                            onRowTap = {
+                                val hasDetail = item.id == "mood" || item.id in Habits.meals
+                                if (item.id in byItem && hasDetail) openId = if (openId == item.id) null else item.id
+                                else toggle(item)
+                            },
                             onChoose = { v -> scope.launch { container.repository.checkIn(today, item.id, v) } },
+                            onDetail = { v, note -> scope.launch { container.repository.updateDetail(today, item.id, v, note) } },
                         )
                     }
                     Spacer(Modifier.height(6.dp))
@@ -328,22 +348,23 @@ private fun CheckRow(
     checkIn: CheckIn?,
     isNext: Boolean,
     showDivider: Boolean,
+    expanded: Boolean,
     onToggle: () -> Unit,
+    onRowTap: () -> Unit,
     onChoose: (Int) -> Unit,
+    onDetail: (Int, String?) -> Unit,
 ) {
     val done = checkIn != null
+    val isMood = item.id == "mood"
+    val isMeal = item.id in Habits.meals
     val rowBg by animateColorAsState(if (isNext) Color(0xFFFAFAFB) else Color.White, label = "row")
-    val options = when (item.id) {
-        Habits.GUT -> Habits.gutOptions
-        "mood" -> Habits.moodOptions
-        else -> emptyList()
-    }
+    val options = if (item.id == Habits.GUT) Habits.gutOptions else emptyList()
     Column(Modifier.background(rowBg)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .pressable(pressedScale = 0.98f, onClick = onToggle)
+                .pressable(pressedScale = 0.98f, onClick = onRowTap)
                 .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         ) {
             Text(time, style = Type.Small, modifier = Modifier.width(46.dp))
@@ -366,10 +387,24 @@ private fun CheckRow(
                 }
                 val sub = when {
                     checkIn == null -> item.hint
+                    isMood -> if (checkIn.value < 0) "拖动下面的滑块记录心情"
+                        else "${checkIn.createdAt.clock()} · ${Habits.moodLabel(checkIn.value)} ${checkIn.value}%"
+                    isMeal -> {
+                        val what = MealNote.decode(checkIn.note).summary()
+                        val how = Habits.portions.getOrNull(checkIn.value - 1)
+                        listOfNotNull(checkIn.createdAt.clock(), what.ifEmpty { null }, how)
+                            .joinToString(" · ")
+                            .let { if (what.isEmpty() && how == null && !expanded) "$it · 点这里记下吃了什么" else it }
+                    }
                     checkIn.value >= 0 && options.isNotEmpty() -> "${checkIn.createdAt.clock()} · ${options[checkIn.value]}"
                     else -> "${checkIn.createdAt.clock()} 已完成"
                 }
-                Text(sub, style = Type.Small)
+                Text(
+                    sub,
+                    style = if (isMood && checkIn != null && checkIn.value > 100) Type.Small.copy(color = moodColor(checkIn.value.toFloat()), fontWeight = FontWeight.SemiBold) else Type.Small,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             CheckCircle(done = done, color = item.category.color, highlight = isNext, onClick = onToggle, label = item.label)
         }
@@ -384,6 +419,19 @@ private fun CheckRow(
             ) {
                 options.forEachIndexed { i, label ->
                     ChoicePill(label, checkIn?.value == i, item.category.color, item.category.ink, item.category.tint) { onChoose(i) }
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = done && expanded && (isMood || isMeal),
+            enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = shrinkVertically(tween(220)) + fadeOut(tween(160)),
+        ) {
+            Box(Modifier.padding(start = 76.dp, end = 18.dp, bottom = 14.dp)) {
+                if (isMood) {
+                    MoodSlider(value = checkIn?.value ?: -1, onChange = { onDetail(it, null) })
+                } else if (checkIn != null) {
+                    MealDetail(item, portion = checkIn.value, note = checkIn.note, onSave = onDetail)
                 }
             }
         }
