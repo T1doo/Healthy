@@ -115,6 +115,7 @@ fun MeScreen(
     val exactOk = remember(resumeTick) { Reminders.canScheduleExact(context) }
     val fullScreenOk = remember(resumeTick) { Reminders.canFullScreen(context) }
     val batteryOk = remember(resumeTick) { ignoresBatteryOptimizations(context) }
+    val overlayOk = remember(resumeTick) { AndroidSettings.canDrawOverlays(context) }
     val brand = remember { PhoneBrand.current() }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumeTick++ }
 
@@ -171,6 +172,8 @@ fun MeScreen(
                 exactOk = exactOk,
                 fullScreenOk = fullScreenOk,
                 batteryOk = batteryOk,
+                overlayOk = overlayOk,
+                onOverlay = { openOverlaySettings(context) },
                 onNotif = {
                     if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else openAppSettings(context)
@@ -179,7 +182,10 @@ fun MeScreen(
                 onFullScreen = { openFullScreenSettings(context) },
                 onTestRing = {
                     Reminders.scheduleTest(context, ring = true)
-                    Toast.makeText(context, "5 秒后会响铃，可以先锁屏试试", Toast.LENGTH_SHORT).show()
+                    val audio = context.getSystemService(android.media.AudioManager::class.java)
+                    val msg = if (audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0)
+                        "闹钟音量现在是 0，先把闹钟音量调大再试" else "5 秒后会响铃，可以先锁屏试试"
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                 },
                 onAutostart = { brand.openAutostart(context) },
                 onBattery = { if (batteryOk) openAppSettings(context) else requestIgnoreBatteryOptimizations(context) },
@@ -275,6 +281,8 @@ private fun ReminderSetup(
     exactOk: Boolean,
     fullScreenOk: Boolean,
     batteryOk: Boolean,
+    overlayOk: Boolean,
+    onOverlay: () -> Unit,
     onNotif: () -> Unit,
     onExact: () -> Unit,
     onFullScreen: () -> Unit,
@@ -296,8 +304,13 @@ private fun ReminderSetup(
             done = batteryOk, onClick = onBattery,
         )
         SetupStep(4, brand.autostartTitle, brand.autostartHint, done = null, onClick = onAutostart)
+        SetupStep(
+            5, "允许弹出响铃页面",
+            if (overlayOk) "已允许" else "点这里打开「悬浮窗 / 显示在其他应用上层」，${brand.popupHint}",
+            done = overlayOk, onClick = onOverlay,
+        )
         if (Build.VERSION.SDK_INT >= 34) {
-            SetupStep(5, "允许全屏响铃", if (fullScreenOk) "已允许" else "响铃提醒要在锁屏时亮屏，点这里打开", done = fullScreenOk, onClick = onFullScreen)
+            SetupStep(6, "允许全屏响铃", if (fullScreenOk) "已允许" else "响铃提醒要在锁屏时亮屏，点这里打开", done = fullScreenOk, onClick = onFullScreen)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
         Row(
@@ -346,6 +359,15 @@ private fun NavRow(icon: String, cat: Category, title: String, sub: String, onCl
         }
         SvgIcon(IconPaths.CHEVRON, Palette.Off, size = 16.dp)
     }
+}
+
+private fun openOverlaySettings(context: Context) {
+    runCatching {
+        context.startActivity(
+            Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", context.packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }.onFailure { openAppSettings(context) }
 }
 
 private fun openFullScreenSettings(context: Context) {

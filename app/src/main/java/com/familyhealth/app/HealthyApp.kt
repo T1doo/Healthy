@@ -20,6 +20,7 @@ class HealthyApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         Reminders.createChannel(this)
+        com.familyhealth.app.reminder.RingService.createChannel(this)
         container.scope.launch {
             container.plan.seedIfEmpty(container.settings.current())
         }
