@@ -147,7 +147,7 @@ fun CalendarScreen(
                         Text(c.toString(), style = Type.Tiny, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                     }
                 }
-                HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(6 * 50.dp + 12.dp)) { page ->
+                HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(50.dp * 6 + 12.dp)) { page ->
                     val m = thisMonth.plusMonths((page - START_PAGE).toLong())
                     MonthGrid(container, m, habits, today, selected, onSelect = ::select)
                 }
@@ -436,7 +436,8 @@ private fun DayDetail(
                             TimelineRow(at.clock(), Entry.tagCategory(item.tag).color, item.tag.ifEmpty { "随手记" }, item.body.ifEmpty { item.title }, i == sorted.lastIndex) { onOpenEntry(item) }
                         } else {
                             @Suppress("UNCHECKED_CAST")
-                            val (t, a) = item as Pair<com.familyhealth.app.ui.TaskState, String>
+                            val pair = item as Pair<com.familyhealth.app.ui.TaskState, String>
+                            val (t, a) = pair
                             TimelineRow(at.clock(), t.habit.category.color, t.habit.name, a, i == sorted.lastIndex) {}
                         }
                     }

@@ -566,7 +566,8 @@ private fun JournalCard(
                     Quad(Entry.tagCategory(e.tag).color, e.tag.ifEmpty { "随手记" }, e.body.ifEmpty { e.title }, { onOpenNote(e) })
                 } else {
                     @Suppress("UNCHECKED_CAST")
-                    val (t, a) = item as Pair<TaskState, String>
+                    val pair = item as Pair<TaskState, String>
+                    val (t, a) = pair
                     Quad(t.habit.category.color, t.habit.name, a, { onOpenTask(t) })
                 }
                 TimelineRow(at.clock(), color, title, text, last = i == sorted.lastIndex, onClick = click)
