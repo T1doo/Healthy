@@ -1,0 +1,410 @@
+package com.familyhealth.app.ui.family
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.familyhealth.app.AppContainer
+import com.familyhealth.app.cloud.CloudException
+import com.familyhealth.app.cloud.Family
+import com.familyhealth.app.cloud.Member
+import com.familyhealth.app.cloud.SharedCheck
+import com.familyhealth.app.data.Category
+import com.familyhealth.app.data.Detail
+import com.familyhealth.app.data.IconPaths
+import com.familyhealth.app.ui.components.Card
+import com.familyhealth.app.ui.components.InputBox
+import com.familyhealth.app.ui.components.SvgIcon
+import com.familyhealth.app.ui.components.appear
+import com.familyhealth.app.ui.components.pressable
+import com.familyhealth.app.ui.theme.Palette
+import com.familyhealth.app.ui.theme.Type
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
+
+/** 群空间: everyone's check-ins for one day, picked from the last week. */
+@Composable
+fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingValues) {
+    val today = remember { LocalDate.now() }
+    var day by rememberSaveable { mutableStateOf(today.toString()) }
+    val date = LocalDate.parse(day)
+    var rows by remember { mutableStateOf<List<SharedCheck>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val me = container.cloud.userId.orEmpty()
+
+    LaunchedEffect(family.id, day) {
+        rows = null
+        while (true) {
+            try {
+                rows = container.cloud.checkins(date); error = null
+            } catch (e: CloudException) {
+                error = e.message
+            }
+            delay(15_000)
+        }
+    }
+
+    val members = family.members.sortedBy { if (it.userId == me) 0 else 1 }
+    val byUser = rows.orEmpty().groupBy { it.userId }
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "days") {
+            DateStrip((6 downTo 0).map { today.minusDays(it.toLong()) }, date) { day = it.toString() }
+        }
+        item(key = "summary") { FamilySummary(members, byUser, date == today) }
+        if (error != null) {
+            item(key = "error") { Text(error.orEmpty(), style = Type.Small, color = Palette.Danger, modifier = Modifier.padding(start = 4.dp)) }
+        }
+        items(members, key = { it.userId }) { m ->
+            MemberDay(m, byUser[m.userId].orEmpty(), isMe = m.userId == me, loading = rows == null, modifier = Modifier.animateItem())
+        }
+    }
+}
+
+@Composable
+private fun DateStrip(days: List<LocalDate>, selected: LocalDate, onPick: (LocalDate) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        days.forEach { d ->
+            val on = d == selected
+            val isToday = d == LocalDate.now()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .pressable(pressedScale = 0.9f) { onPick(d) }
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (on) Palette.Ink else Color.White)
+                    .padding(vertical = 8.dp),
+            ) {
+                Text(if (isToday) "今" else weekdays[d.dayOfWeek.value - 1], fontSize = 11.sp, color = if (on) Color.White.copy(alpha = 0.7f) else Palette.Faint)
+                Spacer(Modifier.height(2.dp))
+                Text(d.dayOfMonth.toString(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else Palette.Ink)
+            }
+        }
+    }
+}
+
+/** One line for the whole family: everyone's progress side by side. */
+@Composable
+private fun FamilySummary(members: List<Member>, byUser: Map<String, List<SharedCheck>>, isToday: Boolean) {
+    val tasks = byUser.values.flatten().filter { it.detail != Detail.WATER }
+    val done = tasks.count { it.done }
+    Card(Modifier.appear(0)) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(if (isToday) "全家今天" else "全家这天", style = Type.Small)
+                Spacer(Modifier.weight(1f))
+                Text("$done", style = Type.Number.copy(fontSize = 22.sp))
+                Text(" / ${tasks.size} 项", style = Type.Small, modifier = Modifier.padding(bottom = 3.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                members.forEach { m ->
+                    val list = byUser[m.userId].orEmpty().filter { it.detail != Detail.WATER }
+                    val p = if (list.isEmpty()) 0f else list.count { it.done }.toFloat() / list.size
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(contentAlignment = Alignment.Center) {
+                            ProgressRing(p, memberCategory(m.userId, m.color).color, 46.dp)
+                            Avatar(m.name, m.userId, 34.dp, m.color)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(m.name, style = Type.Tiny, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressRing(progress: Float, color: Color, size: androidx.compose.ui.unit.Dp, stroke: androidx.compose.ui.unit.Dp = 3.dp) {
+    val p by animateFloatAsState(progress, tween(700), label = "ring")
+    Canvas(Modifier.size(size)) {
+        val w = stroke.toPx()
+        val arc = Size(this.size.width - w, this.size.height - w)
+        val tl = Offset(w / 2, w / 2)
+        drawArc(Palette.Track, 0f, 360f, false, tl, arc, style = Stroke(w))
+        drawArc(color, -90f, 360f * p, false, tl, arc, style = Stroke(w, cap = StrokeCap.Round))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MemberDay(m: Member, rows: List<SharedCheck>, isMe: Boolean, loading: Boolean, modifier: Modifier) {
+    val water = rows.firstOrNull { it.detail == Detail.WATER }
+    val tasks = rows.filter { it.detail != Detail.WATER }
+    val done = tasks.count { it.done }
+    val color = memberCategory(m.userId, m.color)
+    Card(modifier) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(m.name, m.userId, 42.dp, m.color)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(m.name, style = Type.Label)
+                        if (isMe) {
+                            Spacer(Modifier.width(6.dp))
+                            Text("我", fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Palette.Field).padding(horizontal = 6.dp, vertical = 1.dp))
+                        }
+                    }
+                    Text(
+                        when {
+                            loading -> "正在加载…"
+                            tasks.isEmpty() -> "这天还没有打卡记录"
+                            done == tasks.size -> "全部完成，真棒 🎉"
+                            else -> "完成 $done / ${tasks.size} 项"
+                        },
+                        style = Type.Small,
+                    )
+                }
+                if (tasks.isNotEmpty()) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ProgressRing(done.toFloat() / tasks.size, color.color, 44.dp, 4.dp)
+                        Text("${done * 100 / tasks.size}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+                    }
+                }
+            }
+            if (tasks.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tasks.forEach { TaskPill(it) }
+                }
+            }
+            if (water != null) {
+                Spacer(Modifier.height(12.dp))
+                WaterLine(water)
+            }
+            val notes = tasks.filter { it.note.isNotBlank() }
+            if (notes.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Field).padding(12.dp),
+                ) {
+                    notes.forEach { n ->
+                        val c = runCatching { Category.valueOf(n.color) }.getOrDefault(Category.Med)
+                        Row(verticalAlignment = Alignment.Top) {
+                            Box(Modifier.padding(top = 6.dp).size(6.dp).clip(CircleShape).background(c.color))
+                            Spacer(Modifier.width(8.dp))
+                            Text("${n.name}：${n.note}", style = Type.Small.copy(color = Palette.Ink))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskPill(t: SharedCheck) {
+    val c = runCatching { Category.valueOf(t.color) }.getOrDefault(Category.Med)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (t.done) c.tint else Palette.Field)
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+    ) {
+        SvgIcon(IconPaths.byKey(t.icon), if (t.done) c.color else Palette.Off, size = 15.dp)
+        Spacer(Modifier.width(5.dp))
+        Text(t.name, fontSize = 13.sp, color = if (t.done) c.ink else Palette.Faint, fontWeight = if (t.done) FontWeight.Medium else FontWeight.Normal)
+        if (t.target > 1) {
+            Text(" ${t.count}/${t.target}", fontSize = 12.sp, color = if (t.done) c.ink else Palette.Faint)
+        }
+    }
+}
+
+@Composable
+private fun WaterLine(w: SharedCheck) {
+    val p by animateFloatAsState((w.count.toFloat() / w.target.coerceAtLeast(1)).coerceIn(0f, 1f), tween(700), label = "water")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SvgIcon(IconPaths.DROP, Category.Water.color, size = 16.dp)
+        Spacer(Modifier.width(6.dp))
+        Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Category.Water.tint)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(p).clip(RoundedCornerShape(4.dp)).background(Category.Water.color))
+        }
+        Spacer(Modifier.width(8.dp))
+        Text("${w.count} / ${w.target} ml", fontSize = 12.sp, color = Category.Water.ink)
+    }
+}
+
+/** Invite code, members, family name, sharing switch and leaving. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FamilySheet(container: AppContainer, family: Family, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val me = container.cloud.userId
+    var name by remember(family.name) { mutableStateOf(family.name) }
+    var share by remember { mutableStateOf(container.cloud.shareCards) }
+    var confirmLeave by remember { mutableStateOf(false) }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Palette.Bg) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding(),
+        ) {
+            Card {
+                Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("邀请家人加入", style = Type.Section)
+                    Spacer(Modifier.height(4.dp))
+                    Text("家人注册登录后，在「家庭」里输入这个邀请码", style = Type.Small)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        family.inviteCode.forEach { ch ->
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.size(width = 38.dp, height = 48.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Field),
+                            ) { Text(ch.toString(), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, color = Palette.Ink) }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        SheetButton("复制", Palette.Field, Palette.Ink, Modifier.weight(1f)) {
+                            context.getSystemService(ClipboardManager::class.java)
+                                ?.setPrimaryClip(ClipData.newPlainText("邀请码", family.inviteCode))
+                            Toast.makeText(context, "邀请码已复制", Toast.LENGTH_SHORT).show()
+                        }
+                        SheetButton("发给家人", Palette.Ink, Color.White, Modifier.weight(1f)) {
+                            val text = "来「${family.name}」一起健康打卡吧！打开 App → 家庭 → 输入邀请码：${family.inviteCode}"
+                            runCatching {
+                                context.startActivity(
+                                    Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "发给家人")
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Card {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    family.members.forEach { m ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Avatar(m.name, m.userId, 36.dp, m.color)
+                            Spacer(Modifier.width(12.dp))
+                            Text(m.name + if (m.userId == me) "（我）" else "", style = Type.Body, modifier = Modifier.weight(1f))
+                            if (m.role == "owner") Text("创建者", style = Type.Tiny)
+                        }
+                    }
+                }
+            }
+            Card {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("家庭名字", style = Type.Small)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        InputBox(name, { name = it }, "家庭名字", modifier = Modifier.weight(1f), maxLength = 16)
+                        if (name.isNotBlank() && name.trim() != family.name) {
+                            Spacer(Modifier.width(8.dp))
+                            SheetButton("保存", Palette.Ink, Color.White, Modifier.width(72.dp)) {
+                                scope.launch { runCatching { container.cloud.renameFamily(name) } }
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("打卡完成自动发到群里", style = Type.Body)
+                            Text("家人能看到并点赞", style = Type.Tiny)
+                        }
+                        Switch(
+                            checked = share,
+                            onCheckedChange = { share = it; container.cloud.shareCards = it },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Palette.SwitchOn, checkedThumbColor = Color.White, uncheckedBorderColor = Palette.Off),
+                        )
+                    }
+                }
+            }
+            Text(
+                "退出这个家庭",
+                color = Palette.Danger, fontSize = 15.sp,
+                modifier = Modifier.fillMaxWidth().pressable { confirmLeave = true }.padding(vertical = 12.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text("退出「${family.name}」？") },
+            text = { Text("退出后看不到群消息和家人的打卡，以后可以用邀请码重新加入。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLeave = false
+                    scope.launch { runCatching { container.cloud.leaveFamily() }; onDismiss() }
+                }) { Text("退出", color = Palette.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("取消", color = Palette.Ink) } },
+            containerColor = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun SheetButton(label: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.height(44.dp).pressable(pressedScale = 0.95f, onClick = onClick).clip(RoundedCornerShape(22.dp)).background(bg),
+    ) { Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+}

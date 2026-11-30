@@ -97,11 +97,16 @@ fun MeScreen(
     onOpenHabits: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenAssistant: () -> Unit,
+    onLogin: () -> Unit,
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var editingName by rememberSaveable { mutableStateOf(false) }
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    val session by container.cloud.session.collectAsStateWithLifecycle()
+    val family by container.cloud.family.collectAsStateWithLifecycle()
+    val familyName = (family as? com.familyhealth.app.cloud.FamilyState.In)?.family?.name
 
     // Re-read permission state whenever the user comes back from system settings.
     var resumeTick by remember { mutableIntStateOf(0) }
@@ -138,21 +143,53 @@ fun MeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f) { editingName = true }.padding(16.dp),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Ink),
-                    ) {
-                        Text(
-                            settings.name.take(1).ifEmpty { "我" },
-                            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                        )
+                    val uid = session?.userId
+                    if (uid != null) {
+                        com.familyhealth.app.ui.family.Avatar(settings.name.ifEmpty { "我" }, uid, 54.dp)
+                    } else {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Ink),
+                        ) {
+                            Text(
+                                settings.name.take(1).ifEmpty { "我" },
+                                color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(settings.name.ifEmpty { "点这里填写称呼" }, style = Type.Label.copy(fontSize = 18.sp))
-                        Text("记录保存在这台手机 · 家庭群即将上线", style = Type.Small)
+                        Text(
+                            when {
+                                session == null -> "还没登录 · 记录只保存在这台手机"
+                                familyName != null -> "${maskPhone(session?.phone.orEmpty())} · $familyName"
+                                else -> "${maskPhone(session?.phone.orEmpty())} · 还没加入家庭"
+                            },
+                            style = Type.Small,
+                        )
                     }
                     SvgIcon(IconPaths.CHEVRON, Palette.Off, size = 18.dp)
+                }
+                if (session == null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                            .fillMaxWidth()
+                            .pressable(pressedScale = 0.97f, onClick = onLogin)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Category.Water.tint)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        SvgIcon(IconPaths.FAMILY, Category.Water.color, size = 20.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("登录 / 注册", style = Type.Label.copy(fontSize = 15.sp, color = Category.Water.ink))
+                            Text("和家人一起打卡、聊天、互相鼓励", style = Type.Tiny.copy(color = Category.Water.ink))
+                        }
+                        SvgIcon(IconPaths.CHEVRON, Category.Water.color, size = 16.dp)
+                    }
                 }
             }
         }
@@ -161,7 +198,7 @@ fun MeScreen(
             Card(Modifier.appear(2)) {
                 NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onOpenHabits)
                 NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onOpenStats)
-                NavRow(IconPaths.SPARK, Category.Mood, "健康助手", "即将上线", onOpenAssistant)
+                NavRow(IconPaths.SPARK, Category.Mood, "健康小助手", "看看最近的状态，给你一点建议", onOpenAssistant)
             }
         }
 
@@ -221,9 +258,26 @@ fun MeScreen(
             }
         }
 
+        if (session != null) {
+            item(key = "signout") {
+                Text(
+                    "退出登录",
+                    color = Palette.Danger, fontSize = 15.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .appear(6)
+                        .pressable(pressedScale = 0.97f) { confirmSignOut = true }
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White)
+                        .padding(vertical = 15.dp),
+                )
+            }
+        }
+
         item(key = "about") {
             Text(
-                "家庭健康打卡 · 记录都保存在这台手机上",
+                if (session == null) "家庭健康打卡 · 记录都保存在这台手机上" else "家庭健康打卡 · 打卡记录保存在手机，分享给家人的部分保存在云端",
                 style = Type.Tiny.copy(color = Palette.Faint),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).appear(6),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -254,7 +308,10 @@ fun MeScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch { container.settings.setName(text) }
+                    scope.launch {
+                        container.settings.setName(text)
+                        if (session != null && text.isNotBlank()) runCatching { container.cloud.updateName(text) }
+                    }
                     editingName = false
                 }) { Text("保存", color = Palette.Ink, fontWeight = FontWeight.SemiBold) }
             },
@@ -263,7 +320,24 @@ fun MeScreen(
             },
         )
     }
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("退出登录？", style = Type.Section) },
+            text = { Text("手机上的打卡记录会保留，重新登录后继续和家人同步。") },
+            confirmButton = {
+                TextButton(onClick = { container.cloud.signOut(); confirmSignOut = false }) {
+                    Text("退出", color = Palette.Danger, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("取消", color = Palette.Muted) } },
+        )
+    }
 }
+
+private fun maskPhone(p: String) = if (p.length == 11) p.take(3) + "****" + p.takeLast(4) else p
 
 @Composable
 private fun SectionHeader(title: String, sub: String) {

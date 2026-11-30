@@ -1,0 +1,417 @@
+package com.familyhealth.app.cloud
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+/** The family server. The anon key is public by design; row rules on the server keep data private. */
+object CloudConfig {
+    const val URL = "https://zgvpqujsglyutwolygtu.supabase.co"
+    const val ANON_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpndnBxdWpzZ2x5dXR3b2x5Z3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMzc4MjMsImV4cCI6MjExMTYxMzgyM30.o9_14pyUzk8TPG2QoZuc_VjMYUsh4AsJnpckF9ITRPg"
+}
+
+data class Session(val userId: String, val access: String, val refresh: String, val expiresAt: Long, val phone: String)
+
+data class Member(val userId: String, val name: String, val role: String, val color: String)
+
+data class Family(val id: String, val name: String, val inviteCode: String, val members: List<Member>) {
+    fun member(id: String): Member? = members.firstOrNull { it.userId == id }
+}
+
+sealed interface FamilyState {
+    data object Unknown : FamilyState
+    data object None : FamilyState
+    data class In(val family: Family) : FamilyState
+}
+
+data class Message(
+    val id: Long,
+    val userId: String,
+    val kind: String,
+    val body: String,
+    val imagePath: String?,
+    val meta: JSONObject,
+    val createdAt: Instant,
+) {
+    companion object {
+        const val TEXT = "text"
+        const val IMAGE = "image"
+        const val CHECKIN = "checkin"
+    }
+}
+
+/** One person's progress on one item for one day, as shared with the family. */
+data class SharedCheck(
+    val userId: String,
+    val day: LocalDate,
+    val habitId: String,
+    val name: String,
+    val icon: String,
+    val color: String,
+    val count: Int,
+    val target: Int,
+    val note: String,
+    val detail: String,
+) {
+    val done: Boolean get() = count >= target
+
+    fun json(familyId: String): JSONObject = JSONObject()
+        .put("user_id", userId).put("family_id", familyId).put("day", day.toString())
+        .put("habit_id", habitId).put("name", name).put("icon", icon).put("color", color)
+        .put("count", count).put("target", target).put("note", note).put("detail", detail)
+        .put("updated_at", Instant.now().toString())
+}
+
+class CloudException(message: String) : Exception(message)
+
+/**
+ * Talks to the family server over plain HTTPS: sign-in, the family group, chat, photos and
+ * the shared daily check-ins. Everything else in the app stays on the phone.
+ */
+class Cloud(context: Context) {
+    private val prefs = context.getSharedPreferences("cloud", Context.MODE_PRIVATE)
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
+    private val refreshLock = Mutex()
+    private val json = "application/json; charset=utf-8".toMediaType()
+
+    private val _session = MutableStateFlow(loadSession())
+    val session: StateFlow<Session?> = _session.asStateFlow()
+
+    private val _family = MutableStateFlow<FamilyState>(FamilyState.Unknown)
+    val family: StateFlow<FamilyState> = _family.asStateFlow()
+
+    val userId: String? get() = _session.value?.userId
+    val familyNow: Family? get() = (_family.value as? FamilyState.In)?.family
+
+    /** Whether finished check-ins are posted to the family chat as cards. */
+    var shareCards: Boolean
+        get() = prefs.getBoolean("share_cards", true)
+        set(v) { prefs.edit().putBoolean("share_cards", v).apply() }
+
+    /* ---------- account ---------- */
+
+    suspend fun signUp(phone: String, password: String, name: String) {
+        val digits = phone.filter(Char::isDigit)
+        val body = JSONObject().put("phone", digits).put("password", password).put("name", name.trim())
+        request("POST", "/functions/v1/signup", body.toString(), auth = false)
+        signIn(digits, password)
+    }
+
+    suspend fun signIn(phone: String, password: String) {
+        val digits = phone.filter(Char::isDigit)
+        val body = JSONObject().put("email", emailFor(digits)).put("password", password)
+        val res = JSONObject(request("POST", "/auth/v1/token?grant_type=password", body.toString(), auth = false))
+        saveSession(res, digits)
+        refreshFamily()
+    }
+
+    fun signOut() {
+        val s = _session.value
+        _session.value = null
+        _family.value = FamilyState.Unknown
+        prefs.edit().remove("session").apply()
+        if (s != null) {
+            // Best effort: tell the server too, without waiting.
+            runCatching {
+                http.newCall(
+                    Request.Builder().url(CloudConfig.URL + "/auth/v1/logout")
+                        .header("apikey", CloudConfig.ANON_KEY)
+                        .header("Authorization", "Bearer ${s.access}")
+                        .post("".toRequestBody(json)).build(),
+                ).enqueue(object : okhttp3.Callback {
+                    override fun onFailure(call: okhttp3.Call, e: IOException) {}
+                    override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) { response.close() }
+                })
+            }
+        }
+    }
+
+    suspend fun myName(): String? {
+        val uid = userId ?: return null
+        val arr = JSONArray(request("GET", "/rest/v1/profiles?id=eq.$uid&select=name"))
+        return arr.optJSONObject(0)?.optString("name")
+    }
+
+    suspend fun updateName(name: String) {
+        val uid = userId ?: return
+        request("PATCH", "/rest/v1/profiles?id=eq.$uid", JSONObject().put("name", name.trim()).toString())
+        refreshFamily()
+    }
+
+    /* ---------- family ---------- */
+
+    suspend fun refreshFamily() {
+        val uid = userId ?: run { _family.value = FamilyState.Unknown; return }
+        val mine = JSONArray(request("GET", "/rest/v1/family_members?user_id=eq.$uid&select=family_id"))
+        val familyId = mine.optJSONObject(0)?.optString("family_id")
+        if (familyId.isNullOrEmpty()) { _family.value = FamilyState.None; return }
+        val f = JSONArray(request("GET", "/rest/v1/families?id=eq.$familyId&select=id,name,invite_code")).optJSONObject(0)
+            ?: run { _family.value = FamilyState.None; return }
+        val rows = JSONArray(request("GET", "/rest/v1/family_members?family_id=eq.$familyId&select=user_id,role,joined_at&order=joined_at"))
+        val ids = (0 until rows.length()).map { rows.getJSONObject(it).getString("user_id") }
+        val profiles = if (ids.isEmpty()) JSONArray() else
+            JSONArray(request("GET", "/rest/v1/profiles?id=in.(${ids.joinToString(",")})&select=id,name,color"))
+        val byId = (0 until profiles.length()).associate { profiles.getJSONObject(it).let { p -> p.getString("id") to p } }
+        val members = (0 until rows.length()).map { i ->
+            val r = rows.getJSONObject(i)
+            val id = r.getString("user_id")
+            val p = byId[id]
+            Member(id, p?.optString("name").orEmpty().ifEmpty { "家人" }, r.optString("role"), p?.optString("color").orEmpty())
+        }
+        _family.value = FamilyState.In(Family(f.getString("id"), f.getString("name"), f.getString("invite_code"), members))
+    }
+
+    suspend fun createFamily(name: String) {
+        request("POST", "/rest/v1/rpc/create_family", JSONObject().put("family_name", name).toString())
+        refreshFamily()
+    }
+
+    suspend fun joinFamily(code: String) {
+        request("POST", "/rest/v1/rpc/join_family", JSONObject().put("code", code.trim().uppercase()).toString())
+        refreshFamily()
+    }
+
+    suspend fun renameFamily(name: String) {
+        val f = familyNow ?: return
+        request("PATCH", "/rest/v1/families?id=eq.${f.id}", JSONObject().put("name", name.trim()).toString())
+        refreshFamily()
+    }
+
+    suspend fun leaveFamily() {
+        val uid = userId ?: return
+        request("DELETE", "/rest/v1/family_members?user_id=eq.$uid")
+        _family.value = FamilyState.None
+    }
+
+    /* ---------- chat ---------- */
+
+    /** The newest [limit] messages, or only those after [afterId], oldest first. */
+    suspend fun messages(afterId: Long? = null, beforeId: Long? = null, limit: Int = 60): List<Message> {
+        val f = familyNow ?: return emptyList()
+        val filter = when {
+            afterId != null -> "&id=gt.$afterId"
+            beforeId != null -> "&id=lt.$beforeId"
+            else -> ""
+        }
+        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}$filter&order=id.desc&limit=$limit"))
+        return (0 until arr.length()).map { parseMessage(arr.getJSONObject(it)) }.reversed()
+    }
+
+    suspend fun sendText(text: String): Message = post(Message.TEXT, text.trim(), null, JSONObject())
+
+    suspend fun sendImage(jpeg: ByteArray, caption: String = ""): Message {
+        val f = familyNow ?: throw CloudException("还没加入家庭")
+        val path = "${f.id}/${UUID.randomUUID()}.jpg"
+        request("POST", "/storage/v1/object/photos/$path", body = jpeg.toRequestBody("image/jpeg".toMediaType()))
+        return post(Message.IMAGE, caption, path, JSONObject())
+    }
+
+    suspend fun sendCheckin(meta: JSONObject, text: String): Message = post(Message.CHECKIN, text, null, meta)
+
+    suspend fun deleteMessage(id: Long) { request("DELETE", "/rest/v1/messages?id=eq.$id") }
+
+    private suspend fun post(kind: String, body: String, image: String?, meta: JSONObject): Message {
+        val f = familyNow ?: throw CloudException("还没加入家庭")
+        val uid = userId ?: throw CloudException("请先登录")
+        val row = JSONObject().put("family_id", f.id).put("user_id", uid).put("kind", kind)
+            .put("body", body).put("meta", meta)
+        if (image != null) row.put("image_path", image)
+        val arr = JSONArray(request("POST", "/rest/v1/messages", row.toString(), prefer = "return=representation"))
+        return parseMessage(arr.getJSONObject(0))
+    }
+
+    /** Who liked each of [ids]. */
+    suspend fun likes(ids: List<Long>): Map<Long, List<String>> {
+        if (ids.isEmpty()) return emptyMap()
+        val arr = JSONArray(request("GET", "/rest/v1/likes?message_id=in.(${ids.joinToString(",")})&select=message_id,user_id"))
+        return (0 until arr.length()).map { arr.getJSONObject(it) }
+            .groupBy({ it.getLong("message_id") }, { it.getString("user_id") })
+    }
+
+    suspend fun setLike(messageId: Long, on: Boolean) {
+        val uid = userId ?: return
+        if (on) {
+            request(
+                "POST", "/rest/v1/likes",
+                JSONObject().put("message_id", messageId).put("user_id", uid).toString(),
+                prefer = "resolution=ignore-duplicates",
+            )
+        } else {
+            request("DELETE", "/rest/v1/likes?message_id=eq.$messageId&user_id=eq.$uid")
+        }
+    }
+
+    fun photoUrl(path: String) = "${CloudConfig.URL}/storage/v1/object/authenticated/photos/$path"
+
+    /** Headers an image loader needs to fetch a family photo. */
+    fun photoHeaders(): Map<String, String> = mapOf(
+        "apikey" to CloudConfig.ANON_KEY,
+        "Authorization" to "Bearer ${_session.value?.access ?: CloudConfig.ANON_KEY}",
+    )
+
+    /* ---------- shared check-ins ---------- */
+
+    /** Replaces this person's shared rows for [day] with [rows]. */
+    suspend fun pushCheckins(day: LocalDate, rows: List<SharedCheck>) {
+        val f = familyNow ?: return
+        val uid = userId ?: return
+        if (rows.isNotEmpty()) {
+            val arr = JSONArray().apply { rows.forEach { put(it.json(f.id)) } }
+            request(
+                "POST", "/rest/v1/shared_checkins?on_conflict=user_id,day,habit_id", arr.toString(),
+                prefer = "resolution=merge-duplicates",
+            )
+        }
+        val keep = rows.joinToString(",") { "\"${it.habitId.replace("\"", "")}\"" }
+        val notIn = if (rows.isEmpty()) "" else "&habit_id=not.in.($keep)"
+        request("DELETE", "/rest/v1/shared_checkins?user_id=eq.$uid&day=eq.$day$notIn")
+    }
+
+    suspend fun checkins(day: LocalDate): List<SharedCheck> {
+        val f = familyNow ?: return emptyList()
+        val arr = JSONArray(request("GET", "/rest/v1/shared_checkins?family_id=eq.${f.id}&day=eq.$day&order=updated_at"))
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            SharedCheck(
+                o.getString("user_id"), LocalDate.parse(o.getString("day")), o.getString("habit_id"),
+                o.optString("name"), o.optString("icon"), o.optString("color"),
+                o.optInt("count"), o.optInt("target", 1), o.optString("note"), o.optString("detail"),
+            )
+        }
+    }
+
+    /* ---------- plumbing ---------- */
+
+    private fun emailFor(phone: String) = "p$phone@phone.familyhealth.app"
+
+    private fun parseMessage(o: JSONObject) = Message(
+        id = o.getLong("id"),
+        userId = o.getString("user_id"),
+        kind = o.optString("kind", Message.TEXT),
+        body = o.optString("body"),
+        imagePath = o.optString("image_path").takeIf { it.isNotEmpty() && it != "null" },
+        meta = o.optJSONObject("meta") ?: JSONObject(),
+        createdAt = runCatching { Instant.parse(o.getString("created_at").let(::isoInstant)) }.getOrDefault(Instant.now()),
+    )
+
+    /** Postgres writes "2026-11-30T14:00:00.123456+00:00"; Instant wants a Z or an offset it can read. */
+    private fun isoInstant(s: String): String =
+        runCatching { java.time.OffsetDateTime.parse(s).toInstant().toString() }.getOrDefault(s)
+
+    private fun loadSession(): Session? {
+        val raw = prefs.getString("session", null) ?: return null
+        return runCatching {
+            val o = JSONObject(raw)
+            Session(o.getString("uid"), o.getString("access"), o.getString("refresh"), o.getLong("exp"), o.optString("phone"))
+        }.getOrNull()
+    }
+
+    private fun saveSession(res: JSONObject, phone: String) {
+        val user = res.getJSONObject("user")
+        val exp = res.optLong("expires_at", 0).takeIf { it > 0 }
+            ?: (System.currentTimeMillis() / 1000 + res.optLong("expires_in", 3600))
+        val s = Session(user.getString("id"), res.getString("access_token"), res.getString("refresh_token"), exp, phone)
+        prefs.edit().putString(
+            "session",
+            JSONObject().put("uid", s.userId).put("access", s.access).put("refresh", s.refresh)
+                .put("exp", s.expiresAt).put("phone", s.phone).toString(),
+        ).apply()
+        _session.value = s
+    }
+
+    private suspend fun freshToken(force: Boolean = false): String? = refreshLock.withLock {
+        val s = _session.value ?: return null
+        val now = System.currentTimeMillis() / 1000
+        if (!force && s.expiresAt - now > 90) return s.access
+        val body = JSONObject().put("refresh_token", s.refresh).toString()
+        val res = try {
+            JSONObject(raw("POST", "/auth/v1/token?grant_type=refresh_token", body.toRequestBody(json), null, null))
+        } catch (e: CloudException) {
+            // The refresh token was revoked or expired: sign out cleanly.
+            signOut()
+            throw CloudException("登录已过期，请重新登录")
+        }
+        saveSession(res, s.phone)
+        _session.value?.access
+    }
+
+    private suspend fun request(
+        method: String,
+        path: String,
+        jsonBody: String? = null,
+        auth: Boolean = true,
+        prefer: String? = null,
+        body: RequestBody? = null,
+    ): String {
+        val payload = body ?: jsonBody?.toRequestBody(json)
+        val token = if (auth) freshToken() ?: throw CloudException("请先登录") else null
+        return try {
+            raw(method, path, payload, token, prefer)
+        } catch (e: Unauthorized) {
+            if (!auth) throw CloudException(e.message ?: "没有权限")
+            raw(method, path, payload, freshToken(force = true), prefer)
+        }
+    }
+
+    private class Unauthorized(message: String) : Exception(message)
+
+    private suspend fun raw(method: String, path: String, body: RequestBody?, token: String?, prefer: String?): String =
+        withContext(Dispatchers.IO) {
+            val b = Request.Builder()
+                .url(CloudConfig.URL + path)
+                .header("apikey", CloudConfig.ANON_KEY)
+                .header("Authorization", "Bearer ${token ?: CloudConfig.ANON_KEY}")
+            if (prefer != null) b.header("Prefer", prefer)
+            val needsBody = method == "POST" || method == "PATCH" || method == "PUT"
+            b.method(method, body ?: if (needsBody) "".toRequestBody(json) else null)
+            try {
+                http.newCall(b.build()).execute().use { res ->
+                    val text = res.body?.string().orEmpty()
+                    if (res.isSuccessful) return@withContext text
+                    if (res.code == 401 && token != null) throw Unauthorized(text)
+                    throw CloudException(friendly(res.code, text))
+                }
+            } catch (e: IOException) {
+                throw CloudException("网络不太好，稍后再试")
+            }
+        }
+
+    private fun friendly(code: Int, text: String): String {
+        val o = runCatching { JSONObject(text) }.getOrNull()
+        val msg = o?.optString("message").orEmpty()
+        val err = listOf("error_description", "msg", "error", "code").firstNotNullOfOrNull { k ->
+            o?.optString(k)?.takeIf { it.isNotEmpty() }
+        }.orEmpty()
+        val all = "$msg $err"
+        return when {
+            "Invalid login credentials" in all || "invalid_credentials" in all -> "手机号或密码不对"
+            "already in a family" in all -> "你已经在一个家庭里了"
+            "invite code not found" in all -> "没有找到这个邀请码，核对一下再试"
+            msg.isNotEmpty() && msg.any { it.code > 0x2E80 } -> msg
+            code >= 500 -> "服务器开小差了，稍后再试"
+            else -> "出了点问题（$code），稍后再试"
+        }
+    }
+}

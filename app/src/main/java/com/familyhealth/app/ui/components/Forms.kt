@@ -64,6 +64,10 @@ fun InputBox(
     fontSize: Int = 15,
     cursor: Color = Palette.Ink,
     maxLength: Int = 200,
+    keyboardType: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+    password: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Box(
         contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
@@ -74,16 +78,27 @@ fun InputBox(
             .background(Palette.Field)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        if (value.isEmpty()) Text(placeholder, fontSize = fontSize.sp, color = Palette.Faint)
-        BasicTextField(
-            value = value,
-            onValueChange = { if (it.length <= maxLength) onValueChange(it) },
-            singleLine = singleLine,
-            textStyle = TextStyle(fontSize = fontSize.sp, color = Palette.Ink, lineHeight = (fontSize + 7).sp),
-            cursorBrush = SolidColor(cursor),
-            keyboardOptions = KeyboardOptions(imeAction = if (singleLine) ImeAction.Done else ImeAction.Default),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leading != null) { leading(); Spacer(Modifier.width(10.dp)) }
+            Box(Modifier.weight(1f), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
+                if (value.isEmpty()) Text(placeholder, fontSize = fontSize.sp, color = Palette.Faint)
+                BasicTextField(
+                    value = value,
+                    onValueChange = { if (it.length <= maxLength) onValueChange(it) },
+                    singleLine = singleLine,
+                    textStyle = TextStyle(fontSize = fontSize.sp, color = Palette.Ink, lineHeight = (fontSize + 7).sp),
+                    cursorBrush = SolidColor(cursor),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = keyboardType,
+                        imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+                    ),
+                    visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    else androidx.compose.ui.text.input.VisualTransformation.None,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
+        }
     }
 }
 
