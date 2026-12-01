@@ -439,7 +439,7 @@ fun ChatPane(
                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(m.body)); error = "已复制"
                 scope.launch { delay(1200); if (error == "已复制") error = null }
             })
-            if (collectable) add(MenuAction("收藏", STAR) { collect(m) })
+            if (collectable) add(MenuAction("收藏", STAR_ICON) { collect(m) })
             if (canRecall) add(MenuAction("撤回", UNDO, danger = true) { recall(m) })
         }
         MessageMenu(m, actions) { menu = null }

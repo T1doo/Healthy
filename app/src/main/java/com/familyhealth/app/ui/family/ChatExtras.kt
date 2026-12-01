@@ -539,7 +539,7 @@ private fun shortTime(m: Message): String {
 internal const val CLOSE = "M6 6l12 12M18 6l-12 12"
 internal const val REPLY = "M10 9l-5 4l5 4M5 13h9a5 5 0 0 1 5 5v1"
 internal const val COPY = "M9 9h11v11h-11zM5 15h-1v-11h11v1"
-internal const val STAR = "M12 3l2.8 5.7l6.2 .9l-4.5 4.4l1 6.2l-5.5 -2.9l-5.5 2.9l1 -6.2l-4.5 -4.4l6.2 -.9z"
+internal const val STAR_ICON = "M12 3l2.8 5.7l6.2 .9l-4.5 4.4l1 6.2l-5.5 -2.9l-5.5 2.9l1 -6.2l-4.5 -4.4l6.2 -.9z"
 internal const val UNDO = "M9 14l-5 -5l5 -5M4 9h10a6 6 0 0 1 0 12h-3"
 internal const val MIC = "M12 3a3 3 0 0 0 -3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0 -3 -3zM5 11a7 7 0 0 0 14 0M12 18v3"
 internal const val KEYBOARD = "M3 6h18v12h-18zM7 10h.01M11 10h.01M15 10h.01M7 14h10"

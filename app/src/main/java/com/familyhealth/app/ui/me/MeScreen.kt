@@ -208,10 +208,10 @@ fun MeScreen(
 
         if (page == null) item(key = "nav") {
             Card(Modifier.appear(2)) {
-                NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onOpenHabits)
-                NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onOpenStats)
-                NavRow(IconPaths.SPARK, Category.Mood, "豚豚小助手", "聊聊最近的状态，帮你记待办和打卡", onOpenAssistant)
-                NavRow(GUIDE_ICON, Category.Sun, "使用指南", "一封写给你的小信，带你认识每个功能", onOpenGuide)
+                NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onClick = onOpenHabits)
+                NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onClick = onOpenStats)
+                NavRow(IconPaths.SPARK, Category.Mood, "豚豚小助手", "聊聊最近的状态，帮你记待办和打卡", onClick = onOpenAssistant)
+                NavRow(GUIDE_ICON, Category.Sun, "使用指南", "一封写给你的小信，带你认识每个功能", onClick = onOpenGuide)
             }
         }
 
