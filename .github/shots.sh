@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Installs the debug APK and screenshots each main screen. Used by the Screenshots workflow.
+set -x
+mkdir -p shots
+PKG=com.familyhealth.app
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk
+adb shell settings put system screen_off_timeout 1800000
+adb shell svc power stayon true
+adb shell wm size 1080x2400
+adb shell wm density 440
+
+shot() { sleep "${2:-5}"; adb exec-out screencap -p > "shots/$1.png"; }
+
+# First launch opens the welcome letter.
+adb shell am start -W -n $PKG/.MainActivity
+shot 01-guide-1 7
+adb shell input swipe 900 1200 150 1200 250
+shot 02-guide-2 3
+adb shell input swipe 900 1200 150 1200 250
+shot 03-guide-3 3
+
+i=10
+for r in today calendar todo family me add assistant water stats habits; do
+  adb shell am force-stop $PKG
+  if [ "$r" = today ]; then adb shell am start -W -n $PKG/.MainActivity
+  else adb shell am start -W -n $PKG/.MainActivity --es open "$r"; fi
+  shot "$i-$r" 6
+  i=$((i+1))
+done
+
+# Scroll the Today page and tap 豚豚 on it.
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity
+sleep 5
+adb shell input swipe 540 1800 540 700 400
+shot 30-today-scrolled 2
+adb logcat -d -t 400 > shots/logcat.txt

@@ -147,11 +147,6 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
     val context = LocalContext.current
     /** Which half of the 我的 tab is showing: 0 family, 1 me. */
     val mineSection = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-    LaunchedEffect(openRoute.value) {
-        val r = openRoute.value ?: return@LaunchedEffect
-        openRoute.value = null
-        nav.navigate(r) { launchSingleTop = true }
-    }
     // First launch: open the welcome letter once.
     LaunchedEffect(Unit) {
         if (!com.familyhealth.app.ui.guide.Guide.seen(context)) {
@@ -169,6 +164,18 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
     var add by remember { mutableStateOf<AddRequest?>(null) }
 
     fun openAdd(kind: String?, date: LocalDate) { add = AddRequest(date, kind) }
+
+    LaunchedEffect(openRoute.value) {
+        val r = openRoute.value ?: return@LaunchedEffect
+        openRoute.value = null
+        when (r) {
+            // Shortcuts used by the screenshot run in CI.
+            "add" -> openAdd(null, LocalDate.now())
+            "me" -> { mineSection.intValue = 1; nav.navigateTab("family") }
+            "family", "calendar", "todo" -> { mineSection.intValue = 0; nav.navigateTab(r) }
+            else -> nav.navigate(r) { launchSingleTop = true }
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(Palette.Bg)) {
         val padding = PaddingValues(bottom = barHeight + navInset)
