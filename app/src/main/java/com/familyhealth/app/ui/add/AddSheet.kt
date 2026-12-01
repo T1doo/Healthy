@@ -76,10 +76,10 @@ private const val NEW_HABIT = "habit"
 private data class Kind(val id: String, val label: String, val sub: String, val icon: String, val cat: Category)
 
 private val kinds = listOf(
-    Kind(Entry.NOTE, "记一笔", "吃了什么、睡得怎样、身体感觉", IconPaths.NOTE, Category.Gut),
-    Kind(Entry.TODO, "待办", "要做的事，做完勾掉", IconPaths.TODO, Category.Meal),
-    Kind(Entry.EVENT, "日程", "某天几点的安排，可以响铃", IconPaths.CALENDAR, Category.Water),
-    Kind(NEW_HABIT, "打卡项目", "每天或每周要坚持的事", IconPaths.STAR, Category.Med),
+    Kind(Entry.NOTE, "记一笔", "随手记下感受", IconPaths.NOTE, Category.Gut),
+    Kind(Entry.TODO, "待办", "做完就勾掉", IconPaths.TODO, Category.Meal),
+    Kind(Entry.EVENT, "日程", "几点要做，到点响铃", IconPaths.CALENDAR, Category.Water),
+    Kind(NEW_HABIT, "打卡项目", "每天坚持的好习惯", IconPaths.STAR, Category.Med),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
