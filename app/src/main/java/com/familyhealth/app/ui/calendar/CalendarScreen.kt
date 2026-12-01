@@ -116,7 +116,7 @@ fun CalendarScreen(
             top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "head") {
@@ -162,7 +162,7 @@ fun CalendarScreen(
                 }
                 AnimatedContent(lens, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "legend") { l ->
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.padding(start = 16.dp, bottom = 14.dp),
                     ) {
                         when (l) {
@@ -394,9 +394,9 @@ private fun DayDetail(
 ) {
     val tasks = tasksFor(habits, checks, date)
     val future = date.isAfter(today)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 18.dp, end = 12.dp, top = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp)) {
                 Column(Modifier.weight(1f)) {
                     val rel = when (date) {
                         today -> "今天"
@@ -420,7 +420,7 @@ private fun DayDetail(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .padding(start = 18.dp, end = 18.dp, top = 12.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(Brush.horizontalGradient(listOf(mc.copy(alpha = 0.18f), Color.White)))
@@ -440,12 +440,12 @@ private fun DayDetail(
             val doneCount = tasks.count { it.done }
             Text(
                 if (future) "这天要打卡 ${tasks.size} 项" else "打卡 $doneCount/${tasks.size}",
-                style = Type.Small, modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 8.dp),
+                style = Type.Small, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp),
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             ) {
                 tasks.forEach { t ->
                     val c = t.habit.category
@@ -474,13 +474,13 @@ private fun DayDetail(
         val plans = entries.filter { it.kind != Entry.NOTE }
         if (plans.isNotEmpty()) {
             Card {
-                Text("日程和待办", style = Type.Label, modifier = Modifier.padding(start = 18.dp, top = 14.dp, bottom = 4.dp))
+                Text("日程和待办", style = Type.Label, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp))
                 plans.forEach { e ->
                     key(e.id) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f) { onOpenEntry(e) }
-                                .padding(horizontal = 18.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
                         ) {
                             if (e.kind == Entry.TODO) {
                                 CheckCircle(e.done, Category.Meal.color, false, { onToggleTodo(e) }, e.title)
@@ -512,11 +512,11 @@ private fun DayDetail(
         val notes = entries.filter { it.kind == Entry.NOTE }
         val answers = tasks.mapNotNull { t -> answerOf(t)?.let { t to it } }
         Card {
-            Text("这天的记录", style = Type.Label, modifier = Modifier.padding(start = 18.dp, top = 14.dp, bottom = 8.dp))
+            Text("这天的记录", style = Type.Label, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 8.dp))
             if (notes.isEmpty() && answers.isEmpty()) {
-                Text(if (future) "还没到这天" else "这天没有记录", style = Type.Small, modifier = Modifier.padding(start = 18.dp, bottom = 16.dp))
+                Text(if (future) "还没到这天" else "这天没有记录", style = Type.Small, modifier = Modifier.padding(start = 16.dp, bottom = 16.dp))
             } else {
-                Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp)) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
                     val rows = notes.map { it.createdAt to it as Any } + answers.map { it.first.latest!!.createdAt to it as Any }
                     val sorted = rows.sortedBy { it.first }
                     sorted.forEachIndexed { i, (at, item) ->

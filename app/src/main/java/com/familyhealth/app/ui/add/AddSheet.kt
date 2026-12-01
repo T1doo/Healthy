@@ -90,6 +90,7 @@ fun AddSheet(
     onSave: (Entry) -> Unit,
     onDelete: (Entry) -> Unit,
     onNewHabit: () -> Unit,
+    onAssistant: () -> Unit = {},
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var kind by remember { mutableStateOf(request.entry?.kind ?: request.kind) }
@@ -108,7 +109,7 @@ fun AddSheet(
             label = "addKind",
         ) { k ->
             if (k == null) {
-                Chooser(request.date) { picked -> if (picked == NEW_HABIT) onNewHabit() else kind = picked }
+                Chooser(request.date, onAssistant) { picked -> if (picked == NEW_HABIT) onNewHabit() else kind = picked }
             } else {
                 EntryEditor(
                     kind = k, date = request.date, editing = request.entry,
@@ -121,11 +122,31 @@ fun AddSheet(
 }
 
 @Composable
-private fun Chooser(date: LocalDate, onPick: (String) -> Unit) {
+private fun Chooser(date: LocalDate, onAssistant: () -> Unit, onPick: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding()) {
         Text("添加", style = Type.Title.copy(fontSize = 21.sp))
         Text(dateLabel(date), style = Type.Small)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
+        // The quickest way in: just tell 豚豚.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .appear(0)
+                .pressable(pressedScale = 0.97f, onClick = onAssistant)
+                .clip(RoundedCornerShape(18.dp))
+                .background(com.familyhealth.app.ui.components.TuntunMint)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            com.familyhealth.app.ui.components.TuntunAvatar(40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("问问豚豚", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2F5A2A))
+                Text("不知道怎么安排？跟我说说就好", fontSize = 12.sp, color = Color(0xFF2F5A2A).copy(alpha = 0.7f))
+            }
+            SvgIcon(IconPaths.CHEVRON, Color(0xFF2F5A2A).copy(alpha = 0.6f), size = 16.dp)
+        }
+        Spacer(Modifier.height(10.dp))
         kinds.chunked(2).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                 row.forEachIndexed { c, k ->
@@ -133,7 +154,7 @@ private fun Chooser(date: LocalDate, onPick: (String) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .appear(r * 2 + c)
+                            .appear(r * 2 + c + 1)
                             .pressable(pressedScale = 0.95f) { onPick(k.id) }
                             .clip(RoundedCornerShape(20.dp))
                             .background(k.cat.tint)
@@ -207,7 +228,7 @@ private fun EntryEditor(
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())

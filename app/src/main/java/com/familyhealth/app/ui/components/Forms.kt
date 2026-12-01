@@ -133,7 +133,7 @@ fun Chip(
 /** − n + with the number rolling as it changes. */
 @Composable
 fun Stepper(value: Int, onChange: (Int) -> Unit, min: Int = 1, max: Int = 12, color: Color = Palette.Ink, suffix: String = "") {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         RoundButton(IconPaths.MINUS, enabled = value > min) { onChange((value - 1).coerceAtLeast(min)) }
         Row(verticalAlignment = Alignment.Bottom) {
             RollingNumber(value, Type.Number.copy(fontSize = 24.sp, color = color))
@@ -181,7 +181,7 @@ fun PrimaryButton(label: String, modifier: Modifier = Modifier, enabled: Boolean
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(50.dp)
+            .height(46.dp)
             .pressable(enabled = enabled, pressedScale = 0.96f, onClick = onClick)
             .clip(RoundedCornerShape(25.dp))
             .background(bg),

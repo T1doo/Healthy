@@ -124,7 +124,7 @@ fun TodoScreen(
             top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "title") {
@@ -216,7 +216,7 @@ private fun Hero(done: Int, total: Int, overdue: Int, modifier: Modifier) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(Color(0xFFFFB347), TodoColor.color, Color(0xFFFF6B3D))))
-            .padding(18.dp),
+            .padding(14.dp),
     ) {
         // Soft circles in the corner for depth.
         Canvas(Modifier.matchParentSize()) {

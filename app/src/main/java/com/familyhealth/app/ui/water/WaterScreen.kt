@@ -85,7 +85,7 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
 
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "glass") {
@@ -93,7 +93,7 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(18.dp),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Row(verticalAlignment = Alignment.Bottom) {
@@ -126,7 +126,7 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
                                     verticalArrangement = Arrangement.Center,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(56.dp)
+                                        .height(46.dp)
                                         .pressable { scope.launch { container.settings.setCupMl(ml) } }
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(bg)
@@ -142,11 +142,11 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
                                 modifier = Modifier
-                                    .height(52.dp)
+                                    .height(46.dp)
                                     .pressable(enabled = cups.isNotEmpty()) { scope.launch { container.repository.undoWater(today) } }
                                     .clip(RoundedCornerShape(26.dp))
                                     .border(1.dp, Palette.Hairline, RoundedCornerShape(26.dp))
-                                    .padding(horizontal = 18.dp),
+                                    .padding(horizontal = 16.dp),
                             ) {
                                 SvgIcon(IconPaths.UNDO, if (cups.isEmpty()) Palette.Off else Palette.Ink, size = 18.dp)
                                 Spacer(Modifier.width(4.dp))
@@ -157,7 +157,7 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
                                 horizontalArrangement = Arrangement.Center,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(52.dp)
+                                    .height(46.dp)
                                     .pressable(pressedScale = 0.96f) {
                                         scope.launch {
                                             container.repository.addWater(today, settings.cupMl)
@@ -179,13 +179,13 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
                 Card(Modifier.appear(1)) {
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
                     ) {
                         Text("今天喝过", style = Type.Label)
                         Text("目标 $goal ml · 每 1.5 小时提醒", style = Type.Small)
                     }
                     if (cups.isEmpty()) {
-                        Text("还没有记录，喝水后点上面的按钮", style = Type.Small, modifier = Modifier.padding(start = 18.dp, bottom = 16.dp, top = 4.dp))
+                        Text("还没有记录，喝水后点上面的按钮", style = Type.Small, modifier = Modifier.padding(start = 16.dp, bottom = 16.dp, top = 4.dp))
                     }
                     cups.asReversed().forEach { cup ->
                         androidx.compose.runtime.key(cup.id) {
@@ -195,7 +195,7 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
                                 ) {
                                     Box(
                                         contentAlignment = Alignment.Center,

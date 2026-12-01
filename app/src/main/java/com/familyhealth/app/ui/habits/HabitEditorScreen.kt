@@ -146,7 +146,7 @@ fun HabitEditorScreen(container: AppContainer, habitId: String, onBack: () -> Un
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         TopBar(if (isNew) "新建打卡" else "编辑打卡", onBack)
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())

@@ -30,13 +30,13 @@ object Palette {
 }
 
 object Type {
-    val Title = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, lineHeight = 32.sp)
-    val Section = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
-    val Body = TextStyle(fontSize = 16.sp, color = Palette.Ink, lineHeight = 22.sp)
-    val Label = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+    val Title = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, lineHeight = 29.sp)
+    val Section = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+    val Body = TextStyle(fontSize = 15.sp, color = Palette.Ink, lineHeight = 22.sp)
+    val Label = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
     val Small = TextStyle(fontSize = 13.sp, color = Palette.Muted, lineHeight = 18.sp)
     val Tiny = TextStyle(fontSize = 12.sp, color = Palette.Muted)
-    val Number = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+    val Number = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
 }
 
 @Composable

@@ -95,7 +95,7 @@ private fun Page(contentPadding: PaddingValues, content: androidx.compose.founda
             top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
         content = content,
     )
@@ -183,7 +183,7 @@ private fun SetupFamily(container: AppContainer, contentPadding: PaddingValues) 
         item { Text("家庭", style = Type.Title, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp).appear(0)) }
         item {
             Card(Modifier.appear(1)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconTile(IconPaths.FAMILY, Category.Water.color, Category.Water.tint, size = 40.dp, iconSize = 20.dp)
                         Spacer(Modifier.width(12.dp))
@@ -208,7 +208,7 @@ private fun SetupFamily(container: AppContainer, contentPadding: PaddingValues) 
         }
         item {
             Card(Modifier.appear(3)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconTile(IconPaths.HEART, Category.Mood.color, Category.Mood.tint, size = 40.dp, iconSize = 20.dp)
                         Spacer(Modifier.width(12.dp))
