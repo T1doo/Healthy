@@ -562,9 +562,10 @@ internal fun ChatPreview(container: AppContainer) {
     val me = "me"
     val family = Family(
         "demo", "我们家", "",
-        listOf(Member(me, "我", "owner", ""), Member("mom", "妈妈", "member", ""), Member("dad", "爸爸", "member", "")),
+        listOf(com.familyhealth.app.cloud.Member(me, "我", "owner", ""), com.familyhealth.app.cloud.Member("mom", "妈妈", "member", ""), com.familyhealth.app.cloud.Member("dad", "爸爸", "member", "")),
     )
     val now = Instant.now()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     fun msg(id: Long, who: String, kind: String, body: String = "", meta: org.json.JSONObject = org.json.JSONObject()) =
         Message(id, who, kind, body, null, meta, now.minusSeconds(600 - id * 30))
     val msgs = listOf(
@@ -585,7 +586,7 @@ internal fun ChatPreview(container: AppContainer) {
             items(msgs, key = { it.id }) { m ->
                 MessageRow(
                     m, mine = m.userId == me, family = family, me = me, likedBy = emptyList(),
-                    photo = { ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(it).build() },
+                    photo = { ImageRequest.Builder(ctx).data(it).build() },
                     onLike = {}, onOpenImage = {}, onLongPress = {},
                     sticker = { meta, _ -> StickerMessage(container, meta) },
                 )

@@ -107,7 +107,8 @@ class PersonalSync(context: Context, private val c: AppContainer) {
 
         // Deletions first, so a re-created record with the same id is not removed afterwards.
         for (t in d.sync().tombstones()) {
-            val table = tableOf(t.tbl) ?: run { d.sync().forget(t.tbl, t.uid); continue }
+            val table = tableOf(t.tbl)
+            if (table == null) { d.sync().forget(t.tbl, t.uid); continue }
             upsert(table, JSONArray().put(row(t.uid, JSONObject(), null, "private", t.at, deleted = true)))
             d.sync().forget(t.tbl, t.uid)
         }
