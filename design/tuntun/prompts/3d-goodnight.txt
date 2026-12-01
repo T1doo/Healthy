@@ -1,0 +1,14 @@
+$imagegen
+
+Generate exactly ONE image with the built-in image_gen tool. This is preview-only: do not copy or move files and do not run shell commands. After generating, reply with one short sentence.
+
+Use case: identity-preserve
+Asset type: mascot sticker for a mobile health app, transparent PNG
+Input images: Image 1: character anchor, the official design of the mascot "Tuntun" (豚豚), a chubby baby capybara with a two-leaf green sprout on its head. Use it as the character and style reference.
+Primary request: the same character in a new pose. Tuntun sits hugging a small soft pale-yellow pillow with one arm and gives a tiny sleepy wave with the other paw, eyes gently closed, a sweet drowsy smile; a small crescent moon and a few tiny stars float beside it.
+Subject: Tuntun exactly on-model with Image 1: same face, small shiny eyes, broad muzzle and dark nose, pink blush, tiny ears, warm caramel fur, cream belly, plump body, and the same two-leaf sprout growing from the top of its head (the only thing on its head).
+Style/medium: the same rendering style as Image 1; match the material, fur, lighting, colors and level of detail exactly.
+Composition/framing: full body plus any props, centered with generous margin, square 1:1.
+Scene/backdrop: none; a genuinely transparent background (preserve the alpha channel).
+Constraints: do not redesign the character; anatomy must match the direction the head faces (exactly one mouth, on the muzzle under the nose; eyes placed correctly for the head angle); props drawn in the same style; no text; no watermark.
+Avoid: floor, ground shadow, background scenery, extra characters.

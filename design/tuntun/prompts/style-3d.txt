@@ -1,0 +1,11 @@
+You are helping me design an original mascot. Use your built-in image generation tool to create exactly ONE image, at the highest quality setting it supports, then reply with a single short sentence. Do not run shell commands, do not edit or write files, do not search the web.
+
+Pass this art direction to the image tool faithfully and in full:
+
+CHARACTER: "Tuntun" (豚豚), an original mascot for a gentle home-recovery and daily-health app: a chubby, cute baby capybara. Warm caramel-brown fur, a soft cream-colored belly, a broad, blunt capybara muzzle in a slightly darker brown with a dark-brown nose on top, small round dark shiny eyes set high on the head, soft pink blush on the cheeks, tiny rounded ears high on the head, a plump pear-shaped body with short arms and stubby legs. Signature feature: a tiny fresh-green sprout with two rounded leaves growing from the top center of its head; nothing else on its head. It must clearly read as a capybara (long boxy muzzle, tiny ears), not a bear or hamster.
+
+POSE: standing upright and facing the viewer straight on (front view, symmetric face, both eyes evenly placed on either side of the face, the muzzle centered below them). Anatomy must be consistent with the head's direction. Both little paws rest together on its round belly; a gentle, content smile.
+
+STYLE: premium 3D render of a designer collectible toy (blind-box figure quality). Soft matte material with a very fine velvety fur fuzz, gentle subsurface scattering, soft studio lighting from the upper left, soft ambient occlusion on the body, subtle rim light, soft rich colors. Extremely clean, polished and detailed, cute and premium.
+
+COMPOSITION: full body, centered, generous empty margin, on a pure solid white background. No text, no props, no scenery, no floor. Square 1:1 image.
