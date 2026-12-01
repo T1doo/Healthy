@@ -639,11 +639,12 @@ internal fun ChatPreview(container: AppContainer) {
     )
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            reverseLayout = true,
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
             contentPadding = PaddingValues(12.dp),
             modifier = Modifier.weight(1f),
         ) {
-            items(msgs, key = { it.id }) { m ->
+            items(msgs.asReversed(), key = { it.id }) { m ->
                 MessageRow(
                     m, mine = m.userId == me, family = family, me = me, likedBy = emptyList(),
                     photo = { ImageRequest.Builder(ctx).data(it).build() },
