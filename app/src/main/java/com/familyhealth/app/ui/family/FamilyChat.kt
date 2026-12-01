@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
@@ -104,6 +105,8 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
     var error by remember { mutableStateOf<String?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    /** Waiting for 豚豚 to answer an @豚豚 question. */
+    var tuntunThinking by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<Message?>(null) }
     var hasOlder by remember { mutableStateOf(true) }
@@ -161,11 +164,19 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
         if (t.isEmpty() || sending) return
         sending = true
         scope.launch {
-            try {
-                addAll(listOf(cloud.sendText(t)))
-                if (body == text) text = ""
-            } catch (e: CloudException) { error = e.message }
+            val sent = try {
+                cloud.sendText(t).also { addAll(listOf(it)); if (body == text) text = "" }
+            } catch (e: CloudException) { error = e.message; null }
             sending = false
+            if (sent != null && t.contains("@豚豚")) {
+                tuntunThinking = true
+                try {
+                    addAll(listOf(cloud.askTuntunInGroup(t.replace("@豚豚", "").trim().ifEmpty { "你好" }, sent.id)))
+                } catch (e: CloudException) {
+                    error = if (e.code == 503) "豚豚还没接上 AI" else e.message
+                }
+                tuntunThinking = false
+            }
         }
     }
 
@@ -233,6 +244,7 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    if (tuntunThinking) item(key = "tuntun-thinking") { TuntunThinking() }
                     itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
                         val older = newestFirst.getOrNull(i + 1)
                         val showTime = older == null || Duration.between(older.createdAt, m.createdAt).toMinutes() >= 5
@@ -241,7 +253,7 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                                 Text(timeLabel(m), style = Type.Tiny, color = Palette.Faint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
                             }
                             MessageRow(
-                                m, mine = m.userId == me, family = family, me = me,
+                                m, mine = m.userId == me && m.kind != Message.AI, family = family, me = me,
                                 likedBy = likes[m.id].orEmpty(),
                                 photo = { path -> photoRequest(context, container, path) },
                                 onLike = { toggleLike(m) },
@@ -275,6 +287,7 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
             onPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onSticker = { panel = !panel; if (panel) keyboard?.hide() },
             onSend = { send(text) },
+            onTuntun = { if (!text.contains("@豚豚")) text = "@豚豚 " + text },
         )
         androidx.compose.animation.AnimatedVisibility(
             visible = panel && ime == 0.dp,
@@ -343,10 +356,10 @@ private fun timeLabel(m: Message): String {
 }
 
 /** My chat bubbles: a fresh leaf green that matches 豚豚's sprout. */
-private val BubbleMine = Brush.verticalGradient(listOf(Color(0xFFD9F2C9), Color(0xFFC6EAB0)))
+internal val BubbleMine = Brush.verticalGradient(listOf(Color(0xFFD9F2C9), Color(0xFFC6EAB0)))
 private val BubbleTheirs = Brush.verticalGradient(listOf(Color.White, Color.White))
-private val BubbleInk = Color(0xFF1F3A19)
-private val ChatGreen = Color(0xFF5DBB63)
+internal val BubbleInk = Color(0xFF1F3A19)
+internal val ChatGreen = Color(0xFF5DBB63)
 
 @Composable
 private fun MessageRow(
@@ -361,6 +374,10 @@ private fun MessageRow(
     onLongPress: () -> Unit,
     sticker: @Composable (org.json.JSONObject, () -> Unit) -> Unit,
 ) {
+    if (m.kind == Message.AI) {
+        TuntunMessage(m, family, sticker)
+        return
+    }
     val member = family.member(m.userId)
     val name = member?.name ?: "家人"
     Row(
@@ -510,7 +527,7 @@ private fun EmptyChat(onGreet: (String) -> Unit) {
 @Composable
 private fun InputBar(
     text: String, onText: (String) -> Unit, sending: Boolean, panelOpen: Boolean,
-    onPhoto: () -> Unit, onSticker: () -> Unit, onSend: () -> Unit,
+    onPhoto: () -> Unit, onSticker: () -> Unit, onSend: () -> Unit, onTuntun: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.Bottom,
@@ -528,8 +545,11 @@ private fun InputBar(
         ) { SvgIcon(IconPaths.MOOD, if (panelOpen) Color.White else Palette.Ink, size = 22.dp) }
         Spacer(Modifier.width(8.dp))
         InputBox(
-            text, onText, if (sending) "发送中…" else "说点什么…",
+            text, onText, if (sending) "发送中…" else "说点什么，@豚豚 可以问它",
             modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 500,
+            leading = {
+                com.familyhealth.app.ui.components.TuntunAvatar(28.dp, onTap = onTuntun)
+            },
         )
         Spacer(Modifier.width(8.dp))
         val ready = text.isNotBlank() && !sending
@@ -551,6 +571,44 @@ private fun PhotoViewer(request: ImageRequest, onClose: () -> Unit) {
         ) {
             AsyncImage(model = request, contentDescription = "照片", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         }
+    }
+}
+
+/** 豚豚's answer in the family chat: its own avatar and name, a white bubble with a green edge, maybe a sticker. */
+@Composable
+private fun TuntunMessage(m: Message, family: Family, sticker: @Composable (org.json.JSONObject, () -> Unit) -> Unit) {
+    val asker = family.member(m.userId)?.name
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+        com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.widthIn(max = 270.dp)) {
+            Text(if (asker != null) "豚豚 · 回复$asker" else "豚豚", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+            val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+            if (m.body.isNotBlank()) Text(
+                m.body, color = Palette.Ink, fontSize = 15.sp, lineHeight = 21.sp,
+                modifier = Modifier
+                    .clip(shape)
+                    .background(Color(0xFFF4FBEF))
+                    .border(1.dp, Color(0xFFCDEBB8), shape)
+                    .padding(horizontal = 13.dp, vertical = 9.dp),
+            )
+            m.meta.optString("sticker").takeIf { it.isNotEmpty() }?.let { id ->
+                Spacer(Modifier.height(6.dp))
+                sticker(builtinMeta(id)) {}
+            }
+        }
+    }
+}
+
+@Composable
+private fun TuntunThinking() {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "豚豚在翻看大家的记录…", style = Type.Small, color = BubbleInk,
+            modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFFF4FBEF)).padding(horizontal = 12.dp, vertical = 8.dp),
+        )
     }
 }
 
@@ -576,6 +634,8 @@ internal fun ChatPreview(container: AppContainer) {
         msg(5, "dad", Message.TEXT, "中午记得按时吃饭，别又忙忘了"),
         msg(6, me, Message.TEXT, "好的好的，晚上回家吃饭"),
         msg(7, "dad", Message.STICKER, meta = builtinMeta("great")),
+        msg(8, "mom", Message.TEXT, "@豚豚 这周谁喝水最少呀"),
+        msg(9, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water")),
     )
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         LazyColumn(

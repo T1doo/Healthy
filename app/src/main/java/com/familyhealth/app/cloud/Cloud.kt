@@ -58,6 +58,8 @@ data class Message(
         const val IMAGE = "image"
         const val CHECKIN = "checkin"
         const val STICKER = "sticker"
+        /** 豚豚's answer in the family chat, posted by the server for the member who asked ([userId]). */
+        const val AI = "ai"
     }
 }
 
@@ -513,6 +515,63 @@ class Cloud(context: Context) {
         val body = JSONObject().put("messages", arr).put("context", context)
         val res = JSONObject(request("POST", "/functions/v1/assistant", body.toString()))
         return res.optString("reply").trim().ifEmpty { throw CloudException("豚豚没有回答，再问一次试试") }
+    }
+
+    /** Protocol version sent to the assistant function; 3 understands confirm cards and stickers. */
+    private val assistantClient = 3
+
+    /** One non-streaming call to the assistant function in any mode (memorize, morning, group …). */
+    suspend fun assistant(body: JSONObject): JSONObject =
+        JSONObject(request("POST", "/functions/v1/assistant", body.put("client", assistantClient).toString()))
+
+    /**
+     * Streams 豚豚's answer: [onDelta] gets each new piece of text as it arrives, on a background thread.
+     * Returns the whole answer. Throws [CloudException] (503 not configured, 429 daily limit, …).
+     */
+    suspend fun streamAssistant(body: JSONObject, onDelta: (String) -> Unit): String {
+        val payload = body.put("client", assistantClient).put("stream", true).toString()
+        suspend fun open(token: String): okhttp3.Response = withContext(Dispatchers.IO) {
+            val req = Request.Builder()
+                .url(CloudConfig.URL + "/functions/v1/assistant")
+                .header("apikey", CloudConfig.ANON_KEY)
+                .header("Authorization", "Bearer $token")
+                .header("Accept", "text/event-stream")
+                .post(payload.toRequestBody(json))
+                .build()
+            try { http.newCall(req).execute() } catch (e: IOException) { throw CloudException("网络不太好，稍后再试") }
+        }
+        var res = open(freshToken() ?: throw CloudException("请先登录"))
+        if (res.code == 401) { res.close(); res = open(freshToken(force = true) ?: throw CloudException("请先登录")) }
+        return withContext(Dispatchers.IO) {
+            res.use { r ->
+                if (!r.isSuccessful) {
+                    val text = r.body?.string().orEmpty()
+                    throw CloudException(friendly(r.code, text), r.code)
+                }
+                val out = StringBuilder()
+                val source = r.body?.source() ?: throw CloudException("豚豚没有回答，再问一次试试")
+                try {
+                    while (true) {
+                        val line = source.readUtf8Line() ?: break
+                        if (!line.startsWith("data:")) continue
+                        val o = runCatching { JSONObject(line.substring(5).trim()) }.getOrNull() ?: continue
+                        if (o.has("d")) { val d = o.getString("d"); out.append(d); onDelta(d) }
+                        if (o.has("error")) throw CloudException("豚豚说到一半断线了，再问一次试试")
+                        if (o.optBoolean("done")) break
+                    }
+                } catch (e: IOException) {
+                    if (out.isEmpty()) throw CloudException("网络不太好，稍后再试")
+                }
+                out.toString().trim().ifEmpty { throw CloudException("豚豚没有回答，再问一次试试") }
+            }
+        }
+    }
+
+    /** @豚豚 in the family chat: the server answers from the family's shared data and posts the reply. */
+    suspend fun askTuntunInGroup(question: String, replyTo: Long?): Message {
+        val body = JSONObject().put("mode", "group").put("question", question)
+        if (replyTo != null) body.put("reply_to", replyTo)
+        return parseMessage(assistant(body).getJSONObject("message"))
     }
 
     /** Raw REST call for the sync engine and other features that build their own queries. */

@@ -10,7 +10,7 @@
 //                {"thinking":{"type":"disabled"}} so replies start quickly; set it to {} to let it think.
 //   AI_DAILY_LIMIT  optional, requests per user per day (default 80)
 //
-// Request body: { mode?: "chat" | "morning" | "evening" | "weekly", messages?: Msg[], context?, profile?, stream?: boolean }
+// Request body: { mode?: "chat" | "morning" | "evening" | "weekly" | "memorize" | "group", messages?: Msg[], context?, profile?, stream?: boolean, client? }
 // The app builds the context from the person's records on the phone; only a daily request count is stored.
 // With stream=true the reply comes back as server-sent events: `data: {"d":"text"}` chunks, then `data: {"done":true}`.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -55,7 +55,47 @@ const GROUP_RULES = `
 直接回答提问的人，必要时点名其他家人，语气像家里贴心的小宠物。回答一般不超过 150 字，不要 actions。
 觉得合适时可以在最后单独一行写 [[sticker:id]] 发一个表情，id 从这里选：${STICKERS}。`;
 
+const MEMORIZE = `你是「豚豚」的记忆整理员。下面是用户和豚豚最近的对话，以及豚豚已经记住的事（每条有 id）。
+请找出对以后长期有帮助、关于用户本人的稳定信息：健康状况、饮食偏好和忌口、作息习惯、目标、家人情况、说话偏好等。
+不要记一次性的事（比如"今天吃了面条"）、不要记豚豚自己说的话、不要猜测。用户说"记住…"时一定要记。
+已经记住的事如果被新信息改变了，用 update 改写；如果用户说不对或不要记了，用 remove。
+每条用一句话，以"你"开头描述用户，不超过 40 字。category 从 health/diet/routine/goal/family/preference/other 里选。
+只输出 JSON，不要别的文字，格式：{"add":[{"text":"…","category":"…"}],"update":[{"id":"…","text":"…"}],"remove":["id"]}。没有就输出空数组。`;
+
 type Msg = { role: "user" | "assistant"; content: string };
+
+type MemorizeBody = { messages?: Msg[]; memories?: { id: string; text: string; category?: string }[] };
+
+/** Reads the end of a chat and proposes what 豚豚 should remember, update or forget. */
+async function memorize(body: MemorizeBody, provider: string, base: string, key: string, model: string) {
+  const talk = (body.messages ?? []).slice(-12)
+    .filter((m) => typeof m.content === "string")
+    .map((m) => `${m.role === "user" ? "用户" : "豚豚"}：${m.content.slice(0, 600)}`).join("\n");
+  if (!talk) return json(400, { error: "empty" });
+  const known = (body.memories ?? []).slice(0, 80).map((m) => `${m.id}｜${m.category ?? "other"}｜${m.text}`).join("\n") || "（还没有）";
+  const prompt = `已经记住的事：\n${known}\n\n最近的对话：\n${talk}`;
+  let res: Response;
+  try {
+    res = await upstream(provider, base, key, model, MEMORIZE, [{ role: "user", content: prompt }], false);
+  } catch {
+    return json(502, { error: "upstream" });
+  }
+  if (!res.ok) return json(502, { error: "upstream", status: res.status });
+  const text = textOf(provider, await res.json());
+  const raw = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  try {
+    const o = JSON.parse(raw);
+    const list = (v: unknown) => (Array.isArray(v) ? v : []);
+    return json(200, {
+      add: list(o.add).filter((a: any) => typeof a?.text === "string" && a.text.trim()).slice(0, 5)
+        .map((a: any) => ({ text: a.text.trim().slice(0, 80), category: String(a.category ?? "other") })),
+      update: list(o.update).filter((u: any) => typeof u?.id === "string" && typeof u?.text === "string").slice(0, 5),
+      remove: list(o.remove).filter((r: unknown) => typeof r === "string").slice(0, 5),
+    });
+  } catch {
+    return json(200, { add: [], update: [], remove: [] });
+  }
+}
 
 /** Everything 豚豚 may read in a family: recent chat plus what each member chose to share. */
 async function familyContext(db: ReturnType<typeof createClient>, familyId: string) {
@@ -157,6 +197,7 @@ Deno.serve(async (req: Request) => {
   let body: { mode?: string; messages?: Msg[]; context?: unknown; profile?: unknown; stream?: boolean; client?: number };
   try { body = await req.json(); } catch { return json(400, { error: "bad_json" }); }
   if (body.mode === "group") return await groupReply(body as GroupBody, user.id, auth, url, admin, provider, base, key, model);
+  if (body.mode === "memorize") return await memorize(body as MemorizeBody, provider, base, key, model);
   const mode = body.mode && MODE_PROMPTS[body.mode] ? body.mode : "chat";
 
   let history: Msg[] = (body.messages ?? [])
