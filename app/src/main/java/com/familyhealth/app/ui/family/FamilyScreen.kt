@@ -252,6 +252,8 @@ fun AvatarStack(family: Family, size: androidx.compose.ui.unit.Dp = 30.dp, max: 
 private fun FamilyHome(container: AppContainer, family: Family, contentPadding: PaddingValues) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var showInfo by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
+    var jumpTo by remember { mutableStateOf<Long?>(null) }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -262,6 +264,11 @@ private fun FamilyHome(container: AppContainer, family: Family, contentPadding: 
                 Text(family.name, style = Type.Title, maxLines = 1)
                 Text("${family.members.size} 位家人", style = Type.Small)
             }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(end = 8.dp).size(40.dp).pressable(pressedScale = 0.9f) { searching = true }
+                    .clip(CircleShape).background(Color.White),
+            ) { SvgIcon(SEARCH, Palette.Ink, size = 19.dp) }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -280,11 +287,12 @@ private fun FamilyHome(container: AppContainer, family: Family, contentPadding: 
         }
         TabSwitch(tab) { tab = it }
         AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "familyTab", modifier = Modifier.weight(1f)) { t ->
-            if (t == 0) ChatPane(container, family, contentPadding)
+            if (t == 0) ChatPane(container, family, contentPadding, jumpTo = jumpTo, onJumped = { jumpTo = null })
             else SpacePane(container, family, contentPadding)
         }
     }
     if (showInfo) FamilySheet(container, family) { showInfo = false }
+    if (searching) ChatSearch(container, family, onPick = { searching = false; tab = 0; jumpTo = it.id }) { searching = false }
 }
 
 /** Two big text tabs with a sliding underline. */

@@ -128,7 +128,8 @@ fun builtinMeta(id: String): JSONObject = JSONObject().put("src", "builtin").put
 
 /**
  * Animated sticker packs shipped inside the app, under assets/stickers/ (see README.md there).
- * Each pack is a folder of animated WebP or GIF files listed in assets/stickers/packs.json.
+ * Each pack is a folder of animated WebP files listed in assets/stickers/stickers.json
+ * (see design/tuntun/stickers.md): 豚豚's four packs, 日常聊天, 健康打卡, 节日问候 and 家人互动.
  */
 data class AssetSticker(val id: String, val file: String, val caption: String)
 data class AssetPack(val id: String, val name: String, val cover: String, val items: List<AssetSticker>)
@@ -137,7 +138,7 @@ object AssetPacks {
     @Volatile private var cache: List<AssetPack>? = null
 
     fun all(context: android.content.Context): List<AssetPack> = cache ?: runCatching {
-        val text = context.assets.open("stickers/packs.json").bufferedReader().use { it.readText() }
+        val text = context.assets.open("stickers/stickers.json").bufferedReader().use { it.readText() }
         val arr = org.json.JSONObject(text).getJSONArray("packs")
         (0 until arr.length()).map { i ->
             val p = arr.getJSONObject(i)
@@ -148,13 +149,15 @@ object AssetPacks {
                 cover = p.optString("cover"),
                 items = (0 until items.length()).map { j ->
                     val it = items.getJSONObject(j)
-                    AssetSticker(it.getString("id"), it.getString("file"), it.optString("caption"))
+                    AssetSticker(it.getString("id"), it.getString("file"), it.optString("label", it.optString("caption")))
                 },
             )
         }
     }.getOrDefault(emptyList()).also { cache = it }
 
-    fun uri(pack: String, file: String) = "file:///android_asset/stickers/$pack/$file"
+    /** [file] is relative to assets/stickers/, for example "daily/tuntun_a01_ok.webp". */
+    @Suppress("UNUSED_PARAMETER")
+    fun uri(pack: String, file: String) = "file:///android_asset/stickers/$file"
     fun meta(pack: String, id: String): JSONObject = JSONObject().put("src", "builtin").put("pack", pack).put("id", id)
 }
 

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -104,6 +105,17 @@ class MainActivity : ComponentActivity() {
 
     /** A page to open when a notification launched the app, like the daily summary. */
     private val openRoute = mutableStateOf<String?>(null)
+
+    override fun onStart() {
+        super.onStart()
+        com.familyhealth.app.ui.family.ChatWatch.foreground = true
+        com.familyhealth.app.ui.family.ChatWatch.clearNotification(this)
+    }
+
+    override fun onStop() {
+        com.familyhealth.app.ui.family.ChatWatch.foreground = false
+        super.onStop()
+    }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -360,6 +372,7 @@ private fun NavController.navigateTab(route: String) {
 
 @Composable
 private fun BottomBar(route: String, onSelect: (String) -> Unit, onAdd: () -> Unit, modifier: Modifier, height: Dp) {
+    val unread by com.familyhealth.app.ui.family.ChatWatch.unread.collectAsStateWithLifecycle()
     Column(modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.97f))) {
         HorizontalDivider(color = Palette.Hairline, thickness = 0.5.dp)
         Row(
@@ -369,14 +382,14 @@ private fun BottomBar(route: String, onSelect: (String) -> Unit, onAdd: () -> Un
         ) {
             tabs.take(2).forEach { TabItem(it, it.route == route, onSelect) }
             AddButton(onAdd)
-            tabs.drop(2).forEach { TabItem(it, it.route == route, onSelect) }
+            tabs.drop(2).forEach { TabItem(it, it.route == route, onSelect, badge = if (it.route == "family") unread else 0) }
         }
         Spacer(Modifier.navigationBarsPadding())
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.TabItem(tab: Tab, selected: Boolean, onSelect: (String) -> Unit) {
+private fun androidx.compose.foundation.layout.RowScope.TabItem(tab: Tab, selected: Boolean, onSelect: (String) -> Unit, badge: Int = 0) {
     val color by animateColorAsState(if (selected) Palette.Ink else Palette.Faint, label = "tab")
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lift")
     val pill by animateDpAsState(if (selected) 18.dp else 0.dp, spring(dampingRatio = 0.6f), label = "pill")
@@ -390,7 +403,20 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(tab: Tab, select
                 scaleX = s; scaleY = s
                 translationY = -2.dp.toPx() * lift
             },
-        ) { SvgIcon(tab.icon, color, size = 22.dp, stroke = if (selected) 2.3f else 1.9f) }
+        ) {
+            SvgIcon(tab.icon, color, size = 22.dp, stroke = if (selected) 2.3f else 1.9f)
+            // Unread family messages, like WeChat's red dot.
+            if (badge > 0) Text(
+                if (badge > 99) "99+" else badge.toString(),
+                color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 12.dp, y = (-6).dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Palette.Danger)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
         Spacer(Modifier.height(2.dp))
         Text(tab.label, color = color, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
         Spacer(Modifier.height(2.dp))

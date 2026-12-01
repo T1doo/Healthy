@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "format": "animated webp, 240x240, transparent, loops forever",
+  "packs": [
+    {
+      "id": "daily",
+      "name": "日常聊天",
+      "cover": "daily/tuntun_a01_ok.webp",
+      "stickers": [
+        {
+          "id": "a01_ok",
+          "file": "daily/tuntun_a01_ok.webp",
+          "label": "好的"
+        },
+        {
+          "id": "a02_haha",
+          "file": "daily/tuntun_a02_haha.webp",
+          "label": "哈哈哈"
+        },
+        {
+          "id": "a03_cry",
+          "file": "daily/tuntun_a03_cry.webp",
+          "label": "哭哭"
+        },
+        {
+          "id": "a04_angry",
+          "file": "daily/tuntun_a04_angry.webp",
+          "label": "哼"
+        },
+        {
+          "id": "a05_huh",
+          "file": "daily/tuntun_a05_huh.webp",
+          "label": "啊？"
+        },
+        {
+          "id": "a06_thanks",
+          "file": "daily/tuntun_a06_thanks.webp",
+          "label": "谢谢"
+        },
+        {
+          "id": "a07_shy",
+          "file": "daily/tuntun_a07_shy.webp",
+          "label": "害羞"
+        },
+        {
+          "id": "a08_heart",
+          "file": "daily/tuntun_a08_heart.webp",
+          "label": "比心"
+        },
+        {
+          "id": "a09_there",
+          "file": "daily/tuntun_a09_there.webp",
+          "label": "在吗"
+        },
+        {
+          "id": "a10_bye",
+          "file": "daily/tuntun_a10_bye.webp",
+          "label": "拜拜"
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "name": "健康打卡",
+      "cover": "health/tuntun_b01_wakeup.webp",
+      "stickers": [
+        {
+          "id": "b01_wakeup",
+          "file": "health/tuntun_b01_wakeup.webp",
+          "label": "早起"
+        },
+        {
+          "id": "b02_brush",
+          "file": "health/tuntun_b02_brush.webp",
+          "label": "刷牙"
+        },
+        {
+          "id": "b03_breakfast",
+          "file": "health/tuntun_b03_breakfast.webp",
+          "label": "吃早饭"
+        },
+        {
+          "id": "b04_water",
+          "file": "health/tuntun_b04_water.webp",
+          "label": "喝水去"
+        },
+        {
+          "id": "b05_medicine",
+          "file": "health/tuntun_b05_medicine.webp",
+          "label": "吃药啦"
+        },
+        {
+          "id": "b06_run",
+          "file": "health/tuntun_b06_run.webp",
+          "label": "运动"
+        },
+        {
+          "id": "b07_stretch",
+          "file": "health/tuntun_b07_stretch.webp",
+          "label": "拉伸"
+        },
+        {
+          "id": "b08_fruit",
+          "file": "health/tuntun_b08_fruit.webp",
+          "label": "吃水果"
+        },
+        {
+          "id": "b09_sun",
+          "file": "health/tuntun_b09_sun.webp",
+          "label": "晒太阳"
+        },
+        {
+          "id": "b10_sleep",
+          "file": "health/tuntun_b10_sleep.webp",
+          "label": "早睡"
+        }
+      ]
+    },
+    {
+      "id": "festival",
+      "name": "节日问候",
+      "cover": "festival/tuntun_c01_newyear.webp",
+      "stickers": [
+        {
+          "id": "c01_newyear",
+          "file": "festival/tuntun_c01_newyear.webp",
+          "label": "新年快乐"
+        },
+        {
+          "id": "c02_bainian",
+          "file": "festival/tuntun_c02_bainian.webp",
+          "label": "拜年啦"
+        },
+        {
+          "id": "c03_hongbao",
+          "file": "festival/tuntun_c03_hongbao.webp",
+          "label": "恭喜发财"
+        },
+        {
+          "id": "c04_lantern",
+          "file": "festival/tuntun_c04_lantern.webp",
+          "label": "元宵快乐"
+        },
+        {
+          "id": "c05_zongzi",
+          "file": "festival/tuntun_c05_zongzi.webp",
+          "label": "端午安康"
+        },
+        {
+          "id": "c06_mom",
+          "file": "festival/tuntun_c06_mom.webp",
+          "label": "母亲节快乐"
+        },
+        {
+          "id": "c07_moon",
+          "file": "festival/tuntun_c07_moon.webp",
+          "label": "中秋快乐"
+        },
+        {
+          "id": "c08_birthday",
+          "file": "festival/tuntun_c08_birthday.webp",
+          "label": "生日快乐"
+        },
+        {
+          "id": "c09_xmas",
+          "file": "festival/tuntun_c09_xmas.webp",
+          "label": "圣诞快乐"
+        },
+        {
+          "id": "c10_dongzhi",
+          "file": "festival/tuntun_c10_dongzhi.webp",
+          "label": "冬至快乐"
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "name": "家人互动",
+      "cover": "family/tuntun_d01_hug.webp",
+      "stickers": [
+        {
+          "id": "d01_hug",
+          "file": "family/tuntun_d01_hug.webp",
+          "label": "抱抱"
+        },
+        {
+          "id": "d02_miss",
+          "file": "family/tuntun_d02_miss.webp",
+          "label": "想你了"
+        },
+        {
+          "id": "d03_love",
+          "file": "family/tuntun_d03_love.webp",
+          "label": "爱你"
+        },
+        {
+          "id": "d04_kiss",
+          "file": "family/tuntun_d04_kiss.webp",
+          "label": "么么哒"
+        },
+        {
+          "id": "d05_eaten",
+          "file": "family/tuntun_d05_eaten.webp",
+          "label": "吃饭了吗"
+        },
+        {
+          "id": "d06_tea",
+          "file": "family/tuntun_d06_tea.webp",
+          "label": "辛苦啦"
+        },
+        {
+          "id": "d07_takecare",
+          "file": "family/tuntun_d07_takecare.webp",
+          "label": "注意身体"
+        },
+        {
+          "id": "d08_morning",
+          "file": "family/tuntun_d08_morning.webp",
+          "label": "早安"
+        },
+        {
+          "id": "d09_night",
+          "file": "family/tuntun_d09_night.webp",
+          "label": "晚安"
+        },
+        {
+          "id": "d10_home",
+          "file": "family/tuntun_d10_home.webp",
+          "label": "等你回家"
+        }
+      ]
+    }
+  ]
+}

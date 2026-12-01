@@ -52,12 +52,31 @@ data class Message(
     val imagePath: String?,
     val meta: JSONObject,
     val createdAt: Instant,
+    /** The message this one answers, shown as a quote above it. */
+    val replyTo: Long? = null,
+    /** Set when the sender took it back; the row stays so replies keep their place. */
+    val recalledAt: Instant? = null,
 ) {
+    val recalled get() = recalledAt != null
+
+    /** One line for quotes, search results and notifications. */
+    fun preview(): String = when {
+        recalled -> "（已撤回）"
+        kind == IMAGE -> "[图片]"
+        kind == STICKER -> "[表情]"
+        kind == VOICE -> "[语音] ${meta.optInt("sec", 1)}\""
+        kind == FILE -> "[文件] ${meta.optString("name")}"
+        kind == CHECKIN -> "[打卡] ${meta.optString("name", body)}"
+        else -> body
+    }.replace('\n', ' ')
+
     companion object {
         const val TEXT = "text"
         const val IMAGE = "image"
         const val CHECKIN = "checkin"
         const val STICKER = "sticker"
+        const val VOICE = "voice"
+        const val FILE = "file"
         /** 豚豚's answer in the family chat, posted by the server for the member who asked ([userId]). */
         const val AI = "ai"
     }
@@ -259,13 +278,90 @@ class Cloud(context: Context) {
         return (0 until arr.length()).map { parseMessage(arr.getJSONObject(it)) }.reversed()
     }
 
-    suspend fun sendText(text: String): Message = post(Message.TEXT, text.trim(), null, JSONObject())
+    suspend fun sendText(text: String, replyTo: Long? = null): Message = post(Message.TEXT, text.trim(), null, JSONObject(), replyTo)
 
-    suspend fun sendImage(jpeg: ByteArray, caption: String = ""): Message {
+    suspend fun sendImage(jpeg: ByteArray, caption: String = "", replyTo: Long? = null): Message {
         val f = familyNow ?: throw CloudException("还没加入家庭")
         val path = "${f.id}/${UUID.randomUUID()}.jpg"
         request("POST", "/storage/v1/object/photos/$path", body = jpeg.toRequestBody("image/jpeg".toMediaType()))
-        return post(Message.IMAGE, caption, path, JSONObject())
+        return post(Message.IMAGE, caption, path, JSONObject(), replyTo)
+    }
+
+    /** Puts a voice clip or file in the family's chat-media folder: <family>/<yyyy-MM>/<uuid>.<ext>. */
+    private suspend fun uploadMedia(bytes: ByteArray, ext: String, mime: String): String {
+        val f = familyNow ?: throw CloudException("还没加入家庭")
+        val month = java.time.YearMonth.now().toString()
+        val path = "${f.id}/$month/${UUID.randomUUID()}.${ext.lowercase().filter { it.isLetterOrDigit() }.take(8).ifEmpty { "bin" }}"
+        request("POST", "/storage/v1/object/chat-media/$path", body = bytes.toRequestBody(mime.toMediaType()))
+        return path
+    }
+
+    suspend fun sendVoice(audio: ByteArray, seconds: Int, replyTo: Long? = null): Message {
+        val path = uploadMedia(audio, "m4a", "audio/mp4")
+        return post(Message.VOICE, "[语音]", null, JSONObject().put("path", path).put("sec", seconds).put("size", audio.size), replyTo)
+    }
+
+    suspend fun sendFile(bytes: ByteArray, name: String, mime: String, replyTo: Long? = null): Message {
+        if (bytes.size > 20 * 1024 * 1024) throw CloudException("文件太大了，最大 20 MB")
+        val path = uploadMedia(bytes, name.substringAfterLast('.', "bin"), mime.ifBlank { "application/octet-stream" })
+        return post(Message.FILE, name, null, JSONObject().put("path", path).put("name", name).put("size", bytes.size).put("mime", mime), replyTo)
+    }
+
+    /** Takes back one of my messages, within 2 minutes of sending it. */
+    suspend fun recall(id: Long) {
+        try {
+            request("POST", "/rest/v1/rpc/recall_message", JSONObject().put("mid", id).toString())
+        } catch (e: CloudException) {
+            throw if (e.code == 400 || e.code == 409 || e.message?.contains("too_late") == true) CloudException("发出超过 2 分钟了，不能撤回", e.code) else e
+        }
+    }
+
+    /** Ids of loaded messages (id >= [fromId]) that have been recalled since, so the list can update. */
+    suspend fun recalledSince(fromId: Long): Map<Long, Instant> {
+        val f = familyNow ?: return emptyMap()
+        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}&id=gte.$fromId&recalled_at=not.is.null&select=id,recalled_at"))
+        return (0 until arr.length()).map { arr.getJSONObject(it) }.associate {
+            it.getLong("id") to (runCatching { Instant.parse(isoInstant(it.getString("recalled_at"))) }.getOrDefault(Instant.now()))
+        }
+    }
+
+    /** Searches the family's chat text and file names, newest first. */
+    suspend fun searchMessages(q: String, beforeId: Long? = null): List<Message> {
+        val body = JSONObject().put("q", q).put("max_rows", 40)
+        if (beforeId != null) body.put("before_id", beforeId)
+        val arr = JSONArray(request("POST", "/rest/v1/rpc/search_messages", body.toString()))
+        return (0 until arr.length()).map { parseMessage(arr.getJSONObject(it)) }
+    }
+
+
+    /** Remembers that I have read the chat up to [lastId]. */
+    suspend fun markRead(lastId: Long) {
+        val f = familyNow ?: return
+        val uid = userId ?: return
+        request(
+            "POST", "/rest/v1/message_reads?on_conflict=family_id,user_id",
+            JSONObject().put("family_id", f.id).put("user_id", uid).put("last_read_id", lastId)
+                .put("updated_at", Instant.now().toString()).toString(),
+            prefer = "resolution=merge-duplicates",
+        )
+    }
+
+    /** Family messages I have not read yet (from others), up to 100. */
+    suspend fun unreadCount(): Int {
+        val f = familyNow ?: return 0
+        val uid = userId ?: return 0
+        val reads = JSONArray(request("GET", "/rest/v1/message_reads?family_id=eq.${f.id}&user_id=eq.$uid&select=last_read_id"))
+        val last = if (reads.length() > 0) reads.getJSONObject(0).optLong("last_read_id") else 0L
+        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}&id=gt.$last&user_id=neq.$uid&recalled_at=is.null&select=id&limit=100"))
+        return arr.length()
+    }
+
+    /** The newest messages from others after [afterId], for notifications. */
+    suspend fun newFromOthers(afterId: Long): List<Message> {
+        val f = familyNow ?: return emptyList()
+        val uid = userId ?: return emptyList()
+        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}&id=gt.$afterId&user_id=neq.$uid&recalled_at=is.null&order=id.asc&limit=20"))
+        return (0 until arr.length()).map { parseMessage(arr.getJSONObject(it)) }
     }
 
     /* ---------- realtime ---------- */
@@ -327,7 +423,7 @@ class Cloud(context: Context) {
 
     /* ---------- stickers ---------- */
 
-    suspend fun sendSticker(meta: JSONObject): Message = post(Message.STICKER, "[表情]", null, meta)
+    suspend fun sendSticker(meta: JSONObject, replyTo: Long? = null): Message = post(Message.STICKER, "[表情]", null, meta, replyTo)
 
     /** Signed-in URL for any private storage object; pair with [photoHeaders]. */
     fun storageUrl(bucket: String, path: String) = "${CloudConfig.URL}/storage/v1/object/authenticated/$bucket/$path"
@@ -403,12 +499,13 @@ class Cloud(context: Context) {
 
     suspend fun deleteMessage(id: Long) { request("DELETE", "/rest/v1/messages?id=eq.$id") }
 
-    private suspend fun post(kind: String, body: String, image: String?, meta: JSONObject): Message {
+    private suspend fun post(kind: String, body: String, image: String?, meta: JSONObject, replyTo: Long? = null): Message {
         val f = familyNow ?: throw CloudException("还没加入家庭")
         val uid = userId ?: throw CloudException("请先登录")
         val row = JSONObject().put("family_id", f.id).put("user_id", uid).put("kind", kind)
             .put("body", body).put("meta", meta)
         if (image != null) row.put("image_path", image)
+        if (replyTo != null) row.put("reply_to", replyTo)
         val arr = JSONArray(request("POST", "/rest/v1/messages", row.toString(), prefer = "return=representation"))
         return parseMessage(arr.getJSONObject(0))
     }
@@ -590,6 +687,8 @@ class Cloud(context: Context) {
         imagePath = o.optString("image_path").takeIf { it.isNotEmpty() && it != "null" },
         meta = o.optJSONObject("meta") ?: JSONObject(),
         createdAt = runCatching { Instant.parse(o.getString("created_at").let(::isoInstant)) }.getOrDefault(Instant.now()),
+        replyTo = if (o.isNull("reply_to")) null else o.optLong("reply_to").takeIf { it > 0 },
+        recalledAt = if (o.isNull("recalled_at")) null else runCatching { Instant.parse(isoInstant(o.getString("recalled_at"))) }.getOrNull(),
     )
 
     /** Postgres writes "2026-11-30T14:00:00.123456+00:00"; Instant wants a Z or an offset it can read. */
