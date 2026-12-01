@@ -101,7 +101,7 @@ fun LoginScreen(container: AppContainer, onBack: () -> Unit, onDone: () -> Unit)
                 .imePadding()
                 .padding(horizontal = 24.dp),
         ) {
-            Box(Modifier.appear(0)) { FamilyOrbit(120.dp) }
+            Box(Modifier.appear(0)) { com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Hello, 140.dp) }
             Spacer(Modifier.height(18.dp))
             Text("一家人的健康打卡", style = Type.Title, modifier = Modifier.appear(1))
             Spacer(Modifier.height(6.dp))

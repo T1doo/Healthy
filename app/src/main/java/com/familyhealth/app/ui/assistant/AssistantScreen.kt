@@ -120,7 +120,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
             val fresh = Insights.load(container).also { insights = it }
             val local = {
                 (topic ?: Insights.route(q))?.let { fresh.answer(it) }
-                    ?: "这个问题我暂时还答不上来 🙈\n我可以根据你的打卡记录回答：今天进度、这周回顾、喝水、心情和小建议。"
+                    ?: "这个问题豚豚暂时还答不上来 🙈\n我可以根据你的打卡记录回答：今天进度、这周回顾、喝水、心情和小建议。"
             }
             // Quick-topic chips stay instant and offline; free questions go to the shared model when signed in.
             val reply = if (topic == null && session != null) {
@@ -137,7 +137,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             } else {
                 delay(450L + (q.length * 12L).coerceAtMost(400L))
-                if (topic == null && session == null) local() + "\n\n（登录后可以随便问我问题哦）" else local()
+                if (topic == null && session == null) local() + "\n\n（登录后可以随便问豚豚问题哦）" else local()
             }
             typing = false
             bubbles += Bubble(false, reply)
@@ -151,7 +151,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
-        TopBar("健康小助手", onBack) {
+        TopBar("豚豚小助手", onBack) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(40.dp).pressable { showPlan = true }.clip(CircleShape).background(Color.White),
@@ -165,9 +165,11 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
         ) {
             item(key = "hero") {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).appear(0)) {
-                    Orb()
-                    Spacer(Modifier.size(10.dp))
-                    Text("你的专属健康小助手", style = Type.Section)
+                    com.familyhealth.app.ui.components.Tuntun(
+                        if (typing) com.familyhealth.app.ui.components.Pose.Think else com.familyhealth.app.ui.components.Pose.Hello,
+                        150.dp,
+                    )
+                    Text("我是豚豚，你的健康小助手", style = Type.Section)
                     Spacer(Modifier.size(4.dp))
                     Text("读懂你的打卡记录，陪你一起变健康", style = Type.Small, textAlign = TextAlign.Center)
                 }
@@ -194,7 +196,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.fillMaxWidth().background(Color.White).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            InputBox(text, { text = it }, "问问小助手…", modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 200)
+            InputBox(text, { text = it }, "问问豚豚…", modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 200)
             AnimatedVisibility(text.isNotBlank(), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -242,16 +244,7 @@ private fun ChatBubble(b: Bubble, modifier: Modifier) {
 
 @Composable
 private fun MiniOrb() {
-    val colors = listOf(Category.Mood.color, Category.Sun.color, Category.Water.color, Category.Sleep.color)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier.size(32.dp).clip(CircleShape).background(Brush.sweepGradient(colors + colors.first())),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(26.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)),
-        ) { SvgIcon(IconPaths.SPARK, Palette.Ink, size = 14.dp, stroke = 2f) }
-    }
+    com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
 }
 
 /** Three dots bobbing one after another while the helper "thinks". */
@@ -281,36 +274,6 @@ private fun Typing() {
     }
 }
 
-/** A soft, breathing gradient orb with small lights circling it. */
-@Composable
-private fun Orb() {
-    val t = rememberInfiniteTransition(label = "orb")
-    val turn by t.animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "turn")
-    val breathe by t.animateFloat(0.94f, 1.06f, infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "breathe")
-    val colors = listOf(Category.Mood.color, Category.Sun.color, Category.Water.color, Category.Sleep.color)
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(112.dp)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val r = size.minDimension / 2 - 8.dp.toPx()
-            colors.forEachIndexed { i, c ->
-                val a = Math.toRadians((turn + i * 90.0))
-                drawCircle(c.copy(alpha = 0.8f), 5.dp.toPx(), center + Offset((r * cos(a)).toFloat(), (r * sin(a)).toFloat()))
-            }
-        }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(72.dp)
-                .graphicsLayer { scaleX = breathe; scaleY = breathe; rotationZ = turn }
-                .clip(CircleShape)
-                .background(Brush.sweepGradient(colors + colors.first())),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(60.dp).graphicsLayer { rotationZ = -turn }.clip(CircleShape).background(Color.White.copy(alpha = 0.88f)),
-            ) { SvgIcon(IconPaths.SPARK, Palette.Ink, size = 32.dp, stroke = 1.8f) }
-        }
-    }
-}
 
 /** Morning and evening summary settings: a toggle and a time for each. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -323,7 +286,7 @@ private fun BriefingSheet(onDismiss: () -> Unit, onSave: (Briefing.Config) -> Un
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text("每日小结", style = Type.Section)
             Spacer(Modifier.height(4.dp))
-            Text("小助手会在设定的时间发通知，告诉你还有哪些待办没完成、今天打卡和心情怎么样。", style = Type.Small)
+            Text("豚豚会在设定的时间发通知，告诉你还有哪些待办没完成、今天打卡和心情怎么样。", style = Type.Small)
             Spacer(Modifier.height(16.dp))
             Card {
                 BriefRow("☀️", "早安小结", "今天的安排和待办", c.morningOn, c.morning, { update(c.copy(morningOn = it)) }) { update(c.copy(morning = it)) }

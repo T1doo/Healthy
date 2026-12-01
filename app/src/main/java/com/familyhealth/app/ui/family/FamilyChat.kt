@@ -474,8 +474,8 @@ private fun EmptyChat(onGreet: (String) -> Unit) {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize().padding(24.dp),
     ) {
-        FamilyOrbit(92.dp)
-        Spacer(Modifier.height(14.dp))
+        com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Hello, 130.dp)
+        Spacer(Modifier.height(6.dp))
         Text("群里还很安静", style = Type.Section)
         Spacer(Modifier.height(4.dp))
         Text("打个招呼吧，打卡完成后也会自动发到这里", style = Type.Small, textAlign = TextAlign.Center)

@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.familyhealth.app.R
+import com.familyhealth.app.ui.components.Pose
+import com.familyhealth.app.ui.components.Tuntun
 import com.familyhealth.app.ui.components.pressable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,54 +85,55 @@ private data class Letter(
     val tape: Color,
     val accent: Color,
     val bg: List<Color>,
+    val pose: Pose,
 )
 
 private val letters = listOf(
     Letter(
-        "💌", "写给你的一封信",
+        "💌", "你好呀，我是豚豚",
         listOf(
             "亲爱的你：",
-            "欢迎来到「家庭健康」！",
-            "这是一个小小的地方，陪你和家人一起，好好吃饭、好好睡觉、好好生活。",
-            "接下来几张小卡片，带你慢慢认识它～",
+            "我是一只头顶小嫩芽的水豚，大家都叫我豚豚。",
+            "以后就由我陪你和家人一起，好好吃饭、好好睡觉、好好生活啦。",
+            "接下来几张小卡片，我带你慢慢逛一逛～",
         ),
-        "小助手 敬上", Color(0xFFFFB3C7), Color(0xFFFF6F91), listOf(Color(0xFFFFE9EF), Color(0xFFFFF6E5)),
+        "豚豚", Color(0xFFFFB3C7), Color(0xFFFF6F91), listOf(Color(0xFFFFE9EF), Color(0xFFFFF6E5)), Pose.Hello,
     ),
     Letter(
-        "☀️", "「今天」是你的小本子",
+        "☀️", "「今天」是我们的小本子",
         listOf(
-            "吃饭、喝水、运动、睡觉、心情，每天要做的事都在这里。",
-            "点一下就完成，还可以写几句小备注。",
-            "到点了我会轻轻提醒你，重要的事还会响铃，不怕忘记。",
+            "吃饭、喝水、运动、睡觉、心情，每天要做的事都记在这里。",
+            "点一下就完成，还能写几句小备注给我看。",
+            "到点了我会轻轻提醒你，重要的事还会响铃，放心交给我。",
         ),
-        null, Color(0xFFFFD66B), Color(0xFFFF9F1C), listOf(Color(0xFFFFF4D6), Color(0xFFFFFBEF)),
+        null, Color(0xFFFFD66B), Color(0xFFFF9F1C), listOf(Color(0xFFFFF4D6), Color(0xFFFFFBEF)), Pose.Drink,
     ),
     Letter(
         "📅", "待办和日历",
         listOf(
-            "底部的「待办」里记下要做的事，可以设成「仅自己」或「家人可见」。",
+            "底部的「待办」里记下要做的事，可以「仅自己」看，也可以「家人可见」。",
             "日历里能切换总览、心情、待办，看看这个月过得怎么样。",
-            "开心的日子会亮晶晶的哦。",
+            "开心的日子，我会帮你点亮哦。",
         ),
-        null, Color(0xFFA8E6CF), Color(0xFF2BB673), listOf(Color(0xFFE6F8EF), Color(0xFFF7FFF9)),
+        null, Color(0xFFA8E6CF), Color(0xFF2BB673), listOf(Color(0xFFE6F8EF), Color(0xFFF7FFF9)), Pose.Reminder,
     ),
     Letter(
         "🏡", "一家人在一起",
         listOf(
-            "用手机号注册，创建家庭，或用邀请码加入。",
-            "群聊里可以发文字、照片和表情包，还能自己做表情、逛表情商店。",
-            "「群空间」里能看到每个人的打卡、心情和公开的待办，互相提醒，一起变好。",
+            "用手机号注册，创建家庭，或者用邀请码加入。",
+            "群聊里能发文字、照片和表情包，还能自己做表情、逛表情商店。",
+            "「群空间」里看得到每个人的打卡、心情和公开的待办，我们互相提醒，一起变好。",
         ),
-        null, Color(0xFFB9C6FF), Color(0xFF5B6CFF), listOf(Color(0xFFEAEFFF), Color(0xFFF8F9FF)),
+        null, Color(0xFFB9C6FF), Color(0xFF5B6CFF), listOf(Color(0xFFEAEFFF), Color(0xFFF8F9FF)), Pose.Love,
     ),
     Letter(
-        "✨", "健康小助手",
+        "✨", "有事就问豚豚",
         listOf(
-            "有什么想问的，就去问小助手吧。",
-            "它会读懂你的记录，帮你分析最近的状态。",
-            "每天早晚还会送你一份小结，时间可以点小助手右上角的铃铛来调。",
+            "想知道最近睡得好不好、水喝够没有，直接问我就行。",
+            "我会读懂你的记录，帮你看看最近的状态。",
+            "每天早晚我还会给你送一份小结，时间点我右上角的铃铛就能调。",
         ),
-        null, Color(0xFFD7C4FF), Color(0xFF9B6BFF), listOf(Color(0xFFF2EBFF), Color(0xFFFDFBFF)),
+        null, Color(0xFFD7C4FF), Color(0xFF9B6BFF), listOf(Color(0xFFF2EBFF), Color(0xFFFDFBFF)), Pose.Think,
     ),
     Letter(
         "🌷", "最后的悄悄话",
@@ -139,7 +142,7 @@ private val letters = listOf(
             "愿你每天都元气满满，也愿家人都平平安安。",
             "想再看这封信，就去「我的 → 使用指南」找我。",
         ),
-        "爱你的 小助手", Color(0xFFFFC9A8), Color(0xFFFF7A59), listOf(Color(0xFFFFEDE3), Color(0xFFFFFAF5)),
+        "爱你的 豚豚", Color(0xFFFFC9A8), Color(0xFFFF7A59), listOf(Color(0xFFFFEDE3), Color(0xFFFFFAF5)), Pose.Goodnight,
     ),
 )
 
@@ -226,7 +229,7 @@ private fun LetterCard(l: Letter, visible: Boolean, tilt: Float, modifier: Modif
         ) {
             // Ruled lines and a red margin like letter paper.
             Canvas(Modifier.fillMaxSize()) {
-                val gap = 38.dp.toPx()
+                val gap = 34.dp.toPx()
                 var y = 118.dp.toPx()
                 while (y < size.height - 20.dp.toPx()) {
                     drawLine(PaperLine, Offset(18.dp.toPx(), y), Offset(size.width - 18.dp.toPx(), y), 1.2.dp.toPx())
@@ -235,20 +238,28 @@ private fun LetterCard(l: Letter, visible: Boolean, tilt: Float, modifier: Modif
                 drawLine(l.accent.copy(alpha = 0.25f), Offset(40.dp.toPx(), 0f), Offset(40.dp.toPx(), size.height), 1.dp.toPx())
                 doodles(l.accent)
             }
-            Column(Modifier.fillMaxSize().padding(start = 52.dp, end = 22.dp, top = 54.dp, bottom = 22.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = 52.dp, end = 22.dp, top = 54.dp, bottom = 112.dp)) {
                 Reveal(visible, 0) {
                     Text(l.title, fontFamily = Cute, fontSize = 27.sp, color = InkBrown, lineHeight = 34.sp)
                 }
                 Spacer(Modifier.height(18.dp))
                 l.lines.forEachIndexed { i, line ->
                     Reveal(visible, i + 1) {
-                        Text(line, fontFamily = Hand, fontSize = 23.sp, lineHeight = 38.sp, color = InkBrown)
+                        Text(line, fontFamily = Hand, fontSize = 21.sp, lineHeight = 34.sp, color = InkBrown)
                     }
                 }
                 Spacer(Modifier.weight(1f))
+            }
+            // 豚豚 signs each letter from the bottom corner.
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 22.dp, bottom = 14.dp),
+            ) {
+                Reveal(visible, l.lines.size + 1) { Tuntun(l.pose, 104.dp) }
+                Spacer(Modifier.weight(1f))
                 if (l.sign != null) {
-                    Reveal(visible, l.lines.size + 1) {
-                        Text("—— ${l.sign}", fontFamily = Hand, fontSize = 22.sp, color = InkSoft, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                    Reveal(visible, l.lines.size + 2) {
+                        Text("—— ${l.sign}", fontFamily = Hand, fontSize = 22.sp, color = InkSoft, modifier = Modifier.padding(bottom = 18.dp))
                     }
                 }
             }

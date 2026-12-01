@@ -69,13 +69,17 @@ object Briefing {
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFFA855F7.toInt())
             .setContentTitle(title)
+            .setLargeIcon(runCatching {
+                val src = android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.tuntun_bust)
+                android.graphics.Bitmap.createScaledBitmap(src, 192, 192, true)
+            }.getOrNull())
             .setContentText(text.lineSequence().first())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(0, "问问小助手", open)
+            .addAction(0, "问问豚豚", open)
             .build()
         NotificationManagerCompat.from(context).notify(key.hashCode(), n)
     }

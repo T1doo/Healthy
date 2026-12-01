@@ -512,7 +512,7 @@ class Cloud(context: Context) {
         history.forEach { (role, content) -> arr.put(JSONObject().put("role", role).put("content", content)) }
         val body = JSONObject().put("messages", arr).put("context", context)
         val res = JSONObject(request("POST", "/functions/v1/assistant", body.toString()))
-        return res.optString("reply").trim().ifEmpty { throw CloudException("小助手没有回答，再问一次试试") }
+        return res.optString("reply").trim().ifEmpty { throw CloudException("豚豚没有回答，再问一次试试") }
     }
 
     /* ---------- plumbing ---------- */

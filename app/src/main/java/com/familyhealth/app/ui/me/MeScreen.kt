@@ -200,7 +200,7 @@ fun MeScreen(
             Card(Modifier.appear(2)) {
                 NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onOpenHabits)
                 NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onOpenStats)
-                NavRow(IconPaths.SPARK, Category.Mood, "健康小助手", "看看最近的状态，给你一点建议", onOpenAssistant)
+                NavRow(IconPaths.SPARK, Category.Mood, "豚豚小助手", "看看最近的状态，给你一点建议", onOpenAssistant)
                 NavRow(GUIDE_ICON, Category.Sun, "使用指南", "一封写给你的小信，带你认识每个功能", onOpenGuide)
             }
         }
@@ -280,7 +280,7 @@ fun MeScreen(
 
         item(key = "about") {
             Text(
-                if (session == null) "家庭健康打卡 · 记录都保存在这台手机上" else "家庭健康打卡 · 打卡记录保存在手机，分享给家人的部分保存在云端",
+                if (session == null) "豚豚 · 记录都保存在这台手机上" else "豚豚 · 打卡记录保存在手机，分享给家人的部分保存在云端",
                 style = Type.Tiny.copy(color = Palette.Faint),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).appear(6),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
