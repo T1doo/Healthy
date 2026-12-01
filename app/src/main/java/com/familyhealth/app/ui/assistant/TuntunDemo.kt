@@ -39,6 +39,14 @@ internal fun TuntunDemo(container: AppContainer, memory: Boolean, onBack: () -> 
             )
             d.putMessage(AssistantMessage(role = "user", content = "记住我不吃香菜", createdAt = t + 60_000))
             d.putMessage(AssistantMessage(role = "assistant", content = "好嘞，记住啦！以后给你推荐吃的都不放香菜～\n[[sticker:ok]]", createdAt = t + 63_000))
+            val first = """
+                关于你
+                你今年 58 岁，有高血压，每天早上 8 点吃一片降压药。
+
+                饮食
+                口味偏清淡，早饭常喝小米粥。
+                """.trimIndent()
+            Memories.save(container, first, Memories.Source.CHAT, "记下了你的年龄、血压情况和饮食口味")
             Memories.save(
                 container,
                 """
@@ -46,7 +54,7 @@ internal fun TuntunDemo(container: AppContainer, memory: Boolean, onBack: () -> 
                 你今年 58 岁，有高血压，每天早上 8 点吃一片降压药。家里有老伴和一个在外地工作的女儿。
 
                 饮食
-                你不吃香菜，口味偏清淡，早饭常喝小米粥。最近在少吃咸菜。
+                你不吃香菜，口味偏清淡，早饭常喝小米粥。最近（12 月）在少吃咸菜。
 
                 作息
                 你最近睡得晚，常到 0 点以后，想调整到 11 点前睡。午饭后喜欢散步半小时。
@@ -54,7 +62,8 @@ internal fun TuntunDemo(container: AppContainer, memory: Boolean, onBack: () -> 
                 豚豚的小提醒
                 聊到吃的时候避开香菜；晚上 10 点半以后提醒你准备睡觉。
                 """.trimIndent(),
-                source = "chat",
+                Memories.Source.CHAT,
+                "记住了你不吃香菜，想 11 点前睡",
             )
         }
         ready = true

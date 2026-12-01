@@ -2,6 +2,8 @@ package com.familyhealth.app.ui.assistant
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -73,6 +75,9 @@ fun MemoryContent(container: AppContainer, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf(false) }
     var auto by remember { mutableStateOf(TuntunPrefs.autoMemory(context)) }
     var confirmClear by remember { mutableStateOf(false) }
+    val changes = remember(row) { Memories.entries(row.orEmpty()) }
+    var open by remember { mutableStateOf<String?>(null) }
+    var showAll by remember { mutableStateOf(false) }
 
     // Follow what 豚豚 writes, except while the person is typing.
     LaunchedEffect(stored?.text, editing) { if (!editing) text = stored?.text.orEmpty() }
@@ -81,7 +86,7 @@ fun MemoryContent(container: AppContainer, modifier: Modifier = Modifier) {
         val t = text ?: return@LaunchedEffect
         if (!editing || t.trim() == stored?.text.orEmpty()) return@LaunchedEffect
         delay(800)
-        Memories.save(container, t)
+        Memories.save(container, t, Memories.Source.MANUAL, "你修改了记忆")
     }
 
     if (confirmClear) AlertDialog(
@@ -107,7 +112,7 @@ fun MemoryContent(container: AppContainer, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f)) {
                 Text("豚豚的记忆", style = Type.Section)
                 Text(
-                    stored?.let { "豚豚 ${if (it.source == "chat") "上次整理" else "你上次修改"}：" + when_(it.updatedAt) } ?: "和豚豚多聊聊，它会慢慢记住你",
+                    stored?.let { "豚豚 ${if (it.source == Memories.Source.MANUAL) "你上次修改" else "上次整理"}：" + when_(it.updatedAt) } ?: "和豚豚多聊聊，它会慢慢记住你",
                     style = Type.Small,
                 )
             }
@@ -146,11 +151,70 @@ fun MemoryContent(container: AppContainer, modifier: Modifier = Modifier) {
                 )
             }
         }
+        if (changes.isNotEmpty()) {
+            Text("最近的变化", style = Type.Section, modifier = Modifier.padding(top = 8.dp))
+            Card {
+                Column {
+                    val shown = if (showAll) changes else changes.take(5)
+                    shown.forEachIndexed { i, e ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Palette.Hairline))
+                        ChangeRow(e, expanded = open == e.uid, current = i == 0,
+                            onToggle = { open = if (open == e.uid) null else e.uid },
+                            onRestore = { editing = false; open = null; scope.launch { Memories.restore(container, e) } })
+                    }
+                    if (changes.size > 5 && !showAll) Text(
+                        "查看全部 ${changes.size} 条", fontSize = 14.sp, color = ChatGreen,
+                        modifier = Modifier.fillMaxWidth().pressable { showAll = true }.padding(14.dp),
+                    )
+                }
+            }
+        }
         Text(
             "清空聊天记录", fontSize = 14.sp, color = Palette.Danger,
             modifier = Modifier.align(Alignment.CenterHorizontally).pressable { confirmClear = true }.padding(8.dp),
         )
     }
+}
+
+@Composable
+private fun ChangeRow(e: Memories.Entry, expanded: Boolean, current: Boolean, onToggle: () -> Unit, onRestore: () -> Unit) {
+    val who = when (e.source) {
+        Memories.Source.MANUAL -> "你"
+        Memories.Source.UNDO -> "撤销"
+        Memories.Source.WEEKLY -> "周报整理"
+        else -> "豚豚"
+    }
+    Column(Modifier.fillMaxWidth().pressable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(e.summary, fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            Text(if (expanded) "收起" else "详情", fontSize = 13.sp, color = Palette.Faint)
+        }
+        Text("$who · ${when_(e.at)}", style = Type.Small)
+        if (expanded) {
+            val diff = lineDiff(e.before, e.after)
+            Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(Palette.Bg).padding(10.dp)) {
+                if (diff.isEmpty()) Text("没有文字变化", style = Type.Small)
+                diff.forEach { (added, line) ->
+                    Text(
+                        (if (added) "+ " else "− ") + line, fontSize = 13.sp, lineHeight = 20.sp,
+                        color = if (added) ChatGreen else Palette.Danger,
+                    )
+                }
+            }
+            if (!current) Text(
+                "恢复到这一版", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ChatGreen,
+                modifier = Modifier.padding(top = 6.dp).pressable(onClick = onRestore).padding(vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/** Lines that were added (true) or removed (false), ignoring blank lines. */
+private fun lineDiff(before: String, after: String): List<Pair<Boolean, String>> {
+    val b = before.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    val a = after.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    return b.filter { it !in a }.map { false to it } + a.filter { it !in b }.map { true to it }
 }
 
 private fun when_(ms: Long): String {

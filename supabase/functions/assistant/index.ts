@@ -56,14 +56,16 @@ const GROUP_RULES = `
 觉得合适时可以在最后单独一行写 [[sticker:id]] 发一个表情，id 从这里选：${STICKERS}。`;
 
 const MEMORIZE = `你是「豚豚」，在整理你自己关于这位用户的记忆。记忆是一篇写给你自己看的笔记，用来在以后的对话里更懂这位用户、给出更贴心的建议。
-你会拿到现在的记忆全文和最近的对话。请判断对话里有没有值得长期记住的新信息：身体和健康状况、用药、饮食偏好和忌口、作息、运动、目标、家人、性格和说话偏好、对豚豚的要求等。
+你会拿到今天的日期、现在的记忆全文、用户最近亲手写进记忆的句子，以及最近的对话。请判断对话里有没有值得长期记住的新信息：身体和健康状况、用药、饮食偏好和忌口、作息、运动、目标、家人、性格和说话偏好、对豚豚的要求等。
 如果有，就把它融入记忆：补充新的、修正过时或矛盾的、删掉用户说不要记的；保持简洁，相关内容放在一起，可以用几行小标题分段（不要用 Markdown 符号），用"你"称呼用户，总长不超过 1200 字。
+同一件事只写一处，新说法替换旧说法；会变的事带上时间（比如"12 月起…""最近（11 月）…"）；用户说的优先于你从记录里推测的，推测的写成"看起来…"。
+用户亲手写的句子要原样保留，除非用户在对话里明确要改或删。用户说"别记/忘掉"的事删掉，以后也不再记。
 不要记一次性的小事（比如"今天中午吃了面条"），不要记豚豚自己的话，不要猜测。用户说"记住…"时一定要记。没有值得记的就不要改。
 只输出 JSON：{"changed":true或false,"memory":"更新后的完整记忆","summary":"这次改了什么，一句话，不超过 20 字"}。没改时 memory 和 summary 为空字符串。`;
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-type MemorizeBody = { messages?: Msg[]; memory?: string };
+type MemorizeBody = { messages?: Msg[]; memory?: string; manual?: string; today?: string };
 
 /** Reads the end of a chat and returns 豚豚's revised memory of the person, if anything is worth keeping. */
 async function memorize(body: MemorizeBody, provider: string, base: string, key: string, model: string) {
@@ -72,7 +74,8 @@ async function memorize(body: MemorizeBody, provider: string, base: string, key:
     .map((m) => `${m.role === "user" ? "用户" : "豚豚"}：${m.content.slice(0, 600)}`).join("\n");
   if (!talk) return json(400, { error: "empty" });
   const current = String(body.memory ?? "").slice(0, 4000) || "（还没有）";
-  const prompt = `现在的记忆：\n${current}\n\n最近的对话：\n${talk}`;
+  const manual = String(body.manual ?? "").slice(0, 1500) || "（没有）";
+  const prompt = `今天：${String(body.today ?? new Date().toISOString().slice(0, 10))}\n\n现在的记忆：\n${current}\n\n用户亲手写的句子：\n${manual}\n\n最近的对话：\n${talk}`;
   let res: Response;
   try {
     res = await upstream(provider, base, key, model, MEMORIZE, [{ role: "user", content: prompt }], false);

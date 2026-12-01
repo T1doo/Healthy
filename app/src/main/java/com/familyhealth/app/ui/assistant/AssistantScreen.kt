@@ -117,7 +117,32 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
     var showPlan by remember { mutableStateOf(false) }
     var showMemory by remember { mutableStateOf(false) }
     val session by container.cloud.session.collectAsState()
-    var sinceMemorize by remember { mutableStateOf(0) }
+    /** Messages after this time have not been through a memory update yet. */
+    var memorizedAt by remember { mutableStateOf(System.currentTimeMillis()) }
+
+    /**
+     * Lets 豚豚 fold the conversation since the last update into its memory (design doc 「什么时候写」).
+     * [explicit]: the person said 记住 / 忘掉, so it runs even with automatic updates off and after one message.
+     */
+    suspend fun consolidate(explicit: Boolean, attachTo: String?) {
+        if (container.cloud.userId == null) return
+        if (!explicit && !TuntunPrefs.autoMemory(context)) return
+        val since = memorizedAt
+        val fresh = container.db.sync().recentChat(40).filter { it.createdAt >= since }
+        if (fresh.count { it.role == "user" } < if (explicit) 1 else 2) return
+        memorizedAt = System.currentTimeMillis()
+        val change = Memories.memorize(container, fresh.map { it.role to it.content })
+        if (change != null && attachTo != null) notes[attachTo] = change
+    }
+    // A stretch of chat ends after 3 quiet minutes, or when the person leaves this screen.
+    LaunchedEffect(messages?.size) {
+        delay(3 * 60_000L)
+        consolidate(explicit = false, attachTo = messages?.lastOrNull { it.role == "assistant" }?.uid)
+    }
+    val consolidateLater by androidx.compose.runtime.rememberUpdatedState<suspend () -> Unit>({ consolidate(false, null) })
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { container.scope.launch { consolidateLater() } }
+    }
 
     LaunchedEffect(Unit) { insights = Insights.load(container) }
     val count = (messages?.size ?: 0) + (if (partial != null || busy) 1 else 0)
@@ -170,14 +195,8 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
             partial = null
             busy = false
 
-            // Every few questions, or when asked to remember, let 豚豚 update what it knows.
-            sinceMemorize++
-            if (topic == null && session != null && TuntunPrefs.autoMemory(context) && (sinceMemorize >= 2 || q.contains("记住") || q.contains("记得"))) {
-                sinceMemorize = 0
-                val talk = (past.takeLast(6).map { it.role to it.content } + ("user" to q) + ("assistant" to answer))
-                val change = Memories.memorize(container, talk)
-                if (change != null) notes[reply.uid] = change
-            }
+            // Asked to remember or forget something: update the memory right away.
+            if (topic == null && Memories.askWords.any { q.contains(it) }) consolidate(explicit = true, attachTo = reply.uid)
         }
     }
 
