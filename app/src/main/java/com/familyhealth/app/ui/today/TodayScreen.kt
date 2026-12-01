@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -279,23 +280,19 @@ private fun Header(
             Text(today.cnDate(), style = Type.Small)
             Text(if (name.isBlank()) hello else "$name，$hello", style = Type.Title)
         }
-        // The health assistant lives here; it glows softly to invite a tap.
-        val glow = rememberInfiniteTransition(label = "assistant")
-        val turn by glow.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "turn")
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(40.dp)
+        // 豚豚 the helper lives here and bobs now and then to invite a tap.
+        val bob = rememberInfiniteTransition(label = "assistant")
+        val hop by bob.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "hop")
+        com.familyhealth.app.ui.components.TuntunAvatar(
+            42.dp,
+            Modifier
                 .pressable(onClick = onOpenAssistant)
-                .graphicsLayer { rotationZ = turn }
-                .clip(CircleShape)
-                .background(Brush.sweepGradient(listOf(Category.Mood.color, Category.Sun.color, Category.Water.color, Category.Sleep.color, Category.Mood.color))),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(34.dp).graphicsLayer { rotationZ = -turn }.clip(CircleShape).background(Color.White),
-            ) { SvgIcon(IconPaths.SPARK, Palette.Ink, size = 18.dp, stroke = 1.8f) }
-        }
+                .graphicsLayer {
+                    // A quick double hop in the first fifth of each cycle, then rest.
+                    val k = (hop * 5f).coerceAtMost(1f)
+                    translationY = -kotlin.math.abs(kotlin.math.sin(k * 2 * Math.PI)).toFloat() * 4.dp.toPx()
+                },
+        )
         Spacer(Modifier.width(10.dp))
         Box(
             contentAlignment = Alignment.Center,
@@ -654,7 +651,10 @@ private fun SummaryCard(
     categories: List<Category>,
     modifier: Modifier,
 ) {
-    Card(modifier) {
+    val allDone = total > 0 && done >= total
+    // 豚豚 peeks over the card's top edge, and jumps up to cheer once everything is done.
+    Box(modifier) {
+    Card(Modifier.padding(top = 50.dp)) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(112.dp)) {
                 SegmentRing(segments, Modifier.fillMaxSize())
@@ -700,6 +700,11 @@ private fun SummaryCard(
                 }
             }
         }
+    }
+    androidx.compose.animation.Crossfade(allDone, label = "mascot", modifier = Modifier.align(Alignment.TopEnd).padding(end = 18.dp)) { cheer ->
+        if (cheer) com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Cheer, 84.dp, Modifier.offset(y = (-28).dp))
+        else com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Peek, 72.dp, Modifier.offset(y = (-16).dp), still = true)
+    }
     }
 }
 

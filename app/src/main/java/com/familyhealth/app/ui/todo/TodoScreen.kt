@@ -340,13 +340,10 @@ fun TodoRow(e: Entry, today: LocalDate, overdue: Boolean, onToggle: () -> Unit, 
 @Composable
 private fun Empty(modifier: Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth().padding(vertical = 40.dp)) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(84.dp).clip(RoundedCornerShape(28.dp)).background(TodoColor.tint),
-        ) { SvgIcon(IconPaths.TODO, TodoColor.color, size = 40.dp, stroke = 1.8f) }
-        Spacer(Modifier.height(14.dp))
+        com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Reminder, 140.dp)
+        Spacer(Modifier.height(6.dp))
         Text("清清爽爽，没有待办", style = Type.Section)
         Spacer(Modifier.height(4.dp))
-        Text("在上面输入框里写一句，或点右上角 ＋", style = Type.Small)
+        Text("有要做的事就告诉豚豚，到点我来提醒你", style = Type.Small)
     }
 }
