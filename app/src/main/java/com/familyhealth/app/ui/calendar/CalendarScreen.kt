@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -96,6 +97,7 @@ fun CalendarScreen(
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
     val selected = LocalDate.parse(selectedText)
     val pager = rememberPagerState(initialPage = START_PAGE) { START_PAGE * 2 }
+    var lens by rememberSaveable { mutableStateOf(0) } // 0 overview, 1 mood, 2 to-dos
     val scope = rememberCoroutineScope()
     val month = thisMonth.plusMonths((pager.currentPage - START_PAGE).toLong())
 
@@ -140,6 +142,13 @@ fun CalendarScreen(
                 HeadButton("统计", IconPaths.CHART, onOpenStats)
             }
         }
+        item(key = "lens") {
+            com.familyhealth.app.ui.components.Segmented(
+                listOf("总览", "心情", "待办"), lens, { lens = it },
+                Modifier.fillMaxWidth().appear(1).clip(RoundedCornerShape(12.dp)).background(Color.White),
+                height = 36.dp,
+            )
+        }
         item(key = "month") {
             Card(Modifier.appear(1)) {
                 Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 12.dp)) {
@@ -147,18 +156,34 @@ fun CalendarScreen(
                         Text(c.toString(), style = Type.Tiny, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                     }
                 }
-                HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(50.dp * 6 + 12.dp)) { page ->
+                HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(54.dp * 6 + 12.dp)) { page ->
                     val m = thisMonth.plusMonths((page - START_PAGE).toLong())
-                    MonthGrid(container, m, habits, today, selected, onSelect = ::select)
+                    MonthGrid(container, m, habits, today, selected, lens, onSelect = ::select)
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.padding(start = 16.dp, bottom = 14.dp),
-                ) {
-                    Legend(Palette.SwitchOn, "打卡完成度", ring = true)
-                    Legend(Category.Water.color, "日程")
-                    Legend(Category.Meal.color, "待办")
-                    Legend(Category.Gut.color, "记录")
+                AnimatedContent(lens, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "legend") { l ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.padding(start = 16.dp, bottom = 14.dp),
+                    ) {
+                        when (l) {
+                            1 -> {
+                                listOf(15f to "低落", 50f to "平静", 90f to "开心", 120f to "超棒").forEach { (v, t) ->
+                                    Legend(com.familyhealth.app.ui.components.moodColor(v), t)
+                                }
+                            }
+                            2 -> {
+                                Legend(Category.Meal.color, "未完成待办")
+                                Legend(Palette.SwitchOn, "全部完成")
+                                Legend(Palette.Danger, "逾期")
+                            }
+                            else -> {
+                                Legend(Palette.SwitchOn, "打卡完成度", ring = true)
+                                Legend(Category.Water.color, "日程")
+                                Legend(Category.Meal.color, "待办")
+                                Legend(Category.Mood.color, "心情")
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -218,6 +243,7 @@ private fun MonthGrid(
     habits: List<Habit>,
     today: LocalDate,
     selected: LocalDate,
+    lens: Int,
     onSelect: (LocalDate) -> Unit,
 ) {
     val first = month.atDay(1)
@@ -227,6 +253,7 @@ private fun MonthGrid(
     val entries by remember(month) { container.plan.entries(start, end) }.collectAsStateWithLifecycle(emptyList())
     val checksByDay = remember(checks) { checks.groupBy { it.date } }
     val entriesByDay = remember(entries) { entries.groupBy { it.date } }
+    val moodIds = remember(habits) { habits.filter { it.detail == com.familyhealth.app.data.Detail.MOOD }.map { it.id }.toSet() }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
         for (row in 0 until 6) {
@@ -238,16 +265,23 @@ private fun MonthGrid(
                     val tasks = if (d.isAfter(today)) emptyList() else tasksFor(habits, dayChecks, d)
                     val fraction = if (tasks.isEmpty()) 0f else tasks.count { it.done }.toFloat() / tasks.size
                     val e = entriesByDay[key].orEmpty()
+                    val mood = dayChecks.lastOrNull { it.itemId in moodIds && it.value >= 0 }?.value
+                    val todos = e.filter { it.kind == Entry.TODO }
                     DayCell(
                         date = d,
                         inMonth = d.month == month.month,
                         isToday = d == today,
                         isSelected = d == selected,
                         fraction = fraction,
+                        lens = lens,
+                        mood = mood,
+                        todoOpen = todos.count { !it.done },
+                        todoDone = todos.count { it.done },
+                        overdue = d.isBefore(today) && todos.any { !it.done },
                         dots = listOfNotNull(
                             Category.Water.color.takeIf { e.any { it.kind == Entry.EVENT } },
-                            Category.Meal.color.takeIf { e.any { it.kind == Entry.TODO } },
-                            Category.Gut.color.takeIf { e.any { it.kind == Entry.NOTE } || dayChecks.any { !it.note.isNullOrBlank() } },
+                            Category.Meal.color.takeIf { todos.isNotEmpty() },
+                            mood?.let { com.familyhealth.app.ui.components.moodColor(it.toFloat()) },
                         ),
                         onClick = { onSelect(d) },
                         modifier = Modifier.weight(1f),
@@ -265,24 +299,36 @@ private fun DayCell(
     isToday: Boolean,
     isSelected: Boolean,
     fraction: Float,
+    lens: Int,
+    mood: Int?,
+    todoOpen: Int,
+    todoDone: Int,
+    overdue: Boolean,
     dots: List<Color>,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val ring by animateFloatAsState(fraction, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessVeryLow), label = "ring")
-    val bg by animateColorAsState(if (isSelected) Palette.Ink else Color.Transparent, tween(200), label = "cellBg")
+    val ring by animateFloatAsState(if (lens == 0) fraction else 0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessVeryLow), label = "ring")
+    val moodFill = lens == 1 && mood != null && inMonth
+    val bg by animateColorAsState(
+        when {
+            isSelected -> Palette.Ink
+            moodFill -> com.familyhealth.app.ui.components.moodColor(mood!!.toFloat())
+            else -> Color.Transparent
+        },
+        tween(260), label = "cellBg",
+    )
     val fg by animateColorAsState(
         when {
-            isSelected -> Color.White
+            isSelected || moodFill -> Color.White
             !inMonth -> Palette.Off
-            isToday -> Palette.Ink
             else -> Palette.Ink
         },
         tween(200), label = "cellFg",
     )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.height(50.dp).pressable(pressedScale = 0.88f, onClick = onClick),
+        modifier = modifier.height(54.dp).pressable(pressedScale = 0.88f, onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(38.dp)) {
             Canvas(Modifier.fillMaxSize()) {
@@ -309,8 +355,27 @@ private fun DayCell(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.height(8.dp).padding(top = 2.dp)) {
-            dots.forEach { c -> Box(Modifier.size(4.dp).clip(CircleShape).background(if (inMonth) c else c.copy(alpha = 0.3f))) }
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(12.dp)) {
+            when (lens) {
+                1 -> if (mood != null && inMonth) {
+                    Canvas(Modifier.size(11.dp)) {
+                        drawCircle(com.familyhealth.app.ui.components.moodColor(mood.toFloat()), size.minDimension / 2)
+                        with(com.familyhealth.app.ui.components.SliderFace) { face(center, size.minDimension / 2, mood.toFloat()) }
+                    }
+                }
+                2 -> if (inMonth && (todoOpen + todoDone) > 0) {
+                    if (todoOpen == 0) SvgIcon(IconPaths.CHECK, Palette.SwitchOn, size = 11.dp, stroke = 3f)
+                    else Text(
+                        "$todoOpen", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(5.dp))
+                            .background(if (overdue) Palette.Danger else Category.Meal.color)
+                            .padding(horizontal = 4.dp),
+                    )
+                }
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 2.dp)) {
+                    dots.forEach { c -> Box(Modifier.size(4.dp).clip(CircleShape).background(if (inMonth) c else c.copy(alpha = 0.3f))) }
+                }
+            }
         }
     }
 }
@@ -347,6 +412,29 @@ private fun DayDetail(
                     modifier = Modifier.pressable(onClick = onAdd).clip(RoundedCornerShape(12.dp)).background(Palette.Field)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
+            }
+            val moodIds = habits.filter { it.detail == com.familyhealth.app.data.Detail.MOOD }.map { it.id }.toSet()
+            val mood = checks.lastOrNull { it.itemId in moodIds && it.value >= 0 }?.value
+            if (mood != null) {
+                val mc = com.familyhealth.app.ui.components.moodColor(mood.toFloat())
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .padding(start = 18.dp, end = 18.dp, top = 12.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.horizontalGradient(listOf(mc.copy(alpha = 0.18f), Color.White)))
+                        .padding(10.dp),
+                ) {
+                    Canvas(Modifier.size(30.dp)) {
+                        drawCircle(mc, size.minDimension / 2)
+                        with(com.familyhealth.app.ui.components.SliderFace) { face(center, size.minDimension / 2, mood.toFloat()) }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text("心情 ${com.familyhealth.app.data.Habits.moodLabel(mood)}", style = Type.Label.copy(fontSize = 15.sp))
+                    Spacer(Modifier.weight(1f))
+                    Text("$mood%", style = Type.Label.copy(color = mc))
+                }
             }
             // Check-ins: filled chips for done, outlined for missed or upcoming.
             val doneCount = tasks.count { it.done }
