@@ -172,11 +172,11 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
 
             // Every few questions, or when asked to remember, let 豚豚 update what it knows.
             sinceMemorize++
-            if (topic == null && session != null && TuntunPrefs.autoMemory(context) && (sinceMemorize >= 3 || q.contains("记住") || q.contains("记得"))) {
+            if (topic == null && session != null && TuntunPrefs.autoMemory(context) && (sinceMemorize >= 2 || q.contains("记住") || q.contains("记得"))) {
                 sinceMemorize = 0
                 val talk = (past.takeLast(6).map { it.role to it.content } + ("user" to q) + ("assistant" to answer))
                 val change = Memories.memorize(container, talk)
-                if (!change.isEmpty) notes[reply.uid] = change
+                if (change != null) notes[reply.uid] = change
             }
         }
     }
@@ -241,7 +241,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
                         if (arr.length() > 0) ActionCards(arr, onConfirm = { confirm(m, it) }, onDismiss = { setState(m, it, Action.DISMISSED) }, onConfirmAll = {
                             for (i in 0 until arr.length()) if (arr.optJSONObject(i)?.optString("state") == Action.PENDING) confirm(m, i)
                         })
-                        notes[m.uid]?.let { ch -> MemoryNote(ch) { scope.launch { Memories.undo(container, ch); notes.remove(m.uid) } } }
+                        notes[m.uid]?.let { ch -> MemoryNote(ch, onOpen = { showMemory = true }) { scope.launch { Memories.undo(container, ch); notes.remove(m.uid) } } }
                     }
                 }
             }
@@ -389,18 +389,17 @@ private fun ActionCard(a: JSONObject, onConfirm: () -> Unit, onDismiss: () -> Un
     }
 }
 
-/** "豚豚记住了：…" under an answer, with an undo. */
+/** "豚豚记住了：…" under an answer: tap to see the whole memory, or undo. */
 @Composable
-private fun MemoryNote(change: Memories.Change, onUndo: () -> Unit) {
-    val lines = change.added.map { "记住了：${it.text}" } + change.updated.map { "更新了：${it.second.text}" } + change.removed.map { "忘掉了：${it.text}" }
+private fun MemoryNote(change: Memories.Change, onOpen: () -> Unit, onUndo: () -> Unit) {
     Row(
         verticalAlignment = Alignment.Top,
         modifier = Modifier.fillMaxWidth().padding(start = 42.dp, end = 8.dp)
-            .clip(RoundedCornerShape(12.dp)).background(Color(0xFFEFF8E8)).padding(horizontal = 10.dp, vertical = 7.dp),
+            .clip(RoundedCornerShape(12.dp)).background(Color(0xFFEFF8E8)).pressable(onClick = onOpen).padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
         Text("🌱", fontSize = 13.sp)
         Spacer(Modifier.width(6.dp))
-        Text(lines.joinToString("\n"), fontSize = 12.sp, lineHeight = 17.sp, color = BubbleInk, modifier = Modifier.weight(1f))
+        Text("豚豚记住了：${change.summary}", fontSize = 12.sp, lineHeight = 17.sp, color = BubbleInk, modifier = Modifier.weight(1f))
         Text("撤销", fontSize = 12.sp, color = ChatGreen, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp).pressable(onClick = onUndo))
     }
 }

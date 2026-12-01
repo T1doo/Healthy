@@ -23,7 +23,7 @@ const STICKERS = "morning 早上好, hello 你好呀, love 爱你哦, great 真�
 
 const PERSONA = `你是「豚豚」，一只头顶小嫩芽的水豚，是「豚豚」健康打卡 App 里的健康小助手。
 说话温暖、口语化、简洁，用中文，偶尔可以用一两个表情符号。
-你会拿到用户最近的打卡、心情、喝水、饮食、待办、日程、日记记录（JSON），以及用户自己填写的健康小档案。只根据这些记录和常识回答，不要编造没有的数据。
+你会拿到用户最近的打卡、心情、喝水、饮食、待办、日程、日记记录（JSON），以及你自己记下的关于这位用户的记忆（可能是空的）。只根据这些记录和常识回答，不要编造没有的数据。
 你不是医生：遇到明显的身体不适、疾病、用药剂量问题，温和地建议就医或咨询医生，不做诊断。
 不用 Markdown 标题和加粗，可以分点。`;
 
@@ -55,25 +55,24 @@ const GROUP_RULES = `
 直接回答提问的人，必要时点名其他家人，语气像家里贴心的小宠物。回答一般不超过 150 字，不要 actions。
 觉得合适时可以在最后单独一行写 [[sticker:id]] 发一个表情，id 从这里选：${STICKERS}。`;
 
-const MEMORIZE = `你是「豚豚」的记忆整理员。下面是用户和豚豚最近的对话，以及豚豚已经记住的事（每条有 id）。
-请找出对以后长期有帮助、关于用户本人的稳定信息：健康状况、饮食偏好和忌口、作息习惯、目标、家人情况、说话偏好等。
-不要记一次性的事（比如"今天吃了面条"）、不要记豚豚自己说的话、不要猜测。用户说"记住…"时一定要记。
-已经记住的事如果被新信息改变了，用 update 改写；如果用户说不对或不要记了，用 remove。
-每条用一句话，以"你"开头描述用户，不超过 40 字。category 从 health/diet/routine/goal/family/preference/other 里选。
-只输出 JSON，不要别的文字，格式：{"add":[{"text":"…","category":"…"}],"update":[{"id":"…","text":"…"}],"remove":["id"]}。没有就输出空数组。`;
+const MEMORIZE = `你是「豚豚」，在整理你自己关于这位用户的记忆。记忆是一篇写给你自己看的笔记，用来在以后的对话里更懂这位用户、给出更贴心的建议。
+你会拿到现在的记忆全文和最近的对话。请判断对话里有没有值得长期记住的新信息：身体和健康状况、用药、饮食偏好和忌口、作息、运动、目标、家人、性格和说话偏好、对豚豚的要求等。
+如果有，就把它融入记忆：补充新的、修正过时或矛盾的、删掉用户说不要记的；保持简洁，相关内容放在一起，可以用几行小标题分段（不要用 Markdown 符号），用"你"称呼用户，总长不超过 1200 字。
+不要记一次性的小事（比如"今天中午吃了面条"），不要记豚豚自己的话，不要猜测。用户说"记住…"时一定要记。没有值得记的就不要改。
+只输出 JSON：{"changed":true或false,"memory":"更新后的完整记忆","summary":"这次改了什么，一句话，不超过 20 字"}。没改时 memory 和 summary 为空字符串。`;
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-type MemorizeBody = { messages?: Msg[]; memories?: { id: string; text: string; category?: string }[] };
+type MemorizeBody = { messages?: Msg[]; memory?: string };
 
-/** Reads the end of a chat and proposes what 豚豚 should remember, update or forget. */
+/** Reads the end of a chat and returns 豚豚's revised memory of the person, if anything is worth keeping. */
 async function memorize(body: MemorizeBody, provider: string, base: string, key: string, model: string) {
   const talk = (body.messages ?? []).slice(-12)
     .filter((m) => typeof m.content === "string")
     .map((m) => `${m.role === "user" ? "用户" : "豚豚"}：${m.content.slice(0, 600)}`).join("\n");
   if (!talk) return json(400, { error: "empty" });
-  const known = (body.memories ?? []).slice(0, 80).map((m) => `${m.id}｜${m.category ?? "other"}｜${m.text}`).join("\n") || "（还没有）";
-  const prompt = `已经记住的事：\n${known}\n\n最近的对话：\n${talk}`;
+  const current = String(body.memory ?? "").slice(0, 4000) || "（还没有）";
+  const prompt = `现在的记忆：\n${current}\n\n最近的对话：\n${talk}`;
   let res: Response;
   try {
     res = await upstream(provider, base, key, model, MEMORIZE, [{ role: "user", content: prompt }], false);
@@ -82,18 +81,13 @@ async function memorize(body: MemorizeBody, provider: string, base: string, key:
   }
   if (!res.ok) return json(502, { error: "upstream", status: res.status });
   const text = textOf(provider, await res.json());
-  const raw = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   try {
-    const o = JSON.parse(raw);
-    const list = (v: unknown) => (Array.isArray(v) ? v : []);
-    return json(200, {
-      add: list(o.add).filter((a: any) => typeof a?.text === "string" && a.text.trim()).slice(0, 5)
-        .map((a: any) => ({ text: a.text.trim().slice(0, 80), category: String(a.category ?? "other") })),
-      update: list(o.update).filter((u: any) => typeof u?.id === "string" && typeof u?.text === "string").slice(0, 5),
-      remove: list(o.remove).filter((r: unknown) => typeof r === "string").slice(0, 5),
-    });
+    const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    const memory = String(o.memory ?? "").trim().slice(0, 3000);
+    if (!o.changed || !memory) return json(200, { changed: false });
+    return json(200, { changed: true, memory, summary: String(o.summary ?? "").trim().slice(0, 40) });
   } catch {
-    return json(200, { add: [], update: [], remove: [] });
+    return json(200, { changed: false });
   }
 }
 
@@ -209,7 +203,7 @@ Deno.serve(async (req: Request) => {
   if (mode !== "chat") history = [{ role: "user", content: MODE_PROMPTS[mode] }];
   if (history.length === 0) return json(400, { error: "empty" });
 
-  const profile = body.profile ? `\n\n用户的健康小档案：${JSON.stringify(body.profile).slice(0, 2000)}` : "";
+  const profile = body.profile ? `\n\n你对这位用户的记忆：${JSON.stringify(body.profile).slice(0, 2000)}` : "";
   const system = `${PERSONA}${mode === "chat" ? ((body.client ?? 0) >= 3 ? CHAT_RULES : "\n回答一般不超过 200 字。") : ""}${profile}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}`;
 
   const stream = mode === "chat" && body.stream === true;

@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import com.familyhealth.app.AppContainer
 import com.familyhealth.app.ai.Memories
 import com.familyhealth.app.data.AssistantMessage
-import com.familyhealth.app.data.Memory
 import com.familyhealth.app.ui.theme.Palette
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,10 +39,23 @@ internal fun TuntunDemo(container: AppContainer, memory: Boolean, onBack: () -> 
             )
             d.putMessage(AssistantMessage(role = "user", content = "记住我不吃香菜", createdAt = t + 60_000))
             d.putMessage(AssistantMessage(role = "assistant", content = "好嘞，记住啦！以后给你推荐吃的都不放香菜～\n[[sticker:ok]]", createdAt = t + 63_000))
-            Memories.saveProfile(container, Memories.Profile(gender = "女", birthYear = 1968, heightCm = 160, weightKg = 58.0, conditions = "高血压", goal = "11 点前睡觉"))
-            d.putMemory(Memory(text = "你不吃香菜", category = "diet"))
-            d.putMemory(Memory(text = "你每天早上 8 点吃降压药", category = "health"))
-            d.putMemory(Memory(text = "你最近睡得晚，想调整到 11 点前睡", category = "routine"))
+            Memories.save(
+                container,
+                """
+                关于你
+                你今年 58 岁，有高血压，每天早上 8 点吃一片降压药。家里有老伴和一个在外地工作的女儿。
+
+                饮食
+                你不吃香菜，口味偏清淡，早饭常喝小米粥。最近在少吃咸菜。
+
+                作息
+                你最近睡得晚，常到 0 点以后，想调整到 11 点前睡。午饭后喜欢散步半小时。
+
+                豚豚的小提醒
+                聊到吃的时候避开香菜；晚上 10 点半以后提醒你准备睡觉。
+                """.trimIndent(),
+                source = "chat",
+            )
         }
         ready = true
     }
