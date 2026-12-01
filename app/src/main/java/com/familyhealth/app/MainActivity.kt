@@ -94,12 +94,20 @@ private data class Tab(val route: String, val label: String, val icon: String)
 private val tabs = listOf(
     Tab("today", "今天", IconPaths.TODAY),
     Tab("calendar", "日历", IconPaths.CALENDAR),
+    Tab("todo", "待办", IconPaths.TODO),
     Tab("family", "家庭", IconPaths.FAMILY),
-    Tab("me", "我的", IconPaths.ME),
 )
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** A page to open when a notification launched the app, like the daily summary. */
+    private val openRoute = mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openRoute.value = intent.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -112,6 +120,7 @@ class MainActivity : ComponentActivity() {
         ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
 
         val container = (application as HealthyApp).container
+        openRoute.value = intent?.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle(null)
             val habits by container.plan.allHabits.collectAsStateWithLifecycle(null)
@@ -124,7 +133,7 @@ class MainActivity : ComponentActivity() {
                 Reminders.rescheduleAll(applicationContext)
             }
             HealthyTheme(fontScale = settings?.fontSize?.scale ?: 1f) {
-                if (settings != null) App(container)
+                if (settings != null) App(container, openRoute)
                 else Box(Modifier.fillMaxSize().background(Palette.Bg))
             }
         }
@@ -132,8 +141,21 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(container: AppContainer) {
+private fun App(container: AppContainer, openRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
+    val context = LocalContext.current
+    LaunchedEffect(openRoute.value) {
+        val r = openRoute.value ?: return@LaunchedEffect
+        openRoute.value = null
+        nav.navigate(r) { launchSingleTop = true }
+    }
+    // First launch: open the welcome letter once.
+    LaunchedEffect(Unit) {
+        if (!com.familyhealth.app.ui.guide.Guide.seen(context)) {
+            nav.navigate("guide")
+            com.familyhealth.app.ui.guide.Guide.markSeen(context)
+        }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "today"
     val showBar = route in tabs.map { it.route }
@@ -141,7 +163,6 @@ private fun App(container: AppContainer) {
     val density = LocalDensity.current
     val navInset = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     var add by remember { mutableStateOf<AddRequest?>(null) }
 
     fun openAdd(kind: String?, date: LocalDate) { add = AddRequest(date, kind) }
@@ -161,12 +182,13 @@ private fun App(container: AppContainer) {
                 TodayScreen(
                     container, padding,
                     onOpenWater = { nav.navigate("water") },
-                    onOpenMe = { nav.navigateTab("me") },
+                    onOpenMe = { nav.navigate("me") },
                     onOpenAssistant = { nav.navigate("assistant") },
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                     onOpenFamily = { nav.navigateTab("family") },
+                    onOpenTodos = { nav.navigateTab("todo") },
                 )
             }
             composable("calendar") {
@@ -178,14 +200,26 @@ private fun App(container: AppContainer) {
                 )
             }
             composable("family") { FamilyScreen(container, padding, onLogin = { nav.navigate("login") }) }
-            composable("me") {
-                MeScreen(
+            composable("todo") {
+                com.familyhealth.app.ui.todo.TodoScreen(
                     container, padding,
-                    onOpenHabits = { nav.navigate("habits") },
-                    onOpenStats = { nav.navigate("stats") },
-                    onOpenAssistant = { nav.navigate("assistant") },
-                    onLogin = { nav.navigate("login") },
+                    onEdit = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
+                    onAdd = { openAdd(com.familyhealth.app.data.Entry.TODO, LocalDate.now()) },
                 )
+            }
+            pushed("me") {
+                Column(Modifier.fillMaxSize().background(Palette.Bg)) {
+                    com.familyhealth.app.ui.components.TopBar("我的", onBack = { nav.popBackStack() })
+                    MeScreen(
+                        container, PaddingValues(0.dp),
+                        onOpenHabits = { nav.navigate("habits") },
+                        onOpenStats = { nav.navigate("stats") },
+                        onOpenAssistant = { nav.navigate("assistant") },
+                        onLogin = { nav.navigate("login") },
+                        onOpenGuide = { nav.navigate("guide") },
+                        showTitle = false,
+                    )
+                }
             }
             pushed("login") {
                 com.familyhealth.app.ui.account.LoginScreen(
@@ -213,6 +247,12 @@ private fun App(container: AppContainer) {
                 HabitEditorScreen(container, back.arguments?.getString("id") ?: "new", onBack = { nav.popBackStack() })
             }
             pushed("assistant") { AssistantScreen(container, onBack = { nav.popBackStack() }) }
+            pushed("guide") {
+                com.familyhealth.app.ui.guide.GuideScreen(onDone = {
+                    com.familyhealth.app.ui.guide.Guide.markSeen(context)
+                    nav.popBackStack()
+                })
+            }
         }
 
         val barOffset by animateDpAsState(

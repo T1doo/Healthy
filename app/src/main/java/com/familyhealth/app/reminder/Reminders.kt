@@ -106,6 +106,7 @@ object Reminders {
                 scheduleAt(context, key, at, e.remind == Remind.RING); planned += key
             }
         }
+        Briefing.nextRuns(context, now).forEach { (key, at) -> scheduleAt(context, key, at); planned += key }
         prefs.edit().putStringSet("keys", planned).apply()
     }
 
@@ -307,6 +308,12 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val key = intent.getStringExtra(Reminders.EXTRA_KEY) ?: return
         runAsync {
+            if (key.startsWith("brief:")) {
+                Briefing.show(context, key)
+                Briefing.nextRuns(context, LocalDateTime.now().plusMinutes(1)).firstOrNull { it.first == key }
+                    ?.let { (k, at) -> Reminders.scheduleAt(context, k, at) }
+                return@runAsync
+            }
             Reminders.alertFor(context, key)?.let { Reminders.show(context, it) }
             // Repeating reminders plan their next time straight away.
             val now = LocalDateTime.now().plusMinutes(1)

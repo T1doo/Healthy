@@ -12,7 +12,16 @@ import kotlinx.coroutines.launch
 import com.familyhealth.app.data.SettingsStore
 import com.familyhealth.app.reminder.Reminders
 
-class HealthyApp : Application() {
+class HealthyApp : Application(), coil.ImageLoaderFactory {
+    /** Plays animated stickers (GIF/WebP) everywhere images are shown. */
+    override fun newImageLoader(): coil.ImageLoader = coil.ImageLoader.Builder(this)
+        .components {
+            if (android.os.Build.VERSION.SDK_INT >= 28) add(coil.decode.ImageDecoderDecoder.Factory())
+            else add(coil.decode.GifDecoder.Factory())
+        }
+        .crossfade(true)
+        .build()
+
     lateinit var container: AppContainer
         private set
 

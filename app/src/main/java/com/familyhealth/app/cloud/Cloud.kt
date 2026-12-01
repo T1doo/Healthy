@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -55,8 +57,23 @@ data class Message(
         const val TEXT = "text"
         const val IMAGE = "image"
         const val CHECKIN = "checkin"
+        const val STICKER = "sticker"
     }
 }
+
+/** A sticker image in storage: the person's own ([bucket] "stickers") or from an official pack. */
+data class Sticker(val id: String, val bucket: String, val path: String) {
+    fun meta(): JSONObject = JSONObject().put("src", "img").put("bucket", bucket).put("path", path)
+}
+
+data class StickerPack(
+    val id: String,
+    val name: String,
+    val description: String,
+    val cover: String?,
+    val installed: Boolean,
+    val stickers: List<Sticker>,
+)
 
 /** One person's progress on one item for one day, as shared with the family. */
 data class SharedCheck(
@@ -70,6 +87,8 @@ data class SharedCheck(
     val target: Int,
     val note: String,
     val detail: String,
+    /** Extra reading, such as the mood percent. */
+    val value: Int? = null,
 ) {
     val done: Boolean get() = count >= target
 
@@ -77,10 +96,29 @@ data class SharedCheck(
         .put("user_id", userId).put("family_id", familyId).put("day", day.toString())
         .put("habit_id", habitId).put("name", name).put("icon", icon).put("color", color)
         .put("count", count).put("target", target).put("note", note).put("detail", detail)
+        .put("value", value ?: JSONObject.NULL)
         .put("updated_at", Instant.now().toString())
 }
 
-class CloudException(message: String) : Exception(message)
+/** A to-do someone chose to show the family. */
+data class SharedTodo(
+    val userId: String,
+    val localId: Long,
+    val title: String,
+    val note: String,
+    val day: LocalDate?,
+    val minute: Int?,
+    val important: Boolean,
+    val done: Boolean,
+) {
+    fun json(familyId: String): JSONObject = JSONObject()
+        .put("user_id", userId).put("local_id", localId).put("family_id", familyId)
+        .put("title", title).put("note", note).put("day", day?.toString() ?: JSONObject.NULL)
+        .put("minute", minute ?: JSONObject.NULL).put("important", important).put("done", done)
+        .put("updated_at", Instant.now().toString())
+}
+
+class CloudException(message: String, val code: Int = 0) : Exception(message)
 
 /**
  * Talks to the family server over plain HTTPS: sign-in, the family group, chat, photos and
@@ -90,7 +128,7 @@ class Cloud(context: Context) {
     private val prefs = context.getSharedPreferences("cloud", Context.MODE_PRIVATE)
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
     private val refreshLock = Mutex()
@@ -228,6 +266,137 @@ class Cloud(context: Context) {
         return post(Message.IMAGE, caption, path, JSONObject())
     }
 
+    /* ---------- realtime ---------- */
+
+    /**
+     * Emits whenever the family's chat changes (new message, recall, like), using Supabase
+     * Realtime over a websocket. Reconnects with backoff; callers keep a slow poll as a safety net.
+     */
+    fun chatChanges(familyId: String): kotlinx.coroutines.flow.Flow<String> = kotlinx.coroutines.flow.callbackFlow {
+        var socket: okhttp3.WebSocket? = null
+        var ref = 0
+        val job = launch {
+            var backoff = 2_000L
+            while (true) {
+                val token = runCatching { freshToken() }.getOrNull()
+                if (token == null) { kotlinx.coroutines.delay(10_000); continue }
+                val closed = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val url = CloudConfig.URL.replace("https://", "wss://") +
+                    "/realtime/v1/websocket?apikey=${CloudConfig.ANON_KEY}&vsn=1.0.0"
+                socket = http.newWebSocket(Request.Builder().url(url).build(), object : okhttp3.WebSocketListener() {
+                    override fun onOpen(webSocket: okhttp3.WebSocket, response: okhttp3.Response) {
+                        backoff = 2_000L
+                        val changes = JSONArray()
+                            .put(JSONObject().put("event", "*").put("schema", "public").put("table", "messages").put("filter", "family_id=eq.$familyId"))
+                            .put(JSONObject().put("event", "*").put("schema", "public").put("table", "likes"))
+                        val join = JSONObject()
+                            .put("topic", "realtime:family-$familyId").put("event", "phx_join").put("ref", (++ref).toString())
+                            .put("payload", JSONObject().put("config", JSONObject().put("postgres_changes", changes)).put("access_token", token))
+                        webSocket.send(join.toString())
+                    }
+                    override fun onMessage(webSocket: okhttp3.WebSocket, text: String) {
+                        val o = runCatching { JSONObject(text) }.getOrNull() ?: return
+                        if (o.optString("event") == "postgres_changes") {
+                            val table = o.optJSONObject("payload")?.optJSONObject("data")?.optString("table").orEmpty()
+                            trySend(table)
+                        }
+                    }
+                    override fun onClosed(webSocket: okhttp3.WebSocket, code: Int, reason: String) { closed.complete(Unit) }
+                    override fun onFailure(webSocket: okhttp3.WebSocket, t: Throwable, response: okhttp3.Response?) { closed.complete(Unit) }
+                })
+                // Heartbeat until the socket drops.
+                val beat = launch {
+                    while (true) {
+                        kotlinx.coroutines.delay(25_000)
+                        socket?.send(JSONObject().put("topic", "phoenix").put("event", "heartbeat").put("payload", JSONObject()).put("ref", (++ref).toString()).toString())
+                    }
+                }
+                closed.await()
+                beat.cancel()
+                kotlinx.coroutines.delay(backoff)
+                backoff = (backoff * 2).coerceAtMost(60_000)
+            }
+        }
+        awaitClose {
+            job.cancel()
+            socket?.close(1000, null)
+        }
+    }
+
+    /* ---------- stickers ---------- */
+
+    suspend fun sendSticker(meta: JSONObject): Message = post(Message.STICKER, "[表情]", null, meta)
+
+    /** Signed-in URL for any private storage object; pair with [photoHeaders]. */
+    fun storageUrl(bucket: String, path: String) = "${CloudConfig.URL}/storage/v1/object/authenticated/$bucket/$path"
+
+    suspend fun myStickers(): List<Sticker> {
+        val arr = JSONArray(request("GET", "/rest/v1/stickers?select=id,path&order=created_at.desc&limit=300"))
+        return (0 until arr.length()).map { arr.getJSONObject(it).let { o -> Sticker(o.getString("id"), "stickers", o.getString("path")) } }
+    }
+
+    /** Uploads an image or GIF to the person's own sticker collection. */
+    suspend fun addSticker(bytes: ByteArray, mime: String): Sticker {
+        val uid = userId ?: throw CloudException("请先登录")
+        if (bytes.size > 2 * 1024 * 1024) throw CloudException("表情太大了，请选 2MB 以内的图片")
+        val ext = when (mime) { "image/gif" -> "gif"; "image/png" -> "png"; "image/webp" -> "webp"; else -> "jpg" }
+        val path = "$uid/${UUID.randomUUID()}.$ext"
+        request("POST", "/storage/v1/object/stickers/$path", body = bytes.toRequestBody(mime.toMediaType()))
+        val row = JSONObject().put("user_id", uid).put("path", path).put("mime", mime)
+        val o = JSONArray(request("POST", "/rest/v1/stickers", row.toString(), prefer = "return=representation")).getJSONObject(0)
+        return Sticker(o.getString("id"), "stickers", path)
+    }
+
+    suspend fun removeSticker(s: Sticker) {
+        request("DELETE", "/rest/v1/stickers?id=eq.${s.id}")
+        runCatching { request("DELETE", "/storage/v1/object/stickers/${s.path}") }
+    }
+
+    /** Downloads a stored image, for saving a chat photo or sticker into the person's own collection. */
+    suspend fun download(bucket: String, path: String): Pair<ByteArray, String> = withContext(Dispatchers.IO) {
+        val token = freshToken() ?: throw CloudException("请先登录")
+        val req = Request.Builder().url(storageUrl(bucket, path))
+            .header("apikey", CloudConfig.ANON_KEY).header("Authorization", "Bearer $token").build()
+        try {
+            http.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw CloudException("图片下载失败", res.code)
+                val mime = res.header("Content-Type")?.substringBefore(';') ?: "image/jpeg"
+                (res.body?.bytes() ?: ByteArray(0)) to mime
+            }
+        } catch (e: IOException) {
+            throw CloudException("网络不太好，稍后再试")
+        }
+    }
+
+    /** Official packs in the store, each with its stickers and whether this person installed it. */
+    suspend fun stickerPacks(): List<StickerPack> {
+        val packs = JSONArray(request("GET", "/rest/v1/sticker_packs?published=is.true&order=sort,created_at"))
+        if (packs.length() == 0) return emptyList()
+        val mine = JSONArray(request("GET", "/rest/v1/user_packs?select=pack_id"))
+        val installed = (0 until mine.length()).map { mine.getJSONObject(it).getString("pack_id") }.toSet()
+        val items = JSONArray(request("GET", "/rest/v1/pack_stickers?select=id,pack_id,path&order=sort&limit=2000"))
+        val byPack = (0 until items.length()).map { items.getJSONObject(it) }
+            .groupBy({ it.getString("pack_id") }) { Sticker(it.getString("id"), "sticker-packs", it.getString("path")) }
+        return (0 until packs.length()).map { i ->
+            val o = packs.getJSONObject(i)
+            val id = o.getString("id")
+            StickerPack(
+                id, o.optString("name"), o.optString("description"),
+                if (o.isNull("cover_path")) null else o.getString("cover_path"),
+                id in installed, byPack[id].orEmpty(),
+            )
+        }
+    }
+
+    suspend fun setPackInstalled(packId: String, on: Boolean) {
+        val uid = userId ?: throw CloudException("请先登录")
+        if (on) {
+            request("POST", "/rest/v1/user_packs?on_conflict=user_id,pack_id", JSONObject().put("user_id", uid).put("pack_id", packId).toString(), prefer = "resolution=ignore-duplicates")
+        } else {
+            request("DELETE", "/rest/v1/user_packs?user_id=eq.$uid&pack_id=eq.$packId")
+        }
+    }
+
     suspend fun sendCheckin(meta: JSONObject, text: String): Message = post(Message.CHECKIN, text, null, meta)
 
     suspend fun deleteMessage(id: Long) { request("DELETE", "/rest/v1/messages?id=eq.$id") }
@@ -298,8 +467,52 @@ class Cloud(context: Context) {
                 o.getString("user_id"), LocalDate.parse(o.getString("day")), o.getString("habit_id"),
                 o.optString("name"), o.optString("icon"), o.optString("color"),
                 o.optInt("count"), o.optInt("target", 1), o.optString("note"), o.optString("detail"),
+                if (o.isNull("value")) null else o.optInt("value"),
             )
         }
+    }
+
+    /* ---------- shared to-dos ---------- */
+
+    /** Replaces this person's family-visible to-dos with [rows]. */
+    suspend fun pushTodos(rows: List<SharedTodo>) {
+        val f = familyNow ?: return
+        val uid = userId ?: return
+        if (rows.isNotEmpty()) {
+            val arr = JSONArray().apply { rows.forEach { put(it.json(f.id)) } }
+            request("POST", "/rest/v1/shared_todos?on_conflict=user_id,local_id", arr.toString(), prefer = "resolution=merge-duplicates")
+        }
+        val notIn = if (rows.isEmpty()) "" else "&local_id=not.in.(${rows.joinToString(",") { it.localId.toString() }})"
+        request("DELETE", "/rest/v1/shared_todos?user_id=eq.$uid$notIn")
+    }
+
+    /** The family's visible to-dos: open ones plus those finished in the last few days. */
+    suspend fun familyTodos(): List<SharedTodo> {
+        val f = familyNow ?: return emptyList()
+        val arr = JSONArray(request("GET", "/rest/v1/shared_todos?family_id=eq.${f.id}&order=done,day.nullslast,minute.nullslast&limit=300"))
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            SharedTodo(
+                o.getString("user_id"), o.getLong("local_id"), o.optString("title"), o.optString("note"),
+                if (o.isNull("day")) null else LocalDate.parse(o.getString("day")),
+                if (o.isNull("minute")) null else o.getInt("minute"),
+                o.optBoolean("important"), o.optBoolean("done"),
+            )
+        }
+    }
+
+    /* ---------- assistant ---------- */
+
+    /**
+     * Asks the shared AI model. [history] is (role, text) with role "user" or "assistant".
+     * Throws [CloudException] with code 503 when the owner has not configured a model yet.
+     */
+    suspend fun askAssistant(history: List<Pair<String, String>>, context: JSONObject): String {
+        val arr = JSONArray()
+        history.forEach { (role, content) -> arr.put(JSONObject().put("role", role).put("content", content)) }
+        val body = JSONObject().put("messages", arr).put("context", context)
+        val res = JSONObject(request("POST", "/functions/v1/assistant", body.toString()))
+        return res.optString("reply").trim().ifEmpty { throw CloudException("小助手没有回答，再问一次试试") }
     }
 
     /* ---------- plumbing ---------- */
@@ -391,7 +604,7 @@ class Cloud(context: Context) {
                     val text = res.body?.string().orEmpty()
                     if (res.isSuccessful) return@withContext text
                     if (res.code == 401 && token != null) throw Unauthorized(text)
-                    throw CloudException(friendly(res.code, text))
+                    throw CloudException(friendly(res.code, text), res.code)
                 }
             } catch (e: IOException) {
                 throw CloudException("网络不太好，稍后再试")

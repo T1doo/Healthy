@@ -36,3 +36,28 @@ object Photos {
         return out.toByteArray()
     }
 }
+
+/** Prepares a picked image for the sticker collection: GIFs stay animated, others shrink to 512 px. */
+object StickerImages {
+    fun prepare(context: Context, uri: Uri): Pair<ByteArray, String> {
+        val mime = context.contentResolver.getType(uri).orEmpty()
+        if (mime == "image/gif" || mime == "image/webp") {
+            val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw CloudException("读不了这张图片")
+            if (raw.size <= 2 * 1024 * 1024) return raw to mime
+            if (mime == "image/gif") throw CloudException("动图太大了，请选 2MB 以内的")
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 512) sample *= 2
+        val decoded = context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: throw CloudException("读不了这张图片")
+        val scale = 512f / max(decoded.width, decoded.height)
+        val bmp = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+        val out = ByteArrayOutputStream()
+        val alpha = bmp.hasAlpha()
+        bmp.compress(if (alpha) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 88, out)
+        return out.toByteArray() to (if (alpha) "image/png" else "image/jpeg")
+    }
+}

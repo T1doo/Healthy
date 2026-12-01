@@ -257,7 +257,7 @@ private fun DrawScope.drawHeart(c: Offset, s: Float, color: Color, deg: Float) {
     rotate(deg, c) { drawPath(p, color) }
 }
 
-private fun DrawScope.drawFace(c: Offset, r: Float, level: Float) {
+internal fun DrawScope.drawFace(c: Offset, r: Float, level: Float) {
     val ink = Color.White
     val sw = r * 0.13f
     val eyeY = c.y - r * 0.18f
@@ -293,4 +293,9 @@ private fun DrawScope.drawFace(c: Offset, r: Float, level: Float) {
 private class SliderGeometry {
     var trackW = 1f
     var thumb = Offset.Zero
+}
+
+/** Lets other screens draw the slider's little mood face. */
+object SliderFace {
+    fun DrawScope.face(c: Offset, r: Float, level: Float) = drawFace(c, r, level)
 }

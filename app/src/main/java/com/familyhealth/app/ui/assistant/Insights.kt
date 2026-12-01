@@ -20,6 +20,8 @@ class Insights private constructor(
     private val checks: List<CheckIn>,
     private val settings: Settings,
     private val today: LocalDate,
+    private val entries: List<com.familyhealth.app.data.Entry> = emptyList(),
+    private val openTodos: List<com.familyhealth.app.data.Entry> = emptyList(),
 ) {
     enum class Topic(val label: String) {
         Today("今天怎么样"),
@@ -37,6 +39,8 @@ class Insights private constructor(
                 c.repository.range(today.minusDays(13), today).first(),
                 c.settings.current(),
                 today,
+                c.plan.entries(today.minusDays(6), today.plusDays(7)).first(),
+                c.plan.openTodoList(),
             )
         }
 
@@ -200,5 +204,72 @@ class Insights private constructor(
         if (lateNight >= 2) tips += "这周有几次凌晨还在打卡，尽量 11 点前睡觉，第二天精神会好很多。"
         if (tips.isEmpty()) return "这周各方面都挺好的！保持现在的节奏就很棒，也可以试着加一个新的小目标，比如每天走 6000 步。"
         return "根据你最近的记录，我有几个小建议：\n\n" + tips.mapIndexed { i, t -> "${i + 1}. $t" }.joinToString("\n\n")
+    }
+
+    /* ---------- for the AI model and the daily summary ---------- */
+
+    private fun todoLine(e: com.familyhealth.app.data.Entry): String {
+        val d = e.localDate
+        val day = when {
+            d == null -> "不定日期"
+            d == today -> "今天"
+            d == today.plusDays(1) -> "明天"
+            d.isBefore(today) -> "已逾期(${d.monthValue}/${d.dayOfMonth})"
+            else -> "${d.monthValue}/${d.dayOfMonth}"
+        }
+        val t = e.time?.let { " %d:%02d".format(it.hour, it.minute) }.orEmpty()
+        return "${e.title}（$day$t${if (e.important) "，重要" else ""}）"
+    }
+
+    /** Recent records as JSON for the AI model; built on the phone so only this goes to the server. */
+    fun context(): org.json.JSONObject {
+        val days = org.json.JSONArray()
+        (6 downTo 0).forEach { i ->
+            val d = today.minusDays(i.toLong())
+            val tasks = tasksFor(habits, day(d), d)
+            val o = org.json.JSONObject()
+                .put("date", d.toString())
+                .put("done", org.json.JSONArray(tasks.filter { it.done }.map { it.habit.name }))
+                .put("missed", org.json.JSONArray(tasks.filterNot { it.done }.map { it.habit.name }))
+            if (tracksWater) o.put("water_ml", waterOn(d))
+            moodHabit?.let { h -> day(d).lastOrNull { it.itemId == h.id && it.value >= 0 }?.let { o.put("mood_percent", it.value) } }
+            val notes = tasks.mapNotNull { t -> com.familyhealth.app.ui.answerOf(t)?.let { "${t.habit.name}：$it" } } +
+                entries.filter { it.kind == com.familyhealth.app.data.Entry.NOTE && it.localDate == d }.map { "${it.tag}：${it.body.ifEmpty { it.title }}" }
+            if (notes.isNotEmpty()) o.put("notes", org.json.JSONArray(notes.map { it.take(120) }))
+            days.put(o)
+        }
+        val events = entries.filter { it.kind == com.familyhealth.app.data.Entry.EVENT && (it.localDate ?: today) >= today }
+            .map { "${it.title}（${it.localDate}${it.time?.let { t -> " %d:%02d".format(t.hour, t.minute) }.orEmpty()}）" }
+        return org.json.JSONObject()
+            .put("name", settings.name)
+            .put("now", java.time.LocalDateTime.now().withNano(0).toString())
+            .put("water_goal_ml", settings.waterGoalMl)
+            .put("days", days)
+            .put("open_todos", org.json.JSONArray(openTodos.take(30).map(::todoLine)))
+            .put("upcoming_events", org.json.JSONArray(events.take(15)))
+    }
+
+    /** The daily summary notification: plans first in the morning, a review in the evening. */
+    fun briefing(morning: Boolean): Pair<String, String> {
+        val todayTodos = openTodos.filter { it.localDate == null || it.localDate!! <= today }
+        val overdue = openTodos.count { it.localDate?.isBefore(today) == true }
+        val tasks = tasksFor(habits, day(today), today)
+        val done = tasks.count { it.done }
+        val events = entries.filter { it.kind == com.familyhealth.app.data.Entry.EVENT && it.localDate == (if (morning) today else today.plusDays(1)) }
+        val lines = mutableListOf<String>()
+        if (morning) {
+            lines += if (tasks.isEmpty()) "今天没有打卡项目" else "今天要打卡 ${tasks.size} 项"
+            if (events.isNotEmpty()) lines += "日程：" + events.joinToString("、") { (it.time?.let { t -> "%d:%02d ".format(t.hour, t.minute) } ?: "") + it.title }
+        } else {
+            lines += if (tasks.isEmpty()) "今天没有打卡项目" else "今天打卡完成 $done/${tasks.size}" + if (done == tasks.size) "，太棒了" else ""
+            if (tracksWater) lines += "喝水 ${waterOn(today)} / ${settings.waterGoalMl} ml"
+            if (events.isNotEmpty()) lines += "明天：" + events.joinToString("、") { (it.time?.let { t -> "%d:%02d ".format(t.hour, t.minute) } ?: "") + it.title }
+        }
+        if (todayTodos.isNotEmpty()) {
+            lines += "还有 ${todayTodos.size} 项待办" + (if (overdue > 0) "（$overdue 项逾期）" else "") + "：" +
+                todayTodos.take(4).joinToString("、") { todoLine(it) }
+        } else lines += "待办都清空了 ✨"
+        val title = if (morning) "早安，${name}！今天的安排" else "${name}，今天的小结来啦"
+        return title to lines.joinToString("\n")
     }
 }
