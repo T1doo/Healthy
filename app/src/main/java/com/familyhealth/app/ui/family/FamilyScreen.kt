@@ -103,19 +103,18 @@ private fun Page(contentPadding: PaddingValues, content: androidx.compose.founda
 
 @Composable
 private fun Welcome(contentPadding: PaddingValues, onLogin: () -> Unit) = Page(contentPadding) {
-    item { Text("家庭", style = Type.Title, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp).appear(0)) }
     item {
         Card(Modifier.appear(1)) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp, start = 20.dp, end = 20.dp),
             ) {
-                FamilyOrbit()
-                Spacer(Modifier.size(18.dp))
+                com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Love, 108.dp)
+                Spacer(Modifier.size(8.dp))
                 Text("和家人一起打卡", style = Type.Section)
                 Spacer(Modifier.size(6.dp))
                 Text("登录后建一个家庭群，\n彼此的打卡、照片和消息都能看到。", style = Type.Small, textAlign = TextAlign.Center)
-                Spacer(Modifier.size(20.dp))
+                Spacer(Modifier.size(16.dp))
                 PrimaryButton("登录 / 注册", Modifier.fillMaxWidth(), onClick = onLogin)
             }
         }
@@ -125,15 +124,18 @@ private fun Welcome(contentPadding: PaddingValues, onLogin: () -> Unit) = Page(c
         Triple(Category.Meal, IconPaths.CHECK, "打卡卡片" to "完成打卡自动发到群里，家人能点赞"),
         Triple(Category.Gut, IconPaths.CALENDAR, "群空间" to "按天看每个人完成了什么、写了什么"),
     )
-    features.forEachIndexed { i, (cat, icon, text) ->
-        item {
-            Card(Modifier.appear(i + 2)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
-                    IconTile(icon, cat.color, cat.tint, size = 40.dp, iconSize = 20.dp)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(text.first, style = Type.Label)
-                        Text(text.second, style = Type.Small)
+    item {
+        // What a family gets, in one list instead of three big cards.
+        Card(Modifier.appear(2)) {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                features.forEach { (cat, icon, text) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        IconTile(icon, cat.color, cat.tint, size = 34.dp, iconSize = 17.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(text.first, style = Type.Label.copy(fontSize = 14.sp))
+                            Text(text.second, style = Type.Small.copy(fontSize = 12.sp))
+                        }
                     }
                 }
             }
@@ -143,7 +145,6 @@ private fun Welcome(contentPadding: PaddingValues, onLogin: () -> Unit) = Page(c
 
 @Composable
 private fun Loading(contentPadding: PaddingValues, error: String?, onRetry: () -> Unit) = Page(contentPadding) {
-    item { Text("家庭", style = Type.Title, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp)) }
     item {
         Card {
             Column(
@@ -180,7 +181,6 @@ private fun SetupFamily(container: AppContainer, contentPadding: PaddingValues) 
     }
 
     Page(contentPadding) {
-        item { Text("家庭", style = Type.Title, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp).appear(0)) }
         item {
             Card(Modifier.appear(1)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

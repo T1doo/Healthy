@@ -24,14 +24,14 @@ for r in today calendar todo family me add assistant water stats habits; do
   adb shell am force-stop $PKG
   if [ "$r" = today ]; then adb shell am start -W -n $PKG/.MainActivity
   else adb shell am start -W -n $PKG/.MainActivity --es open "$r"; fi
-  shot "$i-$r" 6
+  shot "$i-$r" 10
   i=$((i+1))
 done
 
 # Scroll the Today page and tap 豚豚 on it.
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity
-sleep 5
+sleep 9
 adb shell input swipe 540 1800 540 700 400
-shot 30-today-scrolled 2
+shot 30-today-scrolled 4
 adb logcat -d -t 400 > shots/logcat.txt

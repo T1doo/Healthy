@@ -214,7 +214,7 @@ private fun Hero(done: Int, total: Int, overdue: Int, modifier: Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(Brush.linearGradient(listOf(Color(0xFFFFB347), TodoColor.color, Color(0xFFFF6B3D))))
             .padding(14.dp),
     ) {
@@ -228,8 +228,8 @@ private fun Hero(done: Int, total: Int, overdue: Int, modifier: Modifier) {
                 Text("今天的待办", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("$done", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                    Text(" / $total 完成", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Text("$done", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(" / $total 完成", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 Text(
                     when {
@@ -241,13 +241,13 @@ private fun Hero(done: Int, total: Int, overdue: Int, modifier: Modifier) {
                     color = Color.White, fontSize = 13.sp,
                 )
             }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(70.dp)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp)) {
                 Canvas(Modifier.fillMaxSize()) {
-                    val w = 7.dp.toPx()
+                    val w = 6.dp.toPx()
                     drawCircle(Color.White.copy(alpha = 0.25f), size.minDimension / 2 - w / 2, style = Stroke(w))
                     drawArc(Color.White, -90f, 360f * p, false, Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
                 }
-                SvgIcon(IconPaths.TODO, Color.White, size = 26.dp, stroke = 2.2f)
+                SvgIcon(IconPaths.TODO, Color.White, size = 22.dp, stroke = 2.2f)
             }
         }
     }

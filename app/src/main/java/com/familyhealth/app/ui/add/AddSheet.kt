@@ -124,7 +124,7 @@ fun AddSheet(
 @Composable
 private fun Chooser(date: LocalDate, onAssistant: () -> Unit, onPick: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding()) {
-        Text("添加", style = Type.Title.copy(fontSize = 21.sp))
+        Text("添加", style = Type.Title.copy(fontSize = 20.sp))
         Text(dateLabel(date), style = Type.Small)
         Spacer(Modifier.height(14.dp))
         // The quickest way in: just tell 豚豚.
@@ -136,9 +136,9 @@ private fun Chooser(date: LocalDate, onAssistant: () -> Unit, onPick: (String) -
                 .pressable(pressedScale = 0.97f, onClick = onAssistant)
                 .clip(RoundedCornerShape(18.dp))
                 .background(com.familyhealth.app.ui.components.TuntunMint)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
         ) {
-            com.familyhealth.app.ui.components.TuntunAvatar(40.dp)
+            com.familyhealth.app.ui.components.TuntunAvatar(36.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("问问豚豚", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2F5A2A))
@@ -150,23 +150,27 @@ private fun Chooser(date: LocalDate, onAssistant: () -> Unit, onPick: (String) -
         kinds.chunked(2).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                 row.forEachIndexed { c, k ->
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
                             .appear(r * 2 + c + 1)
                             .pressable(pressedScale = 0.95f) { onPick(k.id) }
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(k.cat.tint)
-                            .padding(16.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(k.cat.color),
-                        ) { SvgIcon(k.icon, Color.White, size = 20.dp, stroke = 2.2f) }
+                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(k.cat.color),
+                        ) { SvgIcon(k.icon, Color.White, size = 17.dp, stroke = 2.2f) }
+                        Spacer(Modifier.width(10.dp))
                         Column {
-                            Text(k.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = k.cat.ink)
-                            Text(k.sub, fontSize = 12.sp, color = k.cat.ink.copy(alpha = 0.75f), maxLines = 2)
+                            Text(k.label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = k.cat.ink)
+                            Text(
+                                k.sub, fontSize = 11.sp, lineHeight = 14.sp, color = k.cat.ink.copy(alpha = 0.72f),
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }

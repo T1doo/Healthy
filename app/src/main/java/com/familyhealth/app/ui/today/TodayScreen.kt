@@ -642,6 +642,7 @@ private fun streakOf(dates: Set<String>, today: LocalDate): Int {
     return n
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SummaryCard(
     segments: List<Pair<Color, Boolean>>,
@@ -652,59 +653,62 @@ private fun SummaryCard(
     modifier: Modifier,
 ) {
     val allDone = total > 0 && done >= total
-    // 豚豚 peeks over the card's top edge, and jumps up to cheer once everything is done.
-    Box(modifier) {
-    Card(Modifier.padding(top = 44.dp)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(92.dp)) {
-                SegmentRing(segments, Modifier.fillMaxSize())
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        RollingNumber(done, Type.Number)
-                        Text("/$total", style = Type.Small.copy(fontSize = 15.sp), modifier = Modifier.padding(bottom = 4.dp))
-                    }
-                    Text("今日完成", style = Type.Tiny)
-                }
-            }
-            Spacer(Modifier.width(18.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val cheer = when {
-                    total == 0 -> "去“我的”里选几项开始吧"
-                    done >= total -> "今天全部完成，真棒！"
-                    done * 2 >= total -> "已经过半，继续加油"
-                    done > 0 -> "开了个好头"
-                    else -> "新的一天，慢慢来"
-                }
-                Text(cheer, style = Type.Label.copy(fontSize = 17.sp))
-                if (streak > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Palette.StreakTint)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        SvgIcon(IconPaths.FLAME, Palette.Streak, size = 14.dp)
-                        Spacer(Modifier.width(4.dp))
-                        Text("连续打卡 $streak 天", color = Palette.StreakInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    // 豚豚 peeks up from the card's bottom edge, and pops up to cheer once everything is done.
+    Card(modifier) {
+        Box {
+            Row(Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 84.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(80.dp)) {
+                    SegmentRing(segments, Modifier.fillMaxSize(), strokeWidth = 8.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            RollingNumber(done, Type.Number.copy(fontSize = 22.sp))
+                            Text("/$total", style = Type.Small.copy(fontSize = 13.sp), modifier = Modifier.padding(bottom = 3.dp))
+                        }
+                        Text("今日完成", style = Type.Tiny.copy(fontSize = 11.sp))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    categories.take(4).forEach { c ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(c.color))
+                Spacer(Modifier.width(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val cheer = when {
+                        total == 0 -> "去“我的”里选几项开始吧"
+                        done >= total -> "今天全部完成，真棒！"
+                        done * 2 >= total -> "已经过半，继续加油"
+                        done > 0 -> "开了个好头"
+                        else -> "新的一天，慢慢来"
+                    }
+                    Text(cheer, style = Type.Label.copy(fontSize = 16.sp))
+                    if (streak > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Palette.StreakTint)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            SvgIcon(IconPaths.FLAME, Palette.Streak, size = 13.dp)
                             Spacer(Modifier.width(4.dp))
-                            Text(categoryName(c), style = Type.Tiny)
+                            Text("连续打卡 $streak 天", color = Palette.StreakInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        categories.take(4).forEach { c ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(c.color))
+                                Spacer(Modifier.width(4.dp))
+                                Text(categoryName(c), style = Type.Tiny.copy(fontSize = 11.sp))
+                            }
                         }
                     }
                 }
             }
+            androidx.compose.animation.Crossfade(allDone, label = "mascot", modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)) { cheer ->
+                if (cheer) com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Cheer, 86.dp, Modifier.offset(y = 4.dp))
+                else com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Peek, 80.dp, Modifier.offset(y = 10.dp), still = true)
+            }
         }
-    }
-    androidx.compose.animation.Crossfade(allDone, label = "mascot", modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp)) { cheer ->
-        if (cheer) com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Cheer, 84.dp, Modifier.offset(y = (-28).dp))
-        else com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Peek, 72.dp, Modifier.offset(y = (-16).dp), still = true)
-    }
     }
 }
 
