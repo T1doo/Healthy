@@ -143,10 +143,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(container: AppContainer, openRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
+    val context = LocalContext.current
     LaunchedEffect(openRoute.value) {
         val r = openRoute.value ?: return@LaunchedEffect
         openRoute.value = null
         nav.navigate(r) { launchSingleTop = true }
+    }
+    // First launch: open the welcome letter once.
+    LaunchedEffect(Unit) {
+        if (!com.familyhealth.app.ui.guide.Guide.seen(context)) {
+            nav.navigate("guide")
+            com.familyhealth.app.ui.guide.Guide.markSeen(context)
+        }
     }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "today"
@@ -155,7 +163,6 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
     val density = LocalDensity.current
     val navInset = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     var add by remember { mutableStateOf<AddRequest?>(null) }
 
     fun openAdd(kind: String?, date: LocalDate) { add = AddRequest(date, kind) }
@@ -240,6 +247,12 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 HabitEditorScreen(container, back.arguments?.getString("id") ?: "new", onBack = { nav.popBackStack() })
             }
             pushed("assistant") { AssistantScreen(container, onBack = { nav.popBackStack() }) }
+            pushed("guide") {
+                com.familyhealth.app.ui.guide.GuideScreen(onDone = {
+                    com.familyhealth.app.ui.guide.Guide.markSeen(context)
+                    nav.popBackStack()
+                })
+            }
         }
 
         val barOffset by animateDpAsState(

@@ -201,6 +201,7 @@ fun MeScreen(
                 NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onOpenHabits)
                 NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onOpenStats)
                 NavRow(IconPaths.SPARK, Category.Mood, "健康小助手", "看看最近的状态，给你一点建议", onOpenAssistant)
+                NavRow(GUIDE_ICON, Category.Sun, "使用指南", "一封写给你的小信，带你认识每个功能", onOpenGuide)
             }
         }
 
@@ -492,3 +493,6 @@ private fun openExactAlarmSettings(context: Context) {
     }.onFailure { openAppSettings(context) }
 }
 
+
+
+private const val GUIDE_ICON = "M4 7l8 5l8 -5M4 7h16v11h-16z"
