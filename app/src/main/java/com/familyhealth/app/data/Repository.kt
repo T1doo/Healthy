@@ -24,6 +24,7 @@ class CheckInRepository(private val dao: CheckInDao) {
 
     /** Marks a once-a-day item done, replacing any earlier entry for that day. */
     suspend fun checkIn(date: LocalDate, itemId: String, value: Int = 0) {
+        dao.buryItem(date.toString(), itemId)
         dao.deleteItem(date.toString(), itemId)
         dao.insert(CheckIn(date = date.toString(), itemId = itemId, value = value))
     }
@@ -32,7 +33,10 @@ class CheckInRepository(private val dao: CheckInDao) {
     suspend fun updateDetail(date: LocalDate, itemId: String, value: Int, note: String?) =
         dao.updateDetail(date.toString(), itemId, value, note)
 
-    suspend fun undo(date: LocalDate, itemId: String) = dao.deleteItem(date.toString(), itemId)
+    suspend fun undo(date: LocalDate, itemId: String) {
+        dao.buryItem(date.toString(), itemId)
+        dao.deleteItem(date.toString(), itemId)
+    }
 
     suspend fun addWater(date: LocalDate, ml: Int) {
         dao.insert(CheckIn(date = date.toString(), itemId = Habits.WATER, value = ml))
@@ -43,10 +47,13 @@ class CheckInRepository(private val dao: CheckInDao) {
         dao.insert(CheckIn(date = date.toString(), itemId = itemId, value = value))
     }
 
-    suspend fun undoLatest(date: LocalDate, itemId: String) = dao.deleteLatest(date.toString(), itemId)
+    suspend fun undoLatest(date: LocalDate, itemId: String) {
+        dao.buryLatest(date.toString(), itemId)
+        dao.deleteLatest(date.toString(), itemId)
+    }
 
     suspend fun countOn(date: LocalDate, itemId: String): Int =
         dao.getDay(date.toString()).count { it.itemId == itemId }
 
-    suspend fun undoWater(date: LocalDate) = dao.deleteLatest(date.toString(), Habits.WATER)
+    suspend fun undoWater(date: LocalDate) = undoLatest(date, Habits.WATER)
 }

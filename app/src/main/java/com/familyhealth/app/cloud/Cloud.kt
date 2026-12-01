@@ -515,6 +515,10 @@ class Cloud(context: Context) {
         return res.optString("reply").trim().ifEmpty { throw CloudException("豚豚没有回答，再问一次试试") }
     }
 
+    /** Raw REST call for the sync engine and other features that build their own queries. */
+    suspend fun rest(method: String, path: String, body: String? = null, prefer: String? = null): String =
+        request(method, path, body, prefer = prefer)
+
     /* ---------- plumbing ---------- */
 
     private fun emailFor(phone: String) = "p$phone@phone.familyhealth.app"

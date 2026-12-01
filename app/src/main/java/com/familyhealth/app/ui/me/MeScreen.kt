@@ -329,9 +329,15 @@ fun MeScreen(
             containerColor = Color.White,
             shape = RoundedCornerShape(24.dp),
             title = { Text("退出登录？", style = Type.Section) },
-            text = { Text("手机上的打卡记录会保留，重新登录后继续和家人同步。") },
+            text = { Text("你的记录都已保存在云端。退出后这台手机上的记录会清空，重新登录就能全部找回。") },
             confirmButton = {
-                TextButton(onClick = { container.cloud.signOut(); confirmSignOut = false }) {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    scope.launch {
+                        if (container.personalSync.signOutAndWipe()) container.cloud.signOut()
+                        else android.widget.Toast.makeText(context, "网络不太好，记录还没传完，联网后再退出吧", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }) {
                     Text("退出", color = Palette.Danger, fontWeight = FontWeight.SemiBold)
                 }
             },

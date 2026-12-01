@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.Flow
  */
 @Entity(
     tableName = "check_ins",
-    indices = [Index("date"), Index(value = ["date", "itemId"])],
+    indices = [Index("date"), Index(value = ["date", "itemId"]), Index(value = ["uid"], unique = true)],
 )
 data class CheckIn(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -35,6 +35,12 @@ data class CheckIn(
     val createdAt: Long = System.currentTimeMillis(),
     /** Set once the row has been uploaded to the family server (next version). */
     val syncedAt: Long? = null,
+    /** Id shared by every phone and the cloud. */
+    val uid: String? = Sync.newUid(),
+    /** Changed here and not yet uploaded. */
+    @androidx.room.ColumnInfo(defaultValue = "1") val dirty: Boolean = true,
+    /** When this phone last changed it (ms); the newest change wins across phones. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 )
 
 @Dao
@@ -54,8 +60,11 @@ interface CheckInDao {
     @Insert
     suspend fun insert(checkIn: CheckIn): Long
 
-    @Query("UPDATE check_ins SET value = :value, note = :note, syncedAt = NULL WHERE date = :date AND itemId = :itemId")
-    suspend fun updateDetail(date: String, itemId: String, value: Int, note: String?)
+    @Query("UPDATE check_ins SET value = :value, note = :note, syncedAt = NULL, dirty = 1, updatedAt = :now WHERE date = :date AND itemId = :itemId")
+    suspend fun updateDetail(date: String, itemId: String, value: Int, note: String?, now: Long = System.currentTimeMillis())
+
+    @Query("INSERT OR REPLACE INTO tombstones (tbl, uid, at) SELECT 'checkins', uid, :now FROM check_ins WHERE date = :date AND itemId = :itemId AND uid IS NOT NULL")
+    suspend fun buryItem(date: String, itemId: String, now: Long = System.currentTimeMillis())
 
     @Query("DELETE FROM check_ins WHERE date = :date AND itemId = :itemId")
     suspend fun deleteItem(date: String, itemId: String)
@@ -63,15 +72,39 @@ interface CheckInDao {
     @Query("SELECT * FROM check_ins WHERE date BETWEEN :from AND :to")
     suspend fun range(from: String, to: String): List<CheckIn>
 
+    @Query("INSERT OR REPLACE INTO tombstones (tbl, uid, at) SELECT 'checkins', uid, :now FROM check_ins WHERE id = (SELECT id FROM check_ins WHERE date = :date AND itemId = :itemId ORDER BY createdAt DESC LIMIT 1) AND uid IS NOT NULL")
+    suspend fun buryLatest(date: String, itemId: String, now: Long = System.currentTimeMillis())
+
     @Query("DELETE FROM check_ins WHERE id = (SELECT id FROM check_ins WHERE date = :date AND itemId = :itemId ORDER BY createdAt DESC LIMIT 1)")
     suspend fun deleteLatest(date: String, itemId: String)
+
+    /* ---------- sync ---------- */
+
+    @Query("SELECT * FROM check_ins WHERE dirty = 1 LIMIT :max")
+    suspend fun dirty(max: Int = 300): List<CheckIn>
+
+    @Query("UPDATE check_ins SET dirty = 0 WHERE uid = :uid AND updatedAt = :updatedAt")
+    suspend fun markClean(uid: String, updatedAt: Long)
+
+    @Query("SELECT * FROM check_ins WHERE uid = :uid")
+    suspend fun byUid(uid: String): CheckIn?
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun put(row: CheckIn): Long
+
+    @Query("DELETE FROM check_ins WHERE uid = :uid")
+    suspend fun deleteUid(uid: String)
+
+    @Query("DELETE FROM check_ins")
+    suspend fun clear()
 }
 
-@Database(entities = [CheckIn::class, Habit::class, Entry::class], version = 3, exportSchema = true)
+@Database(entities = [CheckIn::class, Habit::class, Entry::class, Tombstone::class, AssistantMessage::class, Memory::class], version = 4, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun habits(): HabitDao
     abstract fun entries(): EntryDao
+    abstract fun sync(): SyncDao
 
     companion object {
         /** v2 adds editable check-in items and the journal / to-do / event list; old check-ins are kept. */
@@ -101,9 +134,39 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 prepares every record for cloud sync and adds 豚豚's chat history and memories. */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val uid = "lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))), 2) || '-' || substr('89ab', 1 + (abs(random()) % 4), 1) || substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6)))"
+                for (t in listOf("check_ins", "entries")) {
+                    db.execSQL("ALTER TABLE `$t` ADD COLUMN `uid` TEXT")
+                    db.execSQL("ALTER TABLE `$t` ADD COLUMN `dirty` INTEGER NOT NULL DEFAULT 1")
+                    db.execSQL("ALTER TABLE `$t` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("UPDATE `$t` SET uid = $uid, updatedAt = createdAt")
+                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_${t}_uid` ON `$t` (`uid`)")
+                }
+                db.execSQL("ALTER TABLE `habits` ADD COLUMN `familyVisible` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE `habits` ADD COLUMN `dirty` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE `habits` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `habits` SET updatedAt = createdAt WHERE builtIn = 0")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `tombstones` (`tbl` TEXT NOT NULL, `uid` TEXT NOT NULL, `at` INTEGER NOT NULL, PRIMARY KEY(`tbl`, `uid`))")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `assistant_messages` (`uid` TEXT NOT NULL, `role` TEXT NOT NULL, `content` TEXT NOT NULL, " +
+                        "`actions` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `dirty` INTEGER NOT NULL DEFAULT 1, " +
+                        "`updatedAt` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`uid`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_assistant_messages_createdAt` ON `assistant_messages` (`createdAt`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `memories` (`uid` TEXT NOT NULL, `text` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                        "`source` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `dirty` INTEGER NOT NULL DEFAULT 1, " +
+                        "`updatedAt` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`uid`))",
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "healthy.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
