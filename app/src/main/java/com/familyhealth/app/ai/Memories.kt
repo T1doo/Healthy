@@ -79,15 +79,18 @@ object Memories {
      * Lets 豚豚 read a stretch of chat and revise its memory (design doc steps 1 to 5).
      * Returns null when nothing changed or the rewrite failed a check. Never throws.
      */
-    suspend fun memorize(c: AppContainer, talk: List<Pair<String, String>>, source: String = Source.CHAT): Change? {
-        if (talk.none { it.first == "user" }) return null
+    suspend fun memorize(
+        c: AppContainer, talk: List<Pair<String, String>>, source: String = Source.CHAT, records: JSONObject? = null,
+    ): Change? {
+        if (records == null && talk.none { it.first == "user" }) return null
         val before = text(c)
         val manual = lastManual(c)
         val msgs = JSONArray(talk.takeLast(16).map { (role, t) -> JSONObject().put("role", role).put("content", t) })
         val res = runCatching {
             c.cloud.assistant(
                 JSONObject().put("mode", "memorize").put("messages", msgs).put("memory", before)
-                    .put("manual", manual).put("today", java.time.LocalDate.now().toString()),
+                    .put("manual", manual).put("today", java.time.LocalDate.now().toString())
+                    .apply { if (records != null) put("records", records) },
             )
         }.getOrNull() ?: return null
         if (!res.optBoolean("changed")) return null
@@ -108,6 +111,17 @@ object Memories {
         val summary = res.optString("summary").trim().ifEmpty { "整理了记忆" }
         save(c, after, source, summary)
         return Change(before, after, summary)
+    }
+
+    /**
+     * Sunday's look back: 豚豚 reads the week's records and chat and adjusts the memory, for example
+     * noting that bedtimes have drifted later. Guesses are written as "看起来…".
+     */
+    suspend fun weekly(c: AppContainer, insights: com.familyhealth.app.ui.assistant.Insights): Change? {
+        val since = System.currentTimeMillis() - 7 * 86_400_000L
+        val talk = c.db.sync().recentChat(60).filter { it.createdAt >= since }.sortedBy { it.createdAt }
+            .map { it.role to Reply.visible(it.content) }
+        return memorize(c, talk, Source.WEEKLY, records = insights.context())
     }
 
     /** The text added by the person's most recent manual edit, which 豚豚 must keep. */

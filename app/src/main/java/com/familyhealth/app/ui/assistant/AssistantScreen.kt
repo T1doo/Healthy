@@ -454,20 +454,30 @@ private fun Typing() {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun BriefingSheet(onDismiss: () -> Unit, onSave: (Briefing.Config) -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Bg) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text("豚豚的小结", style = Type.Section)
+            Spacer(Modifier.height(4.dp))
+            Text("豚豚会在设定的时间发通知，告诉你今天的安排、完成情况，每周日再写一份周报。小结也会出现在这里的聊天里。", style = Type.Small)
+            Spacer(Modifier.height(16.dp))
+            BriefingSettings(onSave)
+        }
+    }
+}
+
+/** The three scheduled summaries with their switches and times. */
+@Composable
+internal fun BriefingSettings(onSave: (Briefing.Config) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var c by remember { mutableStateOf(Briefing.config(ctx)) }
     fun update(n: Briefing.Config) { c = n; onSave(n) }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Bg) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("每日小结", style = Type.Section)
-            Spacer(Modifier.height(4.dp))
-            Text("豚豚会在设定的时间发通知，告诉你还有哪些待办没完成、今天打卡和心情怎么样。", style = Type.Small)
-            Spacer(Modifier.height(16.dp))
-            Card {
-                BriefRow("☀️", "早安小结", "今天的安排和待办", c.morningOn, c.morning, { update(c.copy(morningOn = it)) }) { update(c.copy(morning = it)) }
-                Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Track))
-                BriefRow("🌙", "晚间回顾", "今天的完成情况和小建议", c.eveningOn, c.evening, { update(c.copy(eveningOn = it)) }) { update(c.copy(evening = it)) }
-            }
+    Card {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            BriefRow("☀️", "早安小结", "今天的安排和待办", c.morningOn, c.morning, { update(c.copy(morningOn = it)) }) { update(c.copy(morning = it)) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Track))
+            BriefRow("🌙", "晚间回顾", "今天的完成情况和小建议", c.eveningOn, c.evening, { update(c.copy(eveningOn = it)) }) { update(c.copy(evening = it)) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Track))
+            BriefRow("📋", "每周周报", "每周日，睡眠饮食打卡心情", c.weeklyOn, c.weekly, { update(c.copy(weeklyOn = it)) }) { update(c.copy(weekly = it)) }
         }
     }
 }

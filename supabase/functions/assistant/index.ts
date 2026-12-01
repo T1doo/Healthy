@@ -65,17 +65,20 @@ const MEMORIZE = `你是「豚豚」，在整理你自己关于这位用户的�
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-type MemorizeBody = { messages?: Msg[]; memory?: string; manual?: string; today?: string };
+type MemorizeBody = { messages?: Msg[]; memory?: string; manual?: string; today?: string; records?: unknown };
 
 /** Reads the end of a chat and returns 豚豚's revised memory of the person, if anything is worth keeping. */
 async function memorize(body: MemorizeBody, provider: string, base: string, key: string, model: string) {
   const talk = (body.messages ?? []).slice(-12)
     .filter((m) => typeof m.content === "string")
     .map((m) => `${m.role === "user" ? "用户" : "豚豚"}：${m.content.slice(0, 600)}`).join("\n");
-  if (!talk) return json(400, { error: "empty" });
+  if (!talk && !body.records) return json(400, { error: "empty" });
+  const records = body.records
+    ? `\n\n这一周的记录（每周日整理一次；从记录里看出的规律写成"看起来…"，一次性的波动不要记）：\n${JSON.stringify(body.records).slice(0, 8000)}`
+    : "";
   const current = String(body.memory ?? "").slice(0, 4000) || "（还没有）";
   const manual = String(body.manual ?? "").slice(0, 1500) || "（没有）";
-  const prompt = `今天：${String(body.today ?? new Date().toISOString().slice(0, 10))}\n\n现在的记忆：\n${current}\n\n用户亲手写的句子：\n${manual}\n\n最近的对话：\n${talk}`;
+  const prompt = `今天：${String(body.today ?? new Date().toISOString().slice(0, 10))}\n\n现在的记忆：\n${current}\n\n用户亲手写的句子：\n${manual}\n\n最近的对话：\n${talk || "（这周没聊天）"}${records}`;
   let res: Response;
   try {
     res = await upstream(provider, base, key, model, MEMORIZE, [{ role: "user", content: prompt }], false);

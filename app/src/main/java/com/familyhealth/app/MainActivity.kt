@@ -234,6 +234,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                             onOpenAssistant = { nav.navigate("assistant") },
                             onLogin = { nav.navigate("login") },
                             onOpenGuide = { nav.navigate("guide") },
+                            onOpenPage = { nav.navigate("me/$it") },
                             showTitle = false,
                         )
                     }
@@ -278,6 +279,17 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 HabitEditorScreen(container, back.arguments?.getString("id") ?: "new", onBack = { nav.popBackStack() })
             }
             pushed("assistant") { AssistantScreen(container, onBack = { nav.popBackStack() }) }
+            pushed("me/{page}") { back ->
+                com.familyhealth.app.ui.me.MeScreen(
+                    container, PaddingValues(0.dp),
+                    onOpenHabits = { nav.navigate("habits") },
+                    onOpenStats = { nav.navigate("stats") },
+                    onOpenAssistant = { nav.navigate("assistant") },
+                    onLogin = { nav.navigate("login") },
+                    page = back.arguments?.getString("page") ?: "display",
+                    onBack = { nav.popBackStack() },
+                )
+            }
             pushed("guide") {
                 com.familyhealth.app.ui.guide.GuideScreen(onDone = {
                     com.familyhealth.app.ui.guide.Guide.markSeen(context)
