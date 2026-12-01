@@ -70,6 +70,8 @@ data class SharedCheck(
     val target: Int,
     val note: String,
     val detail: String,
+    /** Extra reading, such as the mood percent. */
+    val value: Int? = null,
 ) {
     val done: Boolean get() = count >= target
 
@@ -77,6 +79,25 @@ data class SharedCheck(
         .put("user_id", userId).put("family_id", familyId).put("day", day.toString())
         .put("habit_id", habitId).put("name", name).put("icon", icon).put("color", color)
         .put("count", count).put("target", target).put("note", note).put("detail", detail)
+        .put("value", value ?: JSONObject.NULL)
+        .put("updated_at", Instant.now().toString())
+}
+
+/** A to-do someone chose to show the family. */
+data class SharedTodo(
+    val userId: String,
+    val localId: Long,
+    val title: String,
+    val note: String,
+    val day: LocalDate?,
+    val minute: Int?,
+    val important: Boolean,
+    val done: Boolean,
+) {
+    fun json(familyId: String): JSONObject = JSONObject()
+        .put("user_id", userId).put("local_id", localId).put("family_id", familyId)
+        .put("title", title).put("note", note).put("day", day?.toString() ?: JSONObject.NULL)
+        .put("minute", minute ?: JSONObject.NULL).put("important", important).put("done", done)
         .put("updated_at", Instant.now().toString())
 }
 
@@ -298,6 +319,36 @@ class Cloud(context: Context) {
                 o.getString("user_id"), LocalDate.parse(o.getString("day")), o.getString("habit_id"),
                 o.optString("name"), o.optString("icon"), o.optString("color"),
                 o.optInt("count"), o.optInt("target", 1), o.optString("note"), o.optString("detail"),
+                if (o.isNull("value")) null else o.optInt("value"),
+            )
+        }
+    }
+
+    /* ---------- shared to-dos ---------- */
+
+    /** Replaces this person's family-visible to-dos with [rows]. */
+    suspend fun pushTodos(rows: List<SharedTodo>) {
+        val f = familyNow ?: return
+        val uid = userId ?: return
+        if (rows.isNotEmpty()) {
+            val arr = JSONArray().apply { rows.forEach { put(it.json(f.id)) } }
+            request("POST", "/rest/v1/shared_todos?on_conflict=user_id,local_id", arr.toString(), prefer = "resolution=merge-duplicates")
+        }
+        val notIn = if (rows.isEmpty()) "" else "&local_id=not.in.(${rows.joinToString(",") { it.localId.toString() }})"
+        request("DELETE", "/rest/v1/shared_todos?user_id=eq.$uid$notIn")
+    }
+
+    /** The family's visible to-dos: open ones plus those finished in the last few days. */
+    suspend fun familyTodos(): List<SharedTodo> {
+        val f = familyNow ?: return emptyList()
+        val arr = JSONArray(request("GET", "/rest/v1/shared_todos?family_id=eq.${f.id}&order=done,day.nullslast,minute.nullslast&limit=300"))
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            SharedTodo(
+                o.getString("user_id"), o.getLong("local_id"), o.optString("title"), o.optString("note"),
+                if (o.isNull("day")) null else LocalDate.parse(o.getString("day")),
+                if (o.isNull("minute")) null else o.getInt("minute"),
+                o.optBoolean("important"), o.optBoolean("done"),
             )
         }
     }

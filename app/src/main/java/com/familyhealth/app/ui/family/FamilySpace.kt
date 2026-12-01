@@ -1,5 +1,9 @@
 package com.familyhealth.app.ui.family
 
+import com.familyhealth.app.cloud.SharedTodo
+import com.familyhealth.app.ui.components.moodColor
+import com.familyhealth.app.ui.components.SliderFace
+import com.familyhealth.app.data.Habits
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -86,7 +90,15 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
     val date = LocalDate.parse(day)
     var rows by remember { mutableStateOf<List<SharedCheck>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var todos by remember { mutableStateOf<List<SharedTodo>>(emptyList()) }
     val me = container.cloud.userId.orEmpty()
+
+    LaunchedEffect(family.id) {
+        while (true) {
+            runCatching { container.cloud.familyTodos() }.onSuccess { todos = it }
+            delay(20_000)
+        }
+    }
 
     LaunchedEffect(family.id, day) {
         rows = null
@@ -102,6 +114,7 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
 
     val members = family.members.sortedBy { if (it.userId == me) 0 else 1 }
     val byUser = rows.orEmpty().groupBy { it.userId }
+    val todosByUser = todos.groupBy { it.userId }
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
@@ -116,7 +129,7 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
             item(key = "error") { Text(error.orEmpty(), style = Type.Small, color = Palette.Danger, modifier = Modifier.padding(start = 4.dp)) }
         }
         items(members, key = { it.userId }) { m ->
-            MemberDay(m, byUser[m.userId].orEmpty(), isMe = m.userId == me, loading = rows == null, modifier = Modifier.animateItem())
+            MemberDay(m, byUser[m.userId].orEmpty(), todosByUser[m.userId].orEmpty(), date, isMe = m.userId == me, loading = rows == null, modifier = Modifier.animateItem())
         }
     }
 }
@@ -190,8 +203,19 @@ internal fun ProgressRing(progress: Float, color: Color, size: androidx.compose.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MemberDay(m: Member, rows: List<SharedCheck>, isMe: Boolean, loading: Boolean, modifier: Modifier) {
+private fun MemberDay(m: Member, rows: List<SharedCheck>, todos: List<SharedTodo>, date: LocalDate, isMe: Boolean, loading: Boolean, modifier: Modifier) {
     val water = rows.firstOrNull { it.detail == Detail.WATER }
+    val mood = rows.firstOrNull { it.detail == Detail.MOOD }?.value
+    // To-dos for the chosen day, plus undated open ones; overdue open ones show on today.
+    val isToday = date == LocalDate.now()
+    val dayTodos = todos.filter { t ->
+        when {
+            t.day == date -> true
+            t.day == null -> !t.done && isToday
+            t.day < date -> !t.done && isToday
+            else -> false
+        }
+    }.sortedWith(compareBy({ it.done }, { it.minute ?: Int.MAX_VALUE }))
     val tasks = rows.filter { it.detail != Detail.WATER }
     val done = tasks.count { it.done }
     val color = memberCategory(m.userId, m.color)
@@ -218,6 +242,10 @@ private fun MemberDay(m: Member, rows: List<SharedCheck>, isMe: Boolean, loading
                         style = Type.Small,
                     )
                 }
+                if (mood != null) {
+                    MoodBadge(mood)
+                    Spacer(Modifier.width(8.dp))
+                }
                 if (tasks.isNotEmpty()) {
                     Box(contentAlignment = Alignment.Center) {
                         ProgressRing(done.toFloat() / tasks.size, color.color, 44.dp, 4.dp)
@@ -234,6 +262,15 @@ private fun MemberDay(m: Member, rows: List<SharedCheck>, isMe: Boolean, loading
             if (water != null) {
                 Spacer(Modifier.height(12.dp))
                 WaterLine(water)
+            }
+            if (dayTodos.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Text(if (isMe) "我公开的待办" else "${m.name}的待办", style = Type.Tiny.copy(color = Palette.Faint))
+                Spacer(Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    dayTodos.take(6).forEach { TodoLine(it, date) }
+                    if (dayTodos.size > 6) Text("还有 ${dayTodos.size - 6} 项…", style = Type.Tiny)
+                }
             }
             val notes = tasks.filter { it.note.isNotBlank() }
             if (notes.isNotEmpty()) {
@@ -252,6 +289,55 @@ private fun MemberDay(m: Member, rows: List<SharedCheck>, isMe: Boolean, loading
                     }
                 }
             }
+        }
+    }
+}
+
+/** The person's mood that day: a small face in the mood's colour. */
+@Composable
+private fun MoodBadge(level: Int) {
+    val c = moodColor(level.toFloat())
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.size(30.dp)) {
+            drawCircle(c, size.minDimension / 2)
+            with(SliderFace) { face(center, size.minDimension / 2, level.toFloat()) }
+        }
+        Text(Habits.moodLabel(level), fontSize = 10.sp, color = Palette.Faint, maxLines = 1)
+    }
+}
+
+@Composable
+private fun TodoLine(t: SharedTodo, date: LocalDate) {
+    val overdue = !t.done && t.day != null && t.day < date
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.Field).padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(18.dp).clip(CircleShape)
+                .background(if (t.done) Palette.SwitchOn else Color.White),
+        ) { if (t.done) SvgIcon(IconPaths.CHECK, Color.White, size = 12.dp, stroke = 2.6f) }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            t.title, fontSize = 14.sp, maxLines = 1,
+            color = if (t.done) Palette.Faint else Palette.Ink,
+            textDecoration = if (t.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+            modifier = Modifier.weight(1f),
+        )
+        if (t.important && !t.done) {
+            Spacer(Modifier.width(4.dp))
+            SvgIcon(IconPaths.FLAG, Palette.Danger, size = 14.dp)
+        }
+        val time = t.minute?.let { "%02d:%02d".format(it / 60, it % 60) }
+        val label = when {
+            overdue -> "已逾期"
+            time != null -> time
+            else -> null
+        }
+        if (label != null) {
+            Spacer(Modifier.width(6.dp))
+            Text(label, fontSize = 12.sp, color = if (overdue) Palette.Danger else Palette.Muted)
         }
     }
 }

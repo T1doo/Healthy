@@ -2,6 +2,7 @@ package com.familyhealth.app.cloud
 
 import android.content.Context
 import com.familyhealth.app.AppContainer
+import com.familyhealth.app.data.Detail
 import com.familyhealth.app.data.Habits
 import com.familyhealth.app.ui.answerOf
 import com.familyhealth.app.ui.tasksFor
@@ -37,6 +38,7 @@ class CloudSync(private val context: Context, private val c: AppContainer, priva
     }.distinctUntilChanged()
 
     fun start() {
+        syncTodos()
         scope.launch {
             // Learn which family we are in once at start; screens refresh it later as needed.
             if (c.cloud.session.value != null) runCatching { c.cloud.refreshFamily() }
@@ -60,6 +62,7 @@ class CloudSync(private val context: Context, private val c: AppContainer, priva
                         SharedCheck(
                             uid, day, t.habit.id, t.habit.name, t.habit.icon, t.habit.color,
                             t.count, t.habit.target, answerOf(t).orEmpty(), t.habit.detail,
+                            if (t.habit.detail == Detail.MOOD) checks.lastOrNull { it.itemId == t.habit.id && it.value >= 0 }?.value else null,
                         )
                     }.toMutableList()
                     if (water != null) {
@@ -70,6 +73,23 @@ class CloudSync(private val context: Context, private val c: AppContainer, priva
                     postCards(day, tasks)
                 }
         }
+    }
+
+    /** Keeps the family-visible to-dos in step: open ones, and ones finished within a week. */
+    private fun syncTodos() = scope.launch {
+        c.cloud.family.filterIsInstance<FamilyState.In>()
+            .map { it.family.id }
+            .distinctUntilChanged()
+            .flatMapLatest { c.plan.todos }
+            .debounce(1500)
+            .collect { todos ->
+                val uid = c.cloud.userId ?: return@collect
+                val since = LocalDate.now().minusDays(7)
+                val rows = todos
+                    .filter { it.shared && (!it.done || (it.localDate ?: LocalDate.now()) >= since) }
+                    .map { SharedTodo(uid, it.id, it.title, it.body, it.localDate, it.minute, it.important, it.done) }
+                runCatching { c.cloud.pushTodos(rows) }
+            }
     }
 
     /** Posts a card for each item finished since last time; the first pass of a day only remembers. */
