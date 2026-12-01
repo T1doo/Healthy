@@ -280,7 +280,7 @@ fun MeScreen(
 
         item(key = "about") {
             Text(
-                if (session == null) "家庭健康打卡 · 记录都保存在这台手机上" else "家庭健康打卡 · 打卡记录保存在手机，分享给家人的部分保存在云端",
+                if (session == null) "豚豚 · 记录都保存在这台手机上" else "豚豚 · 打卡记录保存在手机，分享给家人的部分保存在云端",
                 style = Type.Tiny.copy(color = Palette.Faint),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).appear(6),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
