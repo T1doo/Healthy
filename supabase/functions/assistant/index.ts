@@ -5,7 +5,9 @@
 //   AI_PROVIDER  "openai" (default) or "anthropic"
 //   AI_BASE_URL  e.g. https://api.deepseek.com  /  https://api.openai.com/v1  /  https://api.anthropic.com
 //   AI_API_KEY   the provider key (never shipped in the app)
-//   AI_MODEL     e.g. deepseek-chat  /  gpt-4o-mini  /  a Claude model id
+//   AI_MODEL     e.g. deepseek-flash  /  gpt-4o-mini  /  a Claude model id
+//   AI_EXTRA     optional JSON merged into each OpenAI-format request. For DeepSeek it defaults to
+//                {"thinking":{"type":"disabled"}} so replies start quickly; set it to {} to let it think.
 //   AI_DAILY_LIMIT  optional, requests per user per day (default 80)
 //
 // Request body: { mode?: "chat" | "morning" | "evening" | "weekly", messages?: Msg[], context?, profile?, stream?: boolean }
@@ -89,6 +91,14 @@ async function familyContext(db: ReturnType<typeof createClient>, familyId: stri
   return { now: new Date().toISOString(), chat: lines, members: byMember, names };
 }
 
+function extraBody(root: string): Record<string, unknown> {
+  const raw = Deno.env.get("AI_EXTRA");
+  if (raw) {
+    try { return JSON.parse(raw); } catch { return {}; }
+  }
+  return root.includes("deepseek.com") ? { thinking: { type: "disabled" } } : {};
+}
+
 function upstream(provider: string, base: string, key: string, model: string, system: string, history: Msg[], stream: boolean) {
   const root = base.replace(/\/$/, "");
   if (provider === "anthropic") {
@@ -101,7 +111,10 @@ function upstream(provider: string, base: string, key: string, model: string, sy
   return fetch(`${root}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, temperature: 0.7, max_tokens: 900, stream, messages: [{ role: "system", content: system }, ...history] }),
+    body: JSON.stringify({
+      ...extraBody(root),
+      model, temperature: 0.7, max_tokens: 900, stream, messages: [{ role: "system", content: system }, ...history],
+    }),
   });
 }
 
@@ -140,7 +153,8 @@ Deno.serve(async (req: Request) => {
   const { data: used } = await admin.rpc("bump_ai_usage", { uid: user.id });
   if ((used ?? 0) > limit) return json(429, { error: "limit", message: "今天和豚豚聊得太多啦，明天再来吧" });
 
-  let body: { mode?: string; messages?: Msg[]; context?: unknown; profile?: unknown; stream?: boolean };
+  // client: protocol version of the app. Apps before 3 (v0.1.30 and older) cannot show confirm cards or stickers.
+  let body: { mode?: string; messages?: Msg[]; context?: unknown; profile?: unknown; stream?: boolean; client?: number };
   try { body = await req.json(); } catch { return json(400, { error: "bad_json" }); }
   if (body.mode === "group") return await groupReply(body as GroupBody, user.id, auth, url, admin, provider, base, key, model);
   const mode = body.mode && MODE_PROMPTS[body.mode] ? body.mode : "chat";
@@ -155,7 +169,7 @@ Deno.serve(async (req: Request) => {
   if (history.length === 0) return json(400, { error: "empty" });
 
   const profile = body.profile ? `\n\n用户的健康小档案：${JSON.stringify(body.profile).slice(0, 2000)}` : "";
-  const system = `${PERSONA}${mode === "chat" ? CHAT_RULES : ""}${profile}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}`;
+  const system = `${PERSONA}${mode === "chat" ? ((body.client ?? 0) >= 3 ? CHAT_RULES : "\n回答一般不超过 200 字。") : ""}${profile}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}`;
 
   const stream = mode === "chat" && body.stream === true;
   let res: Response;
