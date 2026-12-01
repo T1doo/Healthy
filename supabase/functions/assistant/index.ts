@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
   if (mode !== "chat") history = [{ role: "user", content: MODE_PROMPTS[mode] }];
   if (history.length === 0) return json(400, { error: "empty" });
 
-  const profile = body.profile ? `\n\n你对这位用户的记忆：${JSON.stringify(body.profile).slice(0, 2000)}` : "";
+  const profile = body.profile ? `\n\n你对这位用户的记忆：${JSON.stringify(body.profile).slice(0, 4000)}` : "";
   const system = `${PERSONA}${mode === "chat" ? ((body.client ?? 0) >= 3 ? CHAT_RULES : "\n回答一般不超过 200 字。") : ""}${profile}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}`;
 
   const stream = mode === "chat" && body.stream === true;
