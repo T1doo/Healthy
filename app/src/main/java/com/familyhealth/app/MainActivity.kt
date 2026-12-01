@@ -17,6 +17,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -95,7 +96,7 @@ private val tabs = listOf(
     Tab("today", "今天", IconPaths.TODAY),
     Tab("calendar", "日历", IconPaths.CALENDAR),
     Tab("todo", "待办", IconPaths.TODO),
-    Tab("family", "家庭", IconPaths.FAMILY),
+    Tab("family", "我的", IconPaths.FAMILY),
 )
 
 class MainActivity : ComponentActivity() {
@@ -144,11 +145,8 @@ class MainActivity : ComponentActivity() {
 private fun App(container: AppContainer, openRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
     val context = LocalContext.current
-    LaunchedEffect(openRoute.value) {
-        val r = openRoute.value ?: return@LaunchedEffect
-        openRoute.value = null
-        nav.navigate(r) { launchSingleTop = true }
-    }
+    /** Which half of the 我的 tab is showing: 0 family, 1 me. */
+    val mineSection = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     // First launch: open the welcome letter once.
     LaunchedEffect(Unit) {
         if (!com.familyhealth.app.ui.guide.Guide.seen(context)) {
@@ -167,6 +165,18 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
 
     fun openAdd(kind: String?, date: LocalDate) { add = AddRequest(date, kind) }
 
+    LaunchedEffect(openRoute.value) {
+        val r = openRoute.value ?: return@LaunchedEffect
+        openRoute.value = null
+        when (r) {
+            // Shortcuts used by the screenshot run in CI.
+            "add" -> openAdd(null, LocalDate.now())
+            "me" -> { mineSection.intValue = 1; nav.navigateTab("family") }
+            "family", "calendar", "todo" -> { mineSection.intValue = 0; nav.navigateTab(r) }
+            else -> nav.navigate(r) { launchSingleTop = true }
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Palette.Bg)) {
         val padding = PaddingValues(bottom = barHeight + navInset)
         NavHost(
@@ -182,7 +192,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 TodayScreen(
                     container, padding,
                     onOpenWater = { nav.navigate("water") },
-                    onOpenMe = { nav.navigate("me") },
+                    onOpenMe = { mineSection.intValue = 1; nav.navigateTab("family") },
                     onOpenAssistant = { nav.navigate("assistant") },
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
@@ -199,27 +209,42 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                 )
             }
-            composable("family") { FamilyScreen(container, padding, onLogin = { nav.navigate("login") }) }
+            composable("family") {
+                // One tab for the family and for me: switch between them at the top.
+                Column(Modifier.fillMaxSize()) {
+                    com.familyhealth.app.ui.components.Segmented(
+                        listOf("家庭", "我"), mineSection.intValue, { mineSection.intValue = it },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).fillMaxWidth(),
+                        height = 38.dp,
+                    )
+                    androidx.compose.animation.AnimatedContent(
+                        mineSection.intValue,
+                        transitionSpec = {
+                            val dir = if (targetState > initialState) 1 else -1
+                            (slideInHorizontally(tween(260)) { it / 6 * dir } + fadeIn(tween(220))) togetherWith fadeOut(tween(140))
+                        },
+                        label = "mine",
+                        modifier = Modifier.weight(1f),
+                    ) { sec ->
+                        if (sec == 0) FamilyScreen(container, padding, onLogin = { nav.navigate("login") })
+                        else MeScreen(
+                            container, padding,
+                            onOpenHabits = { nav.navigate("habits") },
+                            onOpenStats = { nav.navigate("stats") },
+                            onOpenAssistant = { nav.navigate("assistant") },
+                            onLogin = { nav.navigate("login") },
+                            onOpenGuide = { nav.navigate("guide") },
+                            showTitle = false,
+                        )
+                    }
+                }
+            }
             composable("todo") {
                 com.familyhealth.app.ui.todo.TodoScreen(
                     container, padding,
                     onEdit = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                     onAdd = { openAdd(com.familyhealth.app.data.Entry.TODO, LocalDate.now()) },
                 )
-            }
-            pushed("me") {
-                Column(Modifier.fillMaxSize().background(Palette.Bg)) {
-                    com.familyhealth.app.ui.components.TopBar("我的", onBack = { nav.popBackStack() })
-                    MeScreen(
-                        container, PaddingValues(0.dp),
-                        onOpenHabits = { nav.navigate("habits") },
-                        onOpenStats = { nav.navigate("stats") },
-                        onOpenAssistant = { nav.navigate("assistant") },
-                        onLogin = { nav.navigate("login") },
-                        onOpenGuide = { nav.navigate("guide") },
-                        showTitle = false,
-                    )
-                }
             }
             pushed("login") {
                 com.familyhealth.app.ui.account.LoginScreen(
@@ -286,6 +311,10 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
             onNewHabit = {
                 add = null
                 nav.navigate("habit/new")
+            },
+            onAssistant = {
+                add = null
+                nav.navigate("assistant")
             },
         )
     }

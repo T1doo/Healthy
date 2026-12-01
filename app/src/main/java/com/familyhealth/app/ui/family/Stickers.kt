@@ -377,7 +377,7 @@ private fun PanelTab(selected: Boolean, onClick: () -> Unit, content: @Composabl
 private fun StickerStore(container: AppContainer, packs: List<StickerPack>, onDismiss: () -> Unit, onToggle: (StickerPack, Boolean) -> Unit) {
     val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Bg) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text("表情商店", style = Type.Section)
             Spacer(Modifier.height(4.dp))
             Text("官方精选表情包，添加后在聊天里就能用", style = Type.Small)
@@ -389,7 +389,7 @@ private fun StickerStore(container: AppContainer, packs: List<StickerPack>, onDi
                     Text("还没有上架的表情包，敬请期待", style = Type.Small, textAlign = TextAlign.Center)
                 }
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 items(packs, key = { it.id }) { p ->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color.White).padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -112,12 +112,12 @@ fun LoginScreen(container: AppContainer, onBack: () -> Unit, onDone: () -> Unit)
             Spacer(Modifier.height(26.dp))
 
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .appear(3)
                     .background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-                    .padding(18.dp),
+                    .padding(14.dp),
             ) {
                 Segmented(listOf("登录", "注册"), mode, { mode = it; error = null }, height = 38.dp)
                 AnimatedVisibility(mode == 1, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {

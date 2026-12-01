@@ -258,7 +258,7 @@ private fun Typing() {
         Row(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 11.dp),
         ) {
             repeat(3) { i ->
                 val lift = (1f - kotlin.math.abs(((phase - i + 3f) % 3f) - 0.5f) * 2f).coerceIn(0f, 1f)

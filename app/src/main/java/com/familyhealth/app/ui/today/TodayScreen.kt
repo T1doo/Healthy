@@ -176,7 +176,7 @@ fun TodayScreen(
                 top = contentPadding.calculateTopPadding() + 14.dp,
                 bottom = contentPadding.calculateBottomPadding() + 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") {
@@ -285,8 +285,8 @@ private fun Header(
         val hop by bob.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "hop")
         com.familyhealth.app.ui.components.TuntunAvatar(
             42.dp,
-            Modifier
-                .pressable(onClick = onOpenAssistant)
+            onTap = onOpenAssistant,
+            modifier = Modifier
                 .graphicsLayer {
                     // A quick double hop in the first fifth of each cycle, then rest.
                     val k = (hop * 5f).coerceAtMost(1f)
@@ -310,7 +310,7 @@ private fun Header(
 @Composable
 private fun CardTitle(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = Type.Section, modifier = Modifier.weight(1f))
@@ -343,7 +343,7 @@ private fun AgendaCard(
         CardTitle("待办与日程", "全部待办 ›", onOpenTodos)
         if (todos.isNotEmpty()) {
             val done = todos.count { it.done }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp)) {
                 Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Category.Meal.tint)) {
                     val p by androidx.compose.animation.core.animateFloatAsState(done.toFloat() / todos.size, label = "todoBar")
                     Box(Modifier.fillMaxWidth(p).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Category.Meal.color))
@@ -375,12 +375,12 @@ private fun AgendaCard(
             Text(
                 if (showAll) "收起" else "还有 ${items.size - 4} 项",
                 style = Type.Small,
-                modifier = Modifier.fillMaxWidth().pressable { showAll = !showAll }.padding(start = 18.dp, top = 4.dp, bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth().pressable { showAll = !showAll }.padding(start = 16.dp, top = 4.dp, bottom = 12.dp),
             )
         } else Spacer(Modifier.height(4.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().pressable(onClick = onAdd).padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 14.dp),
+            modifier = Modifier.fillMaxWidth().pressable(onClick = onAdd).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
         ) {
             SvgIcon(IconPaths.PLUS, Palette.Faint, size = 16.dp, stroke = 2.2f)
             Spacer(Modifier.width(8.dp))
@@ -399,7 +399,7 @@ private fun AgendaRow(e: Entry, today: LocalDate, onToggle: (Entry) -> Unit, onO
         modifier = Modifier
             .fillMaxWidth()
             .pressable(pressedScale = 0.98f) { onOpen(e) }
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         if (isTodo) {
             CheckCircle(done = e.done, color = color, highlight = false, onClick = { onToggle(e) }, label = e.title)
@@ -452,7 +452,7 @@ private fun TasksCard(
     Card(modifier) {
         CardTitle("打卡", "管理", onManage)
         if (tasks.isEmpty()) {
-            Text("今天没有要打卡的项目，点“管理”添加", style = Type.Small, modifier = Modifier.padding(18.dp))
+            Text("今天没有要打卡的项目，点“管理”添加", style = Type.Small, modifier = Modifier.padding(14.dp))
             return@Card
         }
         val groups = tasks.groupBy { partOf(it.habit.firstTime) }
@@ -460,7 +460,7 @@ private fun TasksCard(
             val list = groups[part] ?: return@forEach
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 2.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
             ) {
                 Text(part.label, style = Type.Tiny.copy(fontWeight = FontWeight.SemiBold))
                 Spacer(Modifier.width(8.dp))
@@ -488,7 +488,7 @@ private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen:
             .fillMaxWidth()
             .background(rowBg)
             .pressable(pressedScale = 0.98f, onClick = onOpen)
-            .padding(start = 18.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 16.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
     ) {
         Text(h.firstTime?.hm() ?: "", style = Type.Small, modifier = Modifier.width(46.dp))
         IconTile(h.iconPath, h.category.color, h.category.tint)
@@ -587,11 +587,11 @@ private fun JournalCard(
         if (notes.isEmpty() && answers.isEmpty()) {
             Text(
                 "吃了什么、睡得怎样、身体感觉，都可以随手记下来",
-                style = Type.Small, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp),
+                style = Type.Small, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
             )
             return@Card
         }
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             val rows = notes.map { Triple(it.createdAt, it as Any, 0) } + answers.map { Triple(it.first.latest!!.createdAt, it as Any, 1) }
             val sorted = rows.sortedBy { it.first }
             sorted.forEachIndexed { i, (at, item, kind) ->
@@ -616,7 +616,7 @@ private data class Quad(val color: Color, val title: String, val text: String, v
 @Composable
 fun TimelineRow(time: String, color: Color, title: String, text: String, last: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().pressable(pressedScale = 0.98f, onClick = onClick)) {
-        Box(Modifier.width(14.dp).height(if (last) 22.dp else 56.dp)) {
+        Box(Modifier.width(14.dp).height(if (last) 22.dp else 48.dp)) {
             Box(Modifier.padding(top = 6.dp).size(9.dp).clip(CircleShape).background(color).align(Alignment.TopCenter))
             if (!last) Box(Modifier.padding(top = 18.dp).width(1.5.dp).fillMaxSize().background(Palette.Hairline).align(Alignment.TopCenter))
         }
@@ -642,6 +642,7 @@ private fun streakOf(dates: Set<String>, today: LocalDate): Int {
     return n
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SummaryCard(
     segments: List<Pair<Color, Boolean>>,
@@ -652,59 +653,62 @@ private fun SummaryCard(
     modifier: Modifier,
 ) {
     val allDone = total > 0 && done >= total
-    // 豚豚 peeks over the card's top edge, and jumps up to cheer once everything is done.
-    Box(modifier) {
-    Card(Modifier.padding(top = 50.dp)) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(112.dp)) {
-                SegmentRing(segments, Modifier.fillMaxSize())
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        RollingNumber(done, Type.Number)
-                        Text("/$total", style = Type.Small.copy(fontSize = 15.sp), modifier = Modifier.padding(bottom = 4.dp))
-                    }
-                    Text("今日完成", style = Type.Tiny)
-                }
-            }
-            Spacer(Modifier.width(18.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val cheer = when {
-                    total == 0 -> "去“我的”里选几项开始吧"
-                    done >= total -> "今天全部完成，真棒！"
-                    done * 2 >= total -> "已经过半，继续加油"
-                    done > 0 -> "开了个好头"
-                    else -> "新的一天，慢慢来"
-                }
-                Text(cheer, style = Type.Label.copy(fontSize = 17.sp))
-                if (streak > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Palette.StreakTint)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        SvgIcon(IconPaths.FLAME, Palette.Streak, size = 14.dp)
-                        Spacer(Modifier.width(4.dp))
-                        Text("连续打卡 $streak 天", color = Palette.StreakInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    // 豚豚 peeks up from the card's bottom edge, and pops up to cheer once everything is done.
+    Card(modifier) {
+        Box {
+            Row(Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 76.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(80.dp)) {
+                    SegmentRing(segments, Modifier.fillMaxSize(), strokeWidth = 8.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            RollingNumber(done, Type.Number.copy(fontSize = 22.sp))
+                            Text("/$total", style = Type.Small.copy(fontSize = 13.sp), modifier = Modifier.padding(bottom = 3.dp))
+                        }
+                        Text("今日完成", style = Type.Tiny.copy(fontSize = 11.sp))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    categories.take(4).forEach { c ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(c.color))
+                Spacer(Modifier.width(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val cheer = when {
+                        total == 0 -> "去“我的”里选几项开始吧"
+                        done >= total -> "今天全部完成，真棒！"
+                        done * 2 >= total -> "已经过半，继续加油"
+                        done > 0 -> "开了个好头"
+                        else -> "新的一天，慢慢来"
+                    }
+                    Text(cheer, style = Type.Label.copy(fontSize = 16.sp))
+                    if (streak > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Palette.StreakTint)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            SvgIcon(IconPaths.FLAME, Palette.Streak, size = 13.dp)
                             Spacer(Modifier.width(4.dp))
-                            Text(categoryName(c), style = Type.Tiny)
+                            Text("连续打卡 $streak 天", color = Palette.StreakInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        categories.take(4).forEach { c ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(c.color))
+                                Spacer(Modifier.width(4.dp))
+                                Text(categoryName(c), style = Type.Tiny.copy(fontSize = 11.sp))
+                            }
                         }
                     }
                 }
             }
+            androidx.compose.animation.Crossfade(allDone, label = "mascot", modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)) { cheer ->
+                if (cheer) com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Cheer, 86.dp, Modifier.offset(y = 4.dp))
+                else com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Peek, 72.dp, Modifier.offset(y = 8.dp), still = true)
+            }
         }
-    }
-    androidx.compose.animation.Crossfade(allDone, label = "mascot", modifier = Modifier.align(Alignment.TopEnd).padding(end = 18.dp)) { cheer ->
-        if (cheer) com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Cheer, 84.dp, Modifier.offset(y = (-28).dp))
-        else com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Peek, 72.dp, Modifier.offset(y = (-16).dp), still = true)
-    }
     }
 }
 
@@ -726,7 +730,7 @@ private fun WaterCard(ml: Int, goal: Int, cupMl: Int, onOpen: () -> Unit, onAdd:
     val cups = (goal + cupMl - 1) / cupMl
     val filled = ml / cupMl
     Card(modifier.pressable(pressedScale = 0.98f, onClick = onOpen)) {
-        Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("今日饮水", style = Type.Small)
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -740,12 +744,12 @@ private fun WaterCard(ml: Int, goal: Int, cupMl: Int, onOpen: () -> Unit, onAdd:
                     }
                 }
             }
-            WaterGlass(ml.toFloat() / goal, Modifier.width(60.dp).height(80.dp))
+            WaterGlass(ml.toFloat() / goal, Modifier.width(46.dp).height(62.dp))
             Spacer(Modifier.width(14.dp))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(42.dp)
                     .pressable(pressedScale = 0.85f, onClick = onAdd)
                     .clip(CircleShape)
                     .background(Category.Water.color),

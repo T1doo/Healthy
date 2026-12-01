@@ -126,7 +126,7 @@ fun RecordsScreen(container: AppContainer, contentPadding: PaddingValues, showTi
             top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "head") {
@@ -152,7 +152,7 @@ fun RecordsScreen(container: AppContainer, contentPadding: PaddingValues, showTi
                 },
                 label = "week",
             ) { _ ->
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SummaryTiles(stats, bedtimes, wakeTimes, settings)
                     SleepCard(stats)
                     WaterBars(stats, settings.waterGoalMl)
@@ -306,7 +306,7 @@ private fun MoodBars(stats: List<DayStat>) {
 
 @Composable
 private fun CardHeader(title: String, sub: String) {
-    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 12.dp)) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp)) {
         Text(title, style = Type.Label)
         Text(sub, style = Type.Tiny)
     }
@@ -322,7 +322,7 @@ private fun DotGrid(stats: List<DayStat>, today: LocalDate) {
             Triple("晚饭", Category.Meal, { d: DayStat -> d.meals[2] }),
             Triple("肠道", Category.Gut, { d: DayStat -> d.gut }),
         )
-        Row(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 6.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp)) {
             Spacer(Modifier.width(44.dp))
             stats.forEach { d ->
                 Text(
@@ -338,7 +338,7 @@ private fun DotGrid(stats: List<DayStat>, today: LocalDate) {
         rows.forEachIndexed { r, (label, cat, done) ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 5.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
             ) {
                 Text(label, style = Type.Small, modifier = Modifier.width(44.dp))
                 stats.forEachIndexed { c, d ->
@@ -363,8 +363,8 @@ private fun DotGrid(stats: List<DayStat>, today: LocalDate) {
             }
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         ) {
             Legend(Category.Meal.color, "按时吃饭")
             Legend(Category.Gut.color, "顺畅")

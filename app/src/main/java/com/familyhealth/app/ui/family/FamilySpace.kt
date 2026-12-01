@@ -118,7 +118,7 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "days") {
@@ -389,11 +389,11 @@ fun FamilySheet(container: AppContainer, family: Family, onDismiss: () -> Unit) 
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = Palette.Bg) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding(),
         ) {
             Card {
-                Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("邀请家人加入", style = Type.Section)
                     Spacer(Modifier.height(4.dp))
                     Text("家人注册登录后，在「家庭」里输入这个邀请码", style = Type.Small)

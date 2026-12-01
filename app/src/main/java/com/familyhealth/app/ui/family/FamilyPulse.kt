@@ -59,7 +59,7 @@ fun FamilyPulse(container: AppContainer, onOpen: () -> Unit, modifier: Modifier 
                 SvgIcon(IconPaths.CHEVRON, Palette.Off, size = 14.dp)
             }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 others.take(6).forEach { m ->
                     val list = byUser[m.userId].orEmpty()
                     val done = list.count { it.done }

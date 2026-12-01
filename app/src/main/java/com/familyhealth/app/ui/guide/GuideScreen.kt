@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -94,7 +96,7 @@ private val letters = listOf(
         listOf(
             "亲爱的你：",
             "我是一只头顶小嫩芽的水豚，大家都叫我豚豚。",
-            "以后就由我陪你和家人一起，好好吃饭、好好睡觉、好好生活啦。",
+            "往后就由我陪你和家人一起，好好吃饭、好好睡觉、好好生活啦。",
             "接下来几张小卡片，我带你慢慢逛一逛～",
         ),
         "豚豚", Color(0xFFFFB3C7), Color(0xFFFF6F91), listOf(Color(0xFFFFE9EF), Color(0xFFFFF6E5)), Pose.Hello,
@@ -111,7 +113,7 @@ private val letters = listOf(
     Letter(
         "📅", "待办和日历",
         listOf(
-            "底部的「待办」里记下要做的事，可以「仅自己」看，也可以「家人可见」。",
+            "底部的「待办」里记下要做的事，能设成「仅自己」看，或者「家人可见」。",
             "日历里能切换总览、心情、待办，看看这个月过得怎么样。",
             "开心的日子，我会帮你点亮哦。",
         ),
@@ -238,28 +240,40 @@ private fun LetterCard(l: Letter, visible: Boolean, tilt: Float, modifier: Modif
                 drawLine(l.accent.copy(alpha = 0.25f), Offset(40.dp.toPx(), 0f), Offset(40.dp.toPx(), size.height), 1.dp.toPx())
                 doodles(l.accent)
             }
-            Column(Modifier.fillMaxSize().padding(start = 52.dp, end = 22.dp, top = 54.dp, bottom = 112.dp)) {
-                Reveal(visible, 0) {
-                    Text(l.title, fontFamily = Cute, fontSize = 27.sp, color = InkBrown, lineHeight = 34.sp)
-                }
-                Spacer(Modifier.height(18.dp))
-                l.lines.forEachIndexed { i, line ->
-                    Reveal(visible, i + 1) {
-                        Text(line, fontFamily = Hand, fontSize = 21.sp, lineHeight = 34.sp, color = InkBrown)
+            // The letter scrolls when it is longer than the card, so no line is ever cut off.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val minH = maxHeight
+                Column(
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = minH)
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    Column(Modifier.padding(start = 52.dp, end = 22.dp, top = 48.dp)) {
+                        Reveal(visible, 0) {
+                            // Leave room on the right for the stamp.
+                            Text(l.title, fontFamily = Cute, fontSize = 25.sp, color = InkBrown, lineHeight = 32.sp, modifier = Modifier.padding(end = 70.dp))
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        l.lines.forEachIndexed { i, line ->
+                            Reveal(visible, i + 1) {
+                                Text(line, fontFamily = Hand, fontSize = 20.sp, lineHeight = 32.sp, color = InkBrown, modifier = Modifier.padding(bottom = 4.dp))
+                            }
+                        }
                     }
-                }
-                Spacer(Modifier.weight(1f))
-            }
-            // 豚豚 signs each letter from the bottom corner.
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 22.dp, bottom = 14.dp),
-            ) {
-                Reveal(visible, l.lines.size + 1) { Tuntun(l.pose, 104.dp) }
-                Spacer(Modifier.weight(1f))
-                if (l.sign != null) {
-                    Reveal(visible, l.lines.size + 2) {
-                        Text("—— ${l.sign}", fontFamily = Hand, fontSize = 22.sp, color = InkSoft, modifier = Modifier.padding(bottom = 18.dp))
+                    // 豚豚 signs each letter from the bottom corner.
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 24.dp, top = 8.dp, bottom = 12.dp),
+                    ) {
+                        Reveal(visible, l.lines.size + 1) { Tuntun(l.pose, 100.dp) }
+                        Spacer(Modifier.weight(1f))
+                        if (l.sign != null) {
+                            Reveal(visible, l.lines.size + 2) {
+                                Text("—— ${l.sign}", fontFamily = Hand, fontSize = 22.sp, color = InkSoft, modifier = Modifier.padding(bottom = 16.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -327,10 +341,8 @@ private fun Stamp(emoji: String, color: Color, visible: Boolean, modifier: Modif
 private fun DrawScope.doodles(color: Color) {
     val c = color.copy(alpha = 0.55f)
     val w = 1.6.dp.toPx()
-    heart(Offset(size.width - 40.dp.toPx(), size.height - 46.dp.toPx()), 11.dp.toPx(), c, w)
-    star(Offset(58.dp.toPx(), size.height - 34.dp.toPx()), 8.dp.toPx(), c, w)
+    heart(Offset(58.dp.toPx(), 30.dp.toPx()), 8.dp.toPx(), c, w)
     star(Offset(size.width - 92.dp.toPx(), 34.dp.toPx()), 5.dp.toPx(), c, w)
-    flower(Offset(size.width - 72.dp.toPx(), size.height - 30.dp.toPx()), 6.dp.toPx(), c, w)
 }
 
 private fun DrawScope.heart(at: Offset, r: Float, color: Color, w: Float) {

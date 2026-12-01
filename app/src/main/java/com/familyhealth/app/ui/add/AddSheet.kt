@@ -76,10 +76,10 @@ private const val NEW_HABIT = "habit"
 private data class Kind(val id: String, val label: String, val sub: String, val icon: String, val cat: Category)
 
 private val kinds = listOf(
-    Kind(Entry.NOTE, "记一笔", "吃了什么、睡得怎样、身体感觉", IconPaths.NOTE, Category.Gut),
-    Kind(Entry.TODO, "待办", "要做的事，做完勾掉", IconPaths.TODO, Category.Meal),
-    Kind(Entry.EVENT, "日程", "某天几点的安排，可以响铃", IconPaths.CALENDAR, Category.Water),
-    Kind(NEW_HABIT, "打卡项目", "每天或每周要坚持的事", IconPaths.STAR, Category.Med),
+    Kind(Entry.NOTE, "记一笔", "随手记下感受", IconPaths.NOTE, Category.Gut),
+    Kind(Entry.TODO, "待办", "做完就勾掉", IconPaths.TODO, Category.Meal),
+    Kind(Entry.EVENT, "日程", "几点要做，到点响铃", IconPaths.CALENDAR, Category.Water),
+    Kind(NEW_HABIT, "打卡项目", "每天坚持的好习惯", IconPaths.STAR, Category.Med),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,6 +90,7 @@ fun AddSheet(
     onSave: (Entry) -> Unit,
     onDelete: (Entry) -> Unit,
     onNewHabit: () -> Unit,
+    onAssistant: () -> Unit = {},
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var kind by remember { mutableStateOf(request.entry?.kind ?: request.kind) }
@@ -108,7 +109,7 @@ fun AddSheet(
             label = "addKind",
         ) { k ->
             if (k == null) {
-                Chooser(request.date) { picked -> if (picked == NEW_HABIT) onNewHabit() else kind = picked }
+                Chooser(request.date, onAssistant) { picked -> if (picked == NEW_HABIT) onNewHabit() else kind = picked }
             } else {
                 EntryEditor(
                     kind = k, date = request.date, editing = request.entry,
@@ -121,31 +122,55 @@ fun AddSheet(
 }
 
 @Composable
-private fun Chooser(date: LocalDate, onPick: (String) -> Unit) {
+private fun Chooser(date: LocalDate, onAssistant: () -> Unit, onPick: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).navigationBarsPadding()) {
-        Text("添加", style = Type.Title.copy(fontSize = 21.sp))
+        Text("添加", style = Type.Title.copy(fontSize = 20.sp))
         Text(dateLabel(date), style = Type.Small)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
+        // The quickest way in: just tell 豚豚.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .appear(0)
+                .pressable(pressedScale = 0.97f, onClick = onAssistant)
+                .clip(RoundedCornerShape(18.dp))
+                .background(com.familyhealth.app.ui.components.TuntunMint)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+        ) {
+            com.familyhealth.app.ui.components.TuntunAvatar(36.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("问问豚豚", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2F5A2A))
+                Text("不知道怎么安排？跟我说说就好", fontSize = 12.sp, color = Color(0xFF2F5A2A).copy(alpha = 0.7f))
+            }
+            SvgIcon(IconPaths.CHEVRON, Color(0xFF2F5A2A).copy(alpha = 0.6f), size = 16.dp)
+        }
+        Spacer(Modifier.height(10.dp))
         kinds.chunked(2).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                 row.forEachIndexed { c, k ->
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .weight(1f)
-                            .appear(r * 2 + c)
+                            .appear(r * 2 + c + 1)
                             .pressable(pressedScale = 0.95f) { onPick(k.id) }
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(k.cat.tint)
-                            .padding(16.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(k.cat.color),
-                        ) { SvgIcon(k.icon, Color.White, size = 20.dp, stroke = 2.2f) }
+                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(k.cat.color),
+                        ) { SvgIcon(k.icon, Color.White, size = 17.dp, stroke = 2.2f) }
+                        Spacer(Modifier.width(10.dp))
                         Column {
-                            Text(k.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = k.cat.ink)
-                            Text(k.sub, fontSize = 12.sp, color = k.cat.ink.copy(alpha = 0.75f), maxLines = 2)
+                            Text(k.label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = k.cat.ink)
+                            Text(
+                                k.sub, fontSize = 11.sp, lineHeight = 14.sp, color = k.cat.ink.copy(alpha = 0.72f),
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -207,7 +232,7 @@ private fun EntryEditor(
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())

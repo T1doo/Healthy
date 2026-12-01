@@ -110,7 +110,7 @@ fun SvgIcon(path: String, tint: Color, modifier: Modifier = Modifier, size: Dp =
 
 /** Rounded square tile holding a habit icon. */
 @Composable
-fun IconTile(path: String, color: Color, tint: Color, size: Dp = 40.dp, iconSize: Dp = 20.dp) {
+fun IconTile(path: String, color: Color, tint: Color, size: Dp = 36.dp, iconSize: Dp = 18.dp) {
     Box(
         modifier = Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(tint),
         contentAlignment = Alignment.Center,
@@ -167,7 +167,7 @@ fun Modifier.pressable(
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Card),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card),
         content = content,
     )
 }
