@@ -652,6 +652,5 @@ internal fun ChatPreview(container: AppContainer) {
                 )
             }
         }
-        StickerPanel(container, onSend = {}, onError = {})
     }
 }

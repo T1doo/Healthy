@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -170,7 +171,7 @@ fun TopBar(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? 
             title, style = Type.Section, modifier = Modifier.weight(1f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        Box(Modifier.width(64.dp), contentAlignment = Alignment.CenterEnd) { action?.invoke() }
+        Box(Modifier.widthIn(min = 64.dp), contentAlignment = Alignment.CenterEnd) { action?.invoke() }
     }
 }
 
