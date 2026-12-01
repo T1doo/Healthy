@@ -91,83 +91,127 @@ import kotlin.math.sin
 
 private enum class Motion { Bounce, Pulse, Wiggle, Float, Nod, Shake, Sway }
 
-private data class Builtin(val id: String, val emoji: String, val caption: String, val from: Color, val to: Color, val motion: Motion)
+/** A built-in sticker: one of 豚豚's 3D poses that moves, with a short caption. */
+private data class Builtin(
+    val id: String,
+    val pose: com.familyhealth.app.ui.components.Pose,
+    val caption: String,
+    val ink: Color,
+    val motion: Motion,
+    val listed: Boolean = true,
+)
 
 private val builtins = listOf(
-    Builtin("morning", "☀️", "早上好", Color(0xFFFFD45C), Color(0xFFFF9F43), Motion.Pulse),
-    Builtin("love", "❤️", "爱你哦", Color(0xFFFF8FB1), Color(0xFFFF4F8B), Motion.Pulse),
-    Builtin("cheer", "💪", "加油！", Color(0xFFFFB86B), Color(0xFFFF7A45), Motion.Bounce),
-    Builtin("water", "💧", "喝水啦", Color(0xFF8FD3FF), Color(0xFF3E9BFF), Motion.Float),
-    Builtin("eat", "🍚", "吃饭了吗", Color(0xFFB8E986), Color(0xFF5CC46B), Motion.Wiggle),
-    Builtin("walk", "🏃", "动起来", Color(0xFF7FE0D0), Color(0xFF22B8A7), Motion.Sway),
-    Builtin("great", "👍", "真棒！", Color(0xFFFFE08A), Color(0xFFFFB300), Motion.Bounce),
-    Builtin("ok", "👌", "收到", Color(0xFFA8E6CF), Color(0xFF34C759), Motion.Nod),
-    Builtin("hug", "🤗", "抱抱", Color(0xFFFFC9A8), Color(0xFFFF8A65), Motion.Pulse),
-    Builtin("miss", "🥺", "想你了", Color(0xFFD7C4FF), Color(0xFF9B7BFF), Motion.Shake),
-    Builtin("haha", "😂", "哈哈哈", Color(0xFFFFE27A), Color(0xFFFFC107), Motion.Shake),
-    Builtin("night", "😴", "晚安", Color(0xFF9FA8FF), Color(0xFF5B5FD6), Motion.Float),
+    Builtin("morning", com.familyhealth.app.ui.components.Pose.Wakeup, "早上好", Color(0xFFE08A1E), Motion.Sway),
+    Builtin("hello", com.familyhealth.app.ui.components.Pose.Hello, "你好呀", Color(0xFF4E9A4A), Motion.Wiggle),
+    Builtin("love", com.familyhealth.app.ui.components.Pose.Love, "爱你哦", Color(0xFFE0507A), Motion.Pulse),
+    Builtin("great", com.familyhealth.app.ui.components.Pose.Cheer, "真棒！", Color(0xFFE08A1E), Motion.Bounce),
+    Builtin("cheer", com.familyhealth.app.ui.components.Pose.Exercise, "加油！", Color(0xFFE0632E), Motion.Bounce),
+    Builtin("water", com.familyhealth.app.ui.components.Pose.Drink, "喝水啦", Color(0xFF2F86D9), Motion.Float),
+    Builtin("eat", com.familyhealth.app.ui.components.Pose.Eat, "吃饭了吗", Color(0xFF4E9A4A), Motion.Wiggle),
+    Builtin("medicine", com.familyhealth.app.ui.components.Pose.Medicine, "记得吃药", Color(0xFF8A5CD6), Motion.Nod),
+    Builtin("brush", com.familyhealth.app.ui.components.Pose.Brush, "刷牙啦", Color(0xFF1FA3A3), Motion.Shake),
+    Builtin("walk", com.familyhealth.app.ui.components.Pose.Rehab, "动起来", Color(0xFF1FA38A), Motion.Sway),
+    Builtin("remind", com.familyhealth.app.ui.components.Pose.Reminder, "到点啦", Color(0xFFE0632E), Motion.Shake),
+    Builtin("ok", com.familyhealth.app.ui.components.Pose.Standard, "收到", Color(0xFF4E9A4A), Motion.Nod),
+    Builtin("think", com.familyhealth.app.ui.components.Pose.Think, "让我想想", Color(0xFF6B7280), Motion.Wiggle),
+    Builtin("miss", com.familyhealth.app.ui.components.Pose.Peek, "想你了", Color(0xFF8A5CD6), Motion.Float),
+    Builtin("sleepy", com.familyhealth.app.ui.components.Pose.Sleep, "困了", Color(0xFF5B5FD6), Motion.Float),
+    Builtin("night", com.familyhealth.app.ui.components.Pose.Goodnight, "晚安", Color(0xFF5B5FD6), Motion.Sway),
+    // Older sticker ids, kept so earlier messages still show something sensible.
+    Builtin("hug", com.familyhealth.app.ui.components.Pose.Love, "抱抱", Color(0xFFE0507A), Motion.Pulse, listed = false),
+    Builtin("haha", com.familyhealth.app.ui.components.Pose.Hello, "哈哈哈", Color(0xFFE08A1E), Motion.Shake, listed = false),
 )
 
 fun builtinMeta(id: String): JSONObject = JSONObject().put("src", "builtin").put("id", id)
 
-/** A built-in sticker drawn in Compose: a gradient tile with a moving emoji and floating sparkles. */
+/**
+ * Animated sticker packs shipped inside the app, under assets/stickers/ (see README.md there).
+ * Each pack is a folder of animated WebP or GIF files listed in assets/stickers/packs.json.
+ */
+data class AssetSticker(val id: String, val file: String, val caption: String)
+data class AssetPack(val id: String, val name: String, val cover: String, val items: List<AssetSticker>)
+
+object AssetPacks {
+    @Volatile private var cache: List<AssetPack>? = null
+
+    fun all(context: android.content.Context): List<AssetPack> = cache ?: runCatching {
+        val text = context.assets.open("stickers/packs.json").bufferedReader().use { it.readText() }
+        val arr = org.json.JSONObject(text).getJSONArray("packs")
+        (0 until arr.length()).map { i ->
+            val p = arr.getJSONObject(i)
+            val items = p.getJSONArray("stickers")
+            AssetPack(
+                id = p.getString("id"),
+                name = p.optString("name"),
+                cover = p.optString("cover"),
+                items = (0 until items.length()).map { j ->
+                    val it = items.getJSONObject(j)
+                    AssetSticker(it.getString("id"), it.getString("file"), it.optString("caption"))
+                },
+            )
+        }
+    }.getOrDefault(emptyList()).also { cache = it }
+
+    fun uri(pack: String, file: String) = "file:///android_asset/stickers/$pack/$file"
+    fun meta(pack: String, id: String): JSONObject = JSONObject().put("src", "builtin").put("pack", pack).put("id", id)
+}
+
+/** An animated sticker from a shipped pack, with its caption under it when it has one. */
+@Composable
+fun AssetStickerImage(pack: String, id: String, size: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val item = AssetPacks.all(context).firstOrNull { it.id == pack }?.items?.firstOrNull { it.id == id }
+    if (item == null) { BuiltinSticker("ok", size, modifier); return }
+    AsyncImage(
+        model = AssetPacks.uri(pack, item.file),
+        contentDescription = item.caption.ifBlank { "表情" },
+        contentScale = ContentScale.Fit,
+        modifier = modifier.size(size),
+    )
+}
+
+/** A built-in sticker: 豚豚 moves in a little loop above a caption. */
 @Composable
 fun BuiltinSticker(id: String, size: Dp, modifier: Modifier = Modifier) {
     val b = builtins.firstOrNull { it.id == id } ?: builtins.first()
     val t = rememberInfiniteTransition(label = "sticker")
-    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "phase")
-    val orbit by t.animateFloat(0f, 1f, infiniteRepeatable(tween(5200, easing = LinearEasing)), label = "orbit")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "phase")
     val wave = sin(phase * 2 * PI).toFloat()
     val small = size < 80.dp
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 0.26f))
-            .background(Brush.linearGradient(listOf(b.from, b.to))),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val r = this.size.minDimension
-            repeat(4) { i ->
-                val a = (orbit + i / 4f) * 2 * PI
-                val d = r * (0.32f + 0.06f * i % 2)
-                val c = center + Offset((cos(a) * d).toFloat(), (sin(a) * d * 0.8f).toFloat())
-                drawCircle(Color.White.copy(alpha = 0.35f + 0.15f * (i % 2)), r * (0.025f + 0.01f * (i % 3)), c)
-            }
-        }
-        Text(
-            b.emoji,
-            fontSize = (size.value * 0.42f).sp,
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.width(size)) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(b.pose.res),
+            contentDescription = b.caption,
+            contentScale = ContentScale.Fit,
             modifier = Modifier
-                .padding(bottom = if (small) 8.dp else size * 0.14f)
+                .size(size * if (small) 0.86f else 0.82f)
                 .graphicsLayer {
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                     when (b.motion) {
-                        Motion.Bounce -> { translationY = -kotlin.math.abs(wave) * size.toPx() * 0.1f; val s = 1f + 0.06f * kotlin.math.abs(wave); scaleX = s; scaleY = 2f - s }
-                        Motion.Pulse -> { val s = 1f + 0.1f * wave; scaleX = s; scaleY = s }
-                        Motion.Wiggle -> rotationZ = 12f * wave
-                        Motion.Float -> translationY = wave * size.toPx() * 0.05f
-                        Motion.Nod -> { rotationX = 18f * wave; translationY = wave * 3f }
-                        Motion.Shake -> { translationX = sin(phase * 6 * PI).toFloat() * size.toPx() * 0.03f; rotationZ = 6f * wave }
-                        Motion.Sway -> { translationX = wave * size.toPx() * 0.06f; rotationZ = -8f * wave }
+                        Motion.Bounce -> { translationY = -kotlin.math.abs(wave) * size.toPx() * 0.08f; val q = 1f + 0.05f * (1f - kotlin.math.abs(wave)); scaleX = q; scaleY = 2f - q }
+                        Motion.Pulse -> { val q = 1f + 0.06f * wave; scaleX = q; scaleY = q }
+                        Motion.Wiggle -> rotationZ = 7f * wave
+                        Motion.Float -> translationY = wave * size.toPx() * 0.035f
+                        Motion.Nod -> { scaleY = 1f - 0.04f * kotlin.math.abs(wave); rotationZ = 3f * wave }
+                        Motion.Shake -> { translationX = sin(phase * 6 * PI).toFloat() * size.toPx() * 0.02f; rotationZ = 4f * wave }
+                        Motion.Sway -> { translationX = wave * size.toPx() * 0.04f; rotationZ = -5f * wave }
                     }
                 },
         )
-        if (!small) {
-            Text(
-                b.caption,
-                color = b.to,
-                fontWeight = FontWeight.Bold,
-                fontSize = (size.value * 0.11f).sp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = size * 0.08f)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.92f))
-                    .padding(horizontal = 10.dp, vertical = 2.dp),
-            )
-        } else {
-            Text(b.caption, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp))
-        }
+        Text(
+            b.caption,
+            color = b.ink,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (small) 10.sp else 12.sp,
+            maxLines = 1,
+            modifier = Modifier
+                .offset(y = (-2).dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White)
+                .border(1.dp, b.ink.copy(alpha = 0.18f), RoundedCornerShape(50))
+                .padding(horizontal = if (small) 6.dp else 9.dp, vertical = 1.dp),
+        )
     }
 }
 
@@ -186,14 +230,17 @@ internal fun storageRequest(context: android.content.Context, container: AppCont
 fun StickerMessage(container: AppContainer, meta: JSONObject, modifier: Modifier = Modifier, onLongPress: () -> Unit = {}) {
     val context = LocalContext.current
     val press = Modifier.pointerInput(meta.toString()) { detectTapGestures(onLongPress = { onLongPress() }) }
-    if (meta.optString("src") == "builtin") {
-        BuiltinSticker(meta.optString("id"), 120.dp, modifier.then(press))
+    val pack = meta.optString("pack")
+    if (meta.optString("src") == "builtin" && pack.isNotEmpty() && pack != "tuntun") {
+        AssetStickerImage(pack, meta.optString("id"), 96.dp, modifier.then(press))
+    } else if (meta.optString("src") == "builtin") {
+        BuiltinSticker(meta.optString("id"), 96.dp, modifier.then(press))
     } else {
         AsyncImage(
             model = storageRequest(context, container, meta.optString("bucket", "stickers"), meta.optString("path")),
             contentDescription = "表情",
             contentScale = ContentScale.Fit,
-            modifier = modifier.then(press).size(130.dp).clip(RoundedCornerShape(16.dp)),
+            modifier = modifier.then(press).size(108.dp).clip(RoundedCornerShape(14.dp)),
         )
     }
 }
@@ -240,15 +287,29 @@ fun StickerPanel(container: AppContainer, onSend: (JSONObject) -> Unit, onError:
     }
 
     val installed = packs.filter { it.installed }
+    val assetPacks = remember { AssetPacks.all(context) }
     Column(Modifier.fillMaxWidth().height(290.dp).background(Color.White)) {
         AnimatedContent(tab, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "tab", modifier = Modifier.weight(1f)) { t ->
             val grid = Modifier.fillMaxSize()
             val pad = PaddingValues(12.dp)
             when (t) {
                 "builtin" -> LazyVerticalGrid(GridCells.Fixed(4), grid, contentPadding = pad, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(builtins, key = { it.id }) { b ->
+                    items(builtins.filter { it.listed }, key = { it.id }) { b ->
                         Box(Modifier.aspectRatio(1f).pressable(pressedScale = 0.86f) { onSend(builtinMeta(b.id)) }, contentAlignment = Alignment.Center) {
-                            BuiltinSticker(b.id, 72.dp)
+                            BuiltinSticker(b.id, 66.dp)
+                        }
+                    }
+                }
+                in assetPacks.map { "asset:" + it.id } -> {
+                    val ap = assetPacks.first { "asset:" + it.id == t }
+                    LazyVerticalGrid(GridCells.Fixed(4), grid, contentPadding = pad, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(ap.items, key = { it.id }) { a ->
+                            AsyncImage(
+                                model = AssetPacks.uri(ap.id, a.file),
+                                contentDescription = a.caption,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.aspectRatio(1f).pressable(pressedScale = 0.86f) { onSend(AssetPacks.meta(ap.id, a.id)) },
+                            )
                         }
                     }
                 }
@@ -307,7 +368,12 @@ fun StickerPanel(container: AppContainer, onSend: (JSONObject) -> Unit, onError:
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth().background(Palette.Field).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
-            PanelTab(tab == "builtin", { tab = "builtin" }) { Text("😊", fontSize = 20.sp) }
+            PanelTab(tab == "builtin", { tab = "builtin" }) { com.familyhealth.app.ui.components.TuntunAvatar(26.dp) }
+            assetPacks.forEach { ap ->
+                PanelTab(tab == "asset:" + ap.id, { tab = "asset:" + ap.id }) {
+                    AsyncImage(AssetPacks.uri(ap.id, ap.cover.ifBlank { ap.items.firstOrNull()?.file.orEmpty() }), ap.name, Modifier.size(26.dp), contentScale = ContentScale.Fit)
+                }
+            }
             PanelTab(tab == "mine", { tab = "mine" }) { SvgIcon(STAR, if (tab == "mine") Palette.Ink else Palette.Muted, size = 20.dp) }
             installed.forEach { p ->
                 PanelTab(tab == p.id, { tab = p.id }) {

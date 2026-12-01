@@ -246,6 +246,10 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     onAdd = { openAdd(com.familyhealth.app.data.Entry.TODO, LocalDate.now()) },
                 )
             }
+            if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                // Debug builds only: a sample chat for the screenshot run.
+                composable("chatdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) } }
+            }
             pushed("login") {
                 com.familyhealth.app.ui.account.LoginScreen(
                     container,

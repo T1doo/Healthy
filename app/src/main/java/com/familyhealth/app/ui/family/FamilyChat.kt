@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,7 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -65,6 +68,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import java.time.Instant
 import com.familyhealth.app.AppContainer
 import com.familyhealth.app.cloud.CloudException
 import com.familyhealth.app.cloud.Family
@@ -338,6 +342,12 @@ private fun timeLabel(m: Message): String {
     }
 }
 
+/** My chat bubbles: a fresh leaf green that matches 豚豚's sprout. */
+private val BubbleMine = Brush.verticalGradient(listOf(Color(0xFFD9F2C9), Color(0xFFC6EAB0)))
+private val BubbleTheirs = Brush.verticalGradient(listOf(Color.White, Color.White))
+private val BubbleInk = Color(0xFF1F3A19)
+private val ChatGreen = Color(0xFF5DBB63)
+
 @Composable
 private fun MessageRow(
     m: Message,
@@ -381,21 +391,24 @@ private fun MessageRow(
                 }
                 Message.CHECKIN -> CheckinCard(m, likedBy, me, family, press, onLike)
                 Message.STICKER -> sticker(m.meta, onLongPress)
-                else -> Text(
-                    m.body,
-                    color = if (mine) Color.White else Palette.Ink,
-                    fontSize = 15.sp,
-                    lineHeight = 21.sp,
-                    modifier = press
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = if (mine) 18.dp else 6.dp, topEnd = if (mine) 6.dp else 18.dp,
-                                bottomStart = 18.dp, bottomEnd = 18.dp,
-                            ),
-                        )
-                        .background(if (mine) Palette.Ink else Color.White)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                )
+                else -> {
+                    // Soft rounded bubbles: mine in 豚豚's leaf green, family in white.
+                    val shape = RoundedCornerShape(
+                        topStart = if (mine) 18.dp else 5.dp, topEnd = if (mine) 5.dp else 18.dp,
+                        bottomStart = 18.dp, bottomEnd = 18.dp,
+                    )
+                    Text(
+                        m.body,
+                        color = if (mine) BubbleInk else Palette.Ink,
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
+                        modifier = press
+                            .shadow(if (mine) 0.dp else 1.dp, shape, ambientColor = Color(0x14000000), spotColor = Color(0x14000000))
+                            .clip(shape)
+                            .background(if (mine) BubbleMine else BubbleTheirs)
+                            .padding(horizontal = 13.dp, vertical = 9.dp),
+                    )
+                }
             }
         }
         if (mine) Spacer(Modifier.width(2.dp))
@@ -511,7 +524,7 @@ private fun InputBar(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(44.dp).pressable(pressedScale = 0.88f, onClick = onSticker).clip(CircleShape)
-                .background(if (panelOpen) Palette.Ink else Palette.Field),
+                .background(if (panelOpen) ChatGreen else Palette.Field),
         ) { SvgIcon(IconPaths.MOOD, if (panelOpen) Color.White else Palette.Ink, size = 22.dp) }
         Spacer(Modifier.width(8.dp))
         InputBox(
@@ -523,7 +536,7 @@ private fun InputBar(
         AnimatedVisibility(ready, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(44.dp).pressable(pressedScale = 0.86f, onClick = onSend).clip(CircleShape).background(Palette.Ink),
+                modifier = Modifier.size(44.dp).pressable(pressedScale = 0.86f, onClick = onSend).clip(CircleShape).background(ChatGreen),
             ) { SvgIcon(SEND, Color.White, size = 19.dp, stroke = 2.2f) }
         }
     }
@@ -542,3 +555,42 @@ private fun PhotoViewer(request: ImageRequest, onClose: () -> Unit) {
 }
 
 private const val SEND = "M4 12l16 -8l-6 16l-3 -7zM11 13l9 -9"
+
+/** Sample conversation used only by the debug screenshot run, to review chat styling without an account. */
+@Composable
+internal fun ChatPreview(container: AppContainer) {
+    val me = "me"
+    val family = Family(
+        "demo", "我们家", "",
+        listOf(Member(me, "我", "owner", ""), Member("mom", "妈妈", "member", ""), Member("dad", "爸爸", "member", "")),
+    )
+    val now = Instant.now()
+    fun msg(id: Long, who: String, kind: String, body: String = "", meta: org.json.JSONObject = org.json.JSONObject()) =
+        Message(id, who, kind, body, null, meta, now.minusSeconds(600 - id * 30))
+    val msgs = listOf(
+        msg(1, "mom", Message.TEXT, "早上好呀，今天降温了，出门多穿点"),
+        msg(2, "mom", Message.STICKER, meta = builtinMeta("morning")),
+        msg(3, me, Message.TEXT, "收到～我已经喝了两杯水了"),
+        msg(4, me, Message.STICKER, meta = builtinMeta("water")),
+        msg(5, "dad", Message.TEXT, "中午记得按时吃饭，别又忙忘了"),
+        msg(6, me, Message.TEXT, "好的好的，晚上回家吃饭"),
+        msg(7, "dad", Message.STICKER, meta = builtinMeta("great")),
+    )
+    Column(Modifier.fillMaxSize().background(Palette.Bg)) {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(12.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            items(msgs, key = { it.id }) { m ->
+                MessageRow(
+                    m, mine = m.userId == me, family = family, me = me, likedBy = emptyList(),
+                    photo = { ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(it).build() },
+                    onLike = {}, onOpenImage = {}, onLongPress = {},
+                    sticker = { meta, _ -> StickerMessage(container, meta) },
+                )
+            }
+        }
+        StickerPanel(container, onSend = {}, onError = {})
+    }
+}
