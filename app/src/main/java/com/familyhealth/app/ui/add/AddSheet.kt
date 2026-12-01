@@ -195,6 +195,7 @@ private fun EntryEditor(
     var important by remember { mutableStateOf(base.important) }
     var remind by remember { mutableIntStateOf(base.remind) }
     var lead by remember { mutableIntStateOf(base.lead) }
+    var shared by remember { mutableStateOf(base.shared) }
 
     fun pickDate() {
         val d = if (day.isEmpty()) LocalDate.now() else LocalDate.parse(day)
@@ -265,6 +266,11 @@ private fun EntryEditor(
                 AnimatedVisibility(minute != null && day.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     RemindPicker(remind, { remind = it })
                 }
+                SectionLabel("谁能看到")
+                Segmented(listOf("仅自己", "家人可见"), if (shared) 1 else 0, { shared = it == 1 }, Modifier.fillMaxWidth(), height = 38.dp)
+                AnimatedVisibility(shared, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Text("会出现在群空间里，家人能看到并互相提醒监督", style = Type.Tiny)
+                }
             }
             Entry.EVENT -> {
                 InputBox(title, { title = it }, "什么安排？比如：复查、家庭聚餐", cursor = k.cat.color, fontSize = 17)
@@ -307,6 +313,7 @@ private fun EntryEditor(
                         important = important,
                         remind = if (minute == null) Remind.OFF else remind,
                         lead = if (kind == Entry.EVENT) lead else 0,
+                        shared = kind == Entry.TODO && shared,
                     ),
                 )
             }

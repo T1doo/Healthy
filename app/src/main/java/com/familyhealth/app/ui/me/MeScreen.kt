@@ -98,6 +98,8 @@ fun MeScreen(
     onOpenStats: () -> Unit,
     onOpenAssistant: () -> Unit,
     onLogin: () -> Unit,
+    onOpenGuide: () -> Unit = {},
+    showTitle: Boolean = true,
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
     val scope = rememberCoroutineScope()
@@ -133,7 +135,7 @@ fun MeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "title") {
+        if (showTitle) item(key = "title") {
             Text("我的", style = Type.Title, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp).appear(0))
         }
 

@@ -104,6 +104,8 @@ data class Entry(
     val lead: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val syncedAt: Long? = null,
+    /** A to-do the family can see in 群空间. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val shared: Boolean = false,
 ) {
     val time: LocalTime? get() = minute?.let { LocalTime.of(it / 60, it % 60) }
     val localDate: LocalDate? get() = date.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
@@ -162,6 +164,19 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE kind = 'todo' AND done = 0 AND (date = '' OR date < :today) ORDER BY important DESC, createdAt")
     fun observeOpenTodos(today: String): Flow<List<Entry>>
 
+    /** Every to-do, newest first within each group; the to-do page sorts and groups them. */
+    @Query("SELECT * FROM entries WHERE kind = 'todo' ORDER BY done, CASE WHEN date = '' THEN 1 ELSE 0 END, date, COALESCE(minute, 1440), createdAt DESC")
+    fun observeTodos(): Flow<List<Entry>>
+
+    @Query("SELECT * FROM entries WHERE kind = 'todo' AND done = 0")
+    suspend fun openTodoList(): List<Entry>
+
+    @Query("SELECT * FROM entries WHERE kind = 'todo' AND shared = 1 AND (done = 0 OR date >= :since)")
+    suspend fun sharedTodos(since: String): List<Entry>
+
+    @Query("DELETE FROM entries WHERE kind = 'todo' AND done = 1")
+    suspend fun clearDoneTodos()
+
     @Query("SELECT * FROM entries WHERE remind > 0 AND done = 0 AND date >= :from")
     suspend fun upcomingReminders(from: String): List<Entry>
 
@@ -190,6 +205,10 @@ class PlanRepository(private val habits: HabitDao, private val entries: EntryDao
 
     fun entries(from: LocalDate, to: LocalDate): Flow<List<Entry>> = entries.observeRange(from.toString(), to.toString())
     fun openTodos(today: LocalDate): Flow<List<Entry>> = entries.observeOpenTodos(today.toString())
+    val todos: Flow<List<Entry>> = entries.observeTodos()
+    suspend fun openTodoList() = entries.openTodoList()
+    suspend fun sharedTodos(since: LocalDate) = entries.sharedTodos(since.toString())
+    suspend fun clearDoneTodos() = entries.clearDoneTodos()
     suspend fun entry(id: Long) = entries.get(id)
     suspend fun saveEntry(e: Entry): Long {
         val row = entries.upsert(e.copy(syncedAt = null))

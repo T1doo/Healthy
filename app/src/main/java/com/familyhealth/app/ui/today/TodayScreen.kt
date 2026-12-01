@@ -113,6 +113,7 @@ fun TodayScreen(
     onAdd: (kind: String?, date: LocalDate) -> Unit,
     onEditEntry: (Entry) -> Unit,
     onOpenFamily: () -> Unit = {},
+    onOpenTodos: () -> Unit = {},
 ) {
     val now by rememberNow()
     val today = now.toLocalDate()
@@ -200,6 +201,7 @@ fun TodayScreen(
                     onToggle = { e -> scope.launch { container.plan.setDone(e.id, !e.done) } },
                     onOpen = onEditEntry,
                     onAdd = { onAdd(null, today) },
+                    onOpenTodos = onOpenTodos,
                     modifier = Modifier.appear(2),
                 )
             }
@@ -335,19 +337,38 @@ private fun AgendaCard(
     onToggle: (Entry) -> Unit,
     onOpen: (Entry) -> Unit,
     onAdd: () -> Unit,
+    onOpenTodos: () -> Unit,
     modifier: Modifier,
 ) {
     var showAll by rememberSaveable { mutableStateOf(false) }
+    val todos = items.filter { it.kind == Entry.TODO }
     Card(modifier.animateContentSize(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))) {
-        CardTitle("今日安排", "＋ 添加", onAdd)
+        CardTitle("待办与日程", "全部待办 ›", onOpenTodos)
+        if (todos.isNotEmpty()) {
+            val done = todos.count { it.done }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 6.dp)) {
+                Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Category.Meal.tint)) {
+                    val p by androidx.compose.animation.core.animateFloatAsState(done.toFloat() / todos.size, label = "todoBar")
+                    Box(Modifier.fillMaxWidth(p).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Category.Meal.color))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text("待办 $done/${todos.size}", style = Type.Tiny.copy(color = Category.Meal.ink))
+            }
+        }
         if (items.isEmpty()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp),
+                modifier = Modifier
+                    .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 14.dp)
+                    .fillMaxWidth()
+                    .pressable(pressedScale = 0.98f, onClick = onAdd)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Palette.Field)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
             ) {
-                SvgIcon(IconPaths.CALENDAR, Palette.Off, size = 18.dp)
+                SvgIcon(IconPaths.PLUS, Category.Meal.color, size = 18.dp, stroke = 2.4f)
                 Spacer(Modifier.width(8.dp))
-                Text("今天没有日程和待办，轻松一天", style = Type.Small)
+                Text("今天还没有安排，点这里加一个待办或日程", style = Type.Small)
             }
             return@Card
         }
@@ -359,7 +380,15 @@ private fun AgendaCard(
                 style = Type.Small,
                 modifier = Modifier.fillMaxWidth().pressable { showAll = !showAll }.padding(start = 18.dp, top = 4.dp, bottom = 12.dp),
             )
-        } else Spacer(Modifier.height(8.dp))
+        } else Spacer(Modifier.height(4.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().pressable(onClick = onAdd).padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 14.dp),
+        ) {
+            SvgIcon(IconPaths.PLUS, Palette.Faint, size = 16.dp, stroke = 2.2f)
+            Spacer(Modifier.width(8.dp))
+            Text("添加", style = Type.Small)
+        }
     }
 }
 

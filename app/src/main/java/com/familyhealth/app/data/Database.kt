@@ -67,7 +67,7 @@ interface CheckInDao {
     suspend fun deleteLatest(date: String, itemId: String)
 }
 
-@Database(entities = [CheckIn::class, Habit::class, Entry::class], version = 2, exportSchema = true)
+@Database(entities = [CheckIn::class, Habit::class, Entry::class], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun habits(): HabitDao
@@ -94,9 +94,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v3 lets a to-do be shared with the family. */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `entries` ADD COLUMN `shared` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "healthy.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

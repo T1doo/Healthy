@@ -94,8 +94,8 @@ private data class Tab(val route: String, val label: String, val icon: String)
 private val tabs = listOf(
     Tab("today", "今天", IconPaths.TODAY),
     Tab("calendar", "日历", IconPaths.CALENDAR),
+    Tab("todo", "待办", IconPaths.TODO),
     Tab("family", "家庭", IconPaths.FAMILY),
-    Tab("me", "我的", IconPaths.ME),
 )
 
 class MainActivity : ComponentActivity() {
@@ -161,12 +161,13 @@ private fun App(container: AppContainer) {
                 TodayScreen(
                     container, padding,
                     onOpenWater = { nav.navigate("water") },
-                    onOpenMe = { nav.navigateTab("me") },
+                    onOpenMe = { nav.navigate("me") },
                     onOpenAssistant = { nav.navigate("assistant") },
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                     onOpenFamily = { nav.navigateTab("family") },
+                    onOpenTodos = { nav.navigateTab("todo") },
                 )
             }
             composable("calendar") {
@@ -178,14 +179,26 @@ private fun App(container: AppContainer) {
                 )
             }
             composable("family") { FamilyScreen(container, padding, onLogin = { nav.navigate("login") }) }
-            composable("me") {
-                MeScreen(
+            composable("todo") {
+                com.familyhealth.app.ui.todo.TodoScreen(
                     container, padding,
-                    onOpenHabits = { nav.navigate("habits") },
-                    onOpenStats = { nav.navigate("stats") },
-                    onOpenAssistant = { nav.navigate("assistant") },
-                    onLogin = { nav.navigate("login") },
+                    onEdit = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
+                    onAdd = { openAdd(com.familyhealth.app.data.Entry.TODO, LocalDate.now()) },
                 )
+            }
+            pushed("me") {
+                Column(Modifier.fillMaxSize().background(Palette.Bg)) {
+                    com.familyhealth.app.ui.components.TopBar("我的", onBack = { nav.popBackStack() })
+                    MeScreen(
+                        container, PaddingValues(0.dp),
+                        onOpenHabits = { nav.navigate("habits") },
+                        onOpenStats = { nav.navigate("stats") },
+                        onOpenAssistant = { nav.navigate("assistant") },
+                        onLogin = { nav.navigate("login") },
+                        onOpenGuide = { nav.navigate("guide") },
+                        showTitle = false,
+                    )
+                }
             }
             pushed("login") {
                 com.familyhealth.app.ui.account.LoginScreen(
