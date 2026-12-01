@@ -101,6 +101,14 @@ private val tabs = listOf(
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    /** A page to open when a notification launched the app, like the daily summary. */
+    private val openRoute = mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openRoute.value = intent.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -112,6 +120,7 @@ class MainActivity : ComponentActivity() {
         ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
 
         val container = (application as HealthyApp).container
+        openRoute.value = intent?.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle(null)
             val habits by container.plan.allHabits.collectAsStateWithLifecycle(null)
@@ -124,7 +133,7 @@ class MainActivity : ComponentActivity() {
                 Reminders.rescheduleAll(applicationContext)
             }
             HealthyTheme(fontScale = settings?.fontSize?.scale ?: 1f) {
-                if (settings != null) App(container)
+                if (settings != null) App(container, openRoute)
                 else Box(Modifier.fillMaxSize().background(Palette.Bg))
             }
         }
@@ -132,8 +141,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(container: AppContainer) {
+private fun App(container: AppContainer, openRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
+    LaunchedEffect(openRoute.value) {
+        val r = openRoute.value ?: return@LaunchedEffect
+        openRoute.value = null
+        nav.navigate(r) { launchSingleTop = true }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "today"
     val showBar = route in tabs.map { it.route }

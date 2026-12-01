@@ -80,7 +80,7 @@ data class SharedCheck(
         .put("updated_at", Instant.now().toString())
 }
 
-class CloudException(message: String) : Exception(message)
+class CloudException(message: String, val code: Int = 0) : Exception(message)
 
 /**
  * Talks to the family server over plain HTTPS: sign-in, the family group, chat, photos and
@@ -90,7 +90,7 @@ class Cloud(context: Context) {
     private val prefs = context.getSharedPreferences("cloud", Context.MODE_PRIVATE)
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
     private val refreshLock = Mutex()
@@ -302,6 +302,20 @@ class Cloud(context: Context) {
         }
     }
 
+    /* ---------- assistant ---------- */
+
+    /**
+     * Asks the shared AI model. [history] is (role, text) with role "user" or "assistant".
+     * Throws [CloudException] with code 503 when the owner has not configured a model yet.
+     */
+    suspend fun askAssistant(history: List<Pair<String, String>>, context: JSONObject): String {
+        val arr = JSONArray()
+        history.forEach { (role, content) -> arr.put(JSONObject().put("role", role).put("content", content)) }
+        val body = JSONObject().put("messages", arr).put("context", context)
+        val res = JSONObject(request("POST", "/functions/v1/assistant", body.toString()))
+        return res.optString("reply").trim().ifEmpty { throw CloudException("小助手没有回答，再问一次试试") }
+    }
+
     /* ---------- plumbing ---------- */
 
     private fun emailFor(phone: String) = "p$phone@phone.familyhealth.app"
@@ -391,7 +405,7 @@ class Cloud(context: Context) {
                     val text = res.body?.string().orEmpty()
                     if (res.isSuccessful) return@withContext text
                     if (res.code == 401 && token != null) throw Unauthorized(text)
-                    throw CloudException(friendly(res.code, text))
+                    throw CloudException(friendly(res.code, text), res.code)
                 }
             } catch (e: IOException) {
                 throw CloudException("网络不太好，稍后再试")
