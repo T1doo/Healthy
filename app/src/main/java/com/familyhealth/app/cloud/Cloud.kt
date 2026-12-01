@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -55,8 +57,23 @@ data class Message(
         const val TEXT = "text"
         const val IMAGE = "image"
         const val CHECKIN = "checkin"
+        const val STICKER = "sticker"
     }
 }
+
+/** A sticker image in storage: the person's own ([bucket] "stickers") or from an official pack. */
+data class Sticker(val id: String, val bucket: String, val path: String) {
+    fun meta(): JSONObject = JSONObject().put("src", "img").put("bucket", bucket).put("path", path)
+}
+
+data class StickerPack(
+    val id: String,
+    val name: String,
+    val description: String,
+    val cover: String?,
+    val installed: Boolean,
+    val stickers: List<Sticker>,
+)
 
 /** One person's progress on one item for one day, as shared with the family. */
 data class SharedCheck(
@@ -247,6 +264,137 @@ class Cloud(context: Context) {
         val path = "${f.id}/${UUID.randomUUID()}.jpg"
         request("POST", "/storage/v1/object/photos/$path", body = jpeg.toRequestBody("image/jpeg".toMediaType()))
         return post(Message.IMAGE, caption, path, JSONObject())
+    }
+
+    /* ---------- realtime ---------- */
+
+    /**
+     * Emits whenever the family's chat changes (new message, recall, like), using Supabase
+     * Realtime over a websocket. Reconnects with backoff; callers keep a slow poll as a safety net.
+     */
+    fun chatChanges(familyId: String): kotlinx.coroutines.flow.Flow<String> = kotlinx.coroutines.flow.callbackFlow {
+        var socket: okhttp3.WebSocket? = null
+        var ref = 0
+        val job = launch {
+            var backoff = 2_000L
+            while (true) {
+                val token = runCatching { freshToken() }.getOrNull()
+                if (token == null) { kotlinx.coroutines.delay(10_000); continue }
+                val closed = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val url = CloudConfig.URL.replace("https://", "wss://") +
+                    "/realtime/v1/websocket?apikey=${CloudConfig.ANON_KEY}&vsn=1.0.0"
+                socket = http.newWebSocket(Request.Builder().url(url).build(), object : okhttp3.WebSocketListener() {
+                    override fun onOpen(webSocket: okhttp3.WebSocket, response: okhttp3.Response) {
+                        backoff = 2_000L
+                        val changes = JSONArray()
+                            .put(JSONObject().put("event", "*").put("schema", "public").put("table", "messages").put("filter", "family_id=eq.$familyId"))
+                            .put(JSONObject().put("event", "*").put("schema", "public").put("table", "likes"))
+                        val join = JSONObject()
+                            .put("topic", "realtime:family-$familyId").put("event", "phx_join").put("ref", (++ref).toString())
+                            .put("payload", JSONObject().put("config", JSONObject().put("postgres_changes", changes)).put("access_token", token))
+                        webSocket.send(join.toString())
+                    }
+                    override fun onMessage(webSocket: okhttp3.WebSocket, text: String) {
+                        val o = runCatching { JSONObject(text) }.getOrNull() ?: return
+                        if (o.optString("event") == "postgres_changes") {
+                            val table = o.optJSONObject("payload")?.optJSONObject("data")?.optString("table").orEmpty()
+                            trySend(table)
+                        }
+                    }
+                    override fun onClosed(webSocket: okhttp3.WebSocket, code: Int, reason: String) { closed.complete(Unit) }
+                    override fun onFailure(webSocket: okhttp3.WebSocket, t: Throwable, response: okhttp3.Response?) { closed.complete(Unit) }
+                })
+                // Heartbeat until the socket drops.
+                val beat = launch {
+                    while (true) {
+                        kotlinx.coroutines.delay(25_000)
+                        socket?.send(JSONObject().put("topic", "phoenix").put("event", "heartbeat").put("payload", JSONObject()).put("ref", (++ref).toString()).toString())
+                    }
+                }
+                closed.await()
+                beat.cancel()
+                kotlinx.coroutines.delay(backoff)
+                backoff = (backoff * 2).coerceAtMost(60_000)
+            }
+        }
+        awaitClose {
+            job.cancel()
+            socket?.close(1000, null)
+        }
+    }
+
+    /* ---------- stickers ---------- */
+
+    suspend fun sendSticker(meta: JSONObject): Message = post(Message.STICKER, "[表情]", null, meta)
+
+    /** Signed-in URL for any private storage object; pair with [photoHeaders]. */
+    fun storageUrl(bucket: String, path: String) = "${CloudConfig.URL}/storage/v1/object/authenticated/$bucket/$path"
+
+    suspend fun myStickers(): List<Sticker> {
+        val arr = JSONArray(request("GET", "/rest/v1/stickers?select=id,path&order=created_at.desc&limit=300"))
+        return (0 until arr.length()).map { arr.getJSONObject(it).let { o -> Sticker(o.getString("id"), "stickers", o.getString("path")) } }
+    }
+
+    /** Uploads an image or GIF to the person's own sticker collection. */
+    suspend fun addSticker(bytes: ByteArray, mime: String): Sticker {
+        val uid = userId ?: throw CloudException("请先登录")
+        if (bytes.size > 2 * 1024 * 1024) throw CloudException("表情太大了，请选 2MB 以内的图片")
+        val ext = when (mime) { "image/gif" -> "gif"; "image/png" -> "png"; "image/webp" -> "webp"; else -> "jpg" }
+        val path = "$uid/${UUID.randomUUID()}.$ext"
+        request("POST", "/storage/v1/object/stickers/$path", body = bytes.toRequestBody(mime.toMediaType()))
+        val row = JSONObject().put("user_id", uid).put("path", path).put("mime", mime)
+        val o = JSONArray(request("POST", "/rest/v1/stickers", row.toString(), prefer = "return=representation")).getJSONObject(0)
+        return Sticker(o.getString("id"), "stickers", path)
+    }
+
+    suspend fun removeSticker(s: Sticker) {
+        request("DELETE", "/rest/v1/stickers?id=eq.${s.id}")
+        runCatching { request("DELETE", "/storage/v1/object/stickers/${s.path}") }
+    }
+
+    /** Downloads a stored image, for saving a chat photo or sticker into the person's own collection. */
+    suspend fun download(bucket: String, path: String): Pair<ByteArray, String> = withContext(Dispatchers.IO) {
+        val token = freshToken() ?: throw CloudException("请先登录")
+        val req = Request.Builder().url(storageUrl(bucket, path))
+            .header("apikey", CloudConfig.ANON_KEY).header("Authorization", "Bearer $token").build()
+        try {
+            http.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw CloudException("图片下载失败", res.code)
+                val mime = res.header("Content-Type")?.substringBefore(';') ?: "image/jpeg"
+                (res.body?.bytes() ?: ByteArray(0)) to mime
+            }
+        } catch (e: IOException) {
+            throw CloudException("网络不太好，稍后再试")
+        }
+    }
+
+    /** Official packs in the store, each with its stickers and whether this person installed it. */
+    suspend fun stickerPacks(): List<StickerPack> {
+        val packs = JSONArray(request("GET", "/rest/v1/sticker_packs?published=is.true&order=sort,created_at"))
+        if (packs.length() == 0) return emptyList()
+        val mine = JSONArray(request("GET", "/rest/v1/user_packs?select=pack_id"))
+        val installed = (0 until mine.length()).map { mine.getJSONObject(it).getString("pack_id") }.toSet()
+        val items = JSONArray(request("GET", "/rest/v1/pack_stickers?select=id,pack_id,path&order=sort&limit=2000"))
+        val byPack = (0 until items.length()).map { items.getJSONObject(it) }
+            .groupBy({ it.getString("pack_id") }) { Sticker(it.getString("id"), "sticker-packs", it.getString("path")) }
+        return (0 until packs.length()).map { i ->
+            val o = packs.getJSONObject(i)
+            val id = o.getString("id")
+            StickerPack(
+                id, o.optString("name"), o.optString("description"),
+                if (o.isNull("cover_path")) null else o.getString("cover_path"),
+                id in installed, byPack[id].orEmpty(),
+            )
+        }
+    }
+
+    suspend fun setPackInstalled(packId: String, on: Boolean) {
+        val uid = userId ?: throw CloudException("请先登录")
+        if (on) {
+            request("POST", "/rest/v1/user_packs?on_conflict=user_id,pack_id", JSONObject().put("user_id", uid).put("pack_id", packId).toString(), prefer = "resolution=ignore-duplicates")
+        } else {
+            request("DELETE", "/rest/v1/user_packs?user_id=eq.$uid&pack_id=eq.$packId")
+        }
     }
 
     suspend fun sendCheckin(meta: JSONObject, text: String): Message = post(Message.CHECKIN, text, null, meta)

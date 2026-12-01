@@ -103,12 +103,21 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
     var viewer by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<Message?>(null) }
     var hasOlder by remember { mutableStateOf(true) }
+    var panel by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<Message?>(null) }
+    val poke = remember { kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+    var live by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
 
     fun addAll(new: List<Message>) {
         val known = messages.map { it.id }.toHashSet()
         messages.addAll(new.filter { it.id !in known })
         messages.sortBy { it.id }
+    }
+
+    // Realtime pushes wake the loop below at once; polling stays as a slow safety net.
+    LaunchedEffect(family.id) {
+        cloud.chatChanges(family.id).collect { live = true; poke.trySend(Unit) }
     }
 
     LaunchedEffect(family.id) {
@@ -124,7 +133,7 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                 error = e.message
             }
             loaded = true
-            delay(4000)
+            kotlinx.coroutines.withTimeoutOrNull(if (live) 30_000L else 5_000L) { poke.receive() }
         }
     }
 
@@ -172,6 +181,29 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
         }
     }
 
+    fun sendSticker(meta: org.json.JSONObject) {
+        scope.launch {
+            try { addAll(listOf(cloud.sendSticker(meta))) } catch (e: CloudException) { error = e.message }
+        }
+    }
+
+    /** Saves a chat photo or sticker into the person's own sticker collection. */
+    fun collect(m: Message) {
+        val (bucket, path) = when (m.kind) {
+            Message.IMAGE -> "photos" to (m.imagePath ?: return)
+            else -> m.meta.optString("bucket", "stickers") to m.meta.optString("path")
+        }
+        scope.launch {
+            try {
+                val (bytes, mime) = cloud.download(bucket, path)
+                cloud.addSticker(bytes, mime)
+                error = "已添加到我的表情 ⭐"
+                delay(1800)
+                if (error == "已添加到我的表情 ⭐") error = null
+            } catch (e: CloudException) { error = e.message }
+        }
+    }
+
     fun toggleLike(m: Message) {
         val now = likes[m.id].orEmpty()
         val on = me !in now
@@ -183,6 +215,7 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
     val ime = with(density) { WindowInsets.ime.getBottom(density).toDp() }
     val bottom = maxOf(contentPadding.calculateBottomPadding(), ime)
     val newestFirst = messages.asReversed()
+    LaunchedEffect(ime > 0.dp) { if (ime > 0.dp) panel = false }
 
     Column(Modifier.fillMaxSize().padding(bottom = bottom)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -209,7 +242,14 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                                 photo = { path -> photoRequest(context, container, path) },
                                 onLike = { toggleLike(m) },
                                 onOpenImage = { viewer = it },
-                                onLongPress = { if (m.userId == me) deleting = m },
+                                onLongPress = {
+                                    val collectable = m.kind == Message.IMAGE || (m.kind == Message.STICKER && m.meta.optString("src") == "img")
+                                    when {
+                                        collectable -> menu = m
+                                        m.userId == me -> deleting = m
+                                    }
+                                },
+                                sticker = { meta, onLong -> StickerMessage(container, meta, onLongPress = onLong) },
                             )
                         }
                     }
@@ -222,12 +262,38 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                 )
             }
         }
+        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         InputBar(
             text = text,
             onText = { text = it },
             sending = sending,
+            panelOpen = panel,
             onPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onSticker = { panel = !panel; if (panel) keyboard?.hide() },
             onSend = { send(text) },
+        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = panel && ime == 0.dp,
+            enter = androidx.compose.animation.expandVertically() + fadeIn(),
+            exit = androidx.compose.animation.shrinkVertically() + fadeOut(),
+        ) {
+            StickerPanel(container, onSend = ::sendSticker, onError = { error = it })
+        }
+    }
+
+    menu?.let { m ->
+        AlertDialog(
+            onDismissRequest = { menu = null },
+            title = { Text(if (m.kind == Message.IMAGE) "这张图片" else "这个表情") },
+            text = { Text("收藏后可以在表情面板「我的」里找到。") },
+            confirmButton = {
+                TextButton(onClick = { menu = null; collect(m) }) { Text("收藏为表情", color = Palette.Ink) }
+            },
+            dismissButton = {
+                if (m.userId == me) TextButton(onClick = { menu = null; deleting = m }) { Text("撤回", color = Palette.Danger) }
+                else TextButton(onClick = { menu = null }) { Text("取消", color = Palette.Muted) }
+            },
+            containerColor = Color.White,
         )
     }
 
@@ -283,6 +349,7 @@ private fun MessageRow(
     onLike: () -> Unit,
     onOpenImage: (String) -> Unit,
     onLongPress: () -> Unit,
+    sticker: @Composable (org.json.JSONObject, () -> Unit) -> Unit,
 ) {
     val member = family.member(m.userId)
     val name = member?.name ?: "家人"
@@ -313,6 +380,7 @@ private fun MessageRow(
                     )
                 }
                 Message.CHECKIN -> CheckinCard(m, likedBy, me, family, press, onLike)
+                Message.STICKER -> sticker(m.meta, onLongPress)
                 else -> Text(
                     m.body,
                     color = if (mine) Color.White else Palette.Ink,
@@ -427,7 +495,10 @@ private fun EmptyChat(onGreet: (String) -> Unit) {
 }
 
 @Composable
-private fun InputBar(text: String, onText: (String) -> Unit, sending: Boolean, onPhoto: () -> Unit, onSend: () -> Unit) {
+private fun InputBar(
+    text: String, onText: (String) -> Unit, sending: Boolean, panelOpen: Boolean,
+    onPhoto: () -> Unit, onSticker: () -> Unit, onSend: () -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.Bottom,
         modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 10.dp, vertical = 8.dp),
@@ -436,6 +507,12 @@ private fun InputBar(text: String, onText: (String) -> Unit, sending: Boolean, o
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(44.dp).pressable(pressedScale = 0.88f, onClick = onPhoto).clip(CircleShape).background(Palette.Field),
         ) { SvgIcon(IconPaths.CAMERA, Palette.Ink, size = 21.dp) }
+        Spacer(Modifier.width(6.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(44.dp).pressable(pressedScale = 0.88f, onClick = onSticker).clip(CircleShape)
+                .background(if (panelOpen) Palette.Ink else Palette.Field),
+        ) { SvgIcon(IconPaths.MOOD, if (panelOpen) Color.White else Palette.Ink, size = 22.dp) }
         Spacer(Modifier.width(8.dp))
         InputBox(
             text, onText, if (sending) "发送中…" else "说点什么…",
