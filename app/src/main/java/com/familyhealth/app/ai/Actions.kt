@@ -79,7 +79,7 @@ object Action {
         "todo", "event" -> listOf("title" to "内容", "date" to "日期 (yyyy-MM-dd)", "time" to "时间 (HH:mm)")
         "todo_update" -> listOf("title" to "内容", "date" to "日期 (yyyy-MM-dd)", "time" to "时间 (HH:mm)")
         "habit", "habit_update" -> listOf("name" to "名字", "times" to "提醒时间，用逗号分开", "every" to "或每隔几分钟提醒")
-        "checkin" -> listOf("foods" to "吃了什么，用顿号分开", "note" to "备注", "value" to "心情 0-100")
+        "checkin" -> listOf("foods" to "吃了什么，用顿号分开", "note" to "备注", "value" to "心情 0-150（100 是开心）")
         "water" -> listOf("ml" to "毫升")
         "note", "diary", "family_message" -> listOf("text" to "内容")
         else -> emptyList()

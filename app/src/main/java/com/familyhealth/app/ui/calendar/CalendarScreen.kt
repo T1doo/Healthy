@@ -109,6 +109,7 @@ fun CalendarScreen(
 
     val dayChecks by remember(selected) { container.repository.day(selected) }.collectAsStateWithLifecycle(emptyList())
     val dayEntries by remember(selected) { container.plan.entries(selected, selected) }.collectAsStateWithLifecycle(emptyList())
+    val waterGoal by remember { container.settings.settings }.collectAsStateWithLifecycle(com.familyhealth.app.data.Settings())
 
     LazyColumn(
         contentPadding = PaddingValues(
@@ -202,6 +203,7 @@ fun CalendarScreen(
                     onToggleTodo = { e -> scope.launch { container.plan.setDone(e.id, !e.done) } },
                     onOpenEntry = onEditEntry,
                     onAdd = { onAdd(null, d) },
+                    waterGoal = waterGoal.waterGoalMl,
                 )
             }
         }
@@ -393,9 +395,14 @@ private fun DayDetail(
     onToggleTodo: (Entry) -> Unit,
     onOpenEntry: (Entry) -> Unit,
     onAdd: () -> Unit,
+    waterGoal: Int,
 ) {
     val tasks = tasksFor(habits, checks, date)
     val future = date.isAfter(today)
+    // Water counts as one check-in, the same way the Today page counts it.
+    val water = habits.firstOrNull { it.isWater && it.enabled }
+    val waterMl = checks.filter { it.itemId == com.familyhealth.app.data.Habits.WATER }.sumOf { it.value }
+    val waterDone = water != null && waterMl >= waterGoal
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp)) {
@@ -439,9 +446,10 @@ private fun DayDetail(
                 }
             }
             // Check-ins: filled chips for done, outlined for missed or upcoming.
-            val doneCount = tasks.count { it.done }
+            val doneCount = tasks.count { it.done } + if (waterDone) 1 else 0
+            val total = tasks.size + if (water != null) 1 else 0
             Text(
-                if (future) "这天要打卡 ${tasks.size} 项" else "打卡 $doneCount/${tasks.size}",
+                if (future) "这天要打卡 $total 项" else "打卡 $doneCount/$total",
                 style = Type.Small, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp),
             )
             FlowRow(
@@ -469,7 +477,27 @@ private fun DayDetail(
                         )
                     }
                 }
-                if (tasks.isEmpty()) Text("这天没有打卡项目", style = Type.Tiny)
+                if (water != null) {
+                    val c = Category.Water
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(if (waterDone) c.tint else Palette.Field)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        if (waterDone) {
+                            SvgIcon(IconPaths.CHECK, c.color, size = 12.dp, stroke = 3f)
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Text(
+                            if (waterMl > 0) "喝水 $waterMl ml" else "喝水",
+                            fontSize = 12.sp, color = if (waterDone || waterMl > 0) c.ink else Palette.Faint,
+                            fontWeight = if (waterDone) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+                if (tasks.isEmpty() && water == null) Text("这天没有打卡项目", style = Type.Tiny)
             }
         }
 

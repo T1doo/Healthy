@@ -697,6 +697,7 @@ class Cloud(context: Context) {
     /** @豚豚 in the family chat: the server answers from the family's shared data and posts the reply. */
     suspend fun askTuntunInGroup(question: String, replyTo: Long?): Message {
         val body = JSONObject().put("mode", "group").put("question", question)
+            .put("tz", java.time.ZoneId.systemDefault().id)
         if (replyTo != null) body.put("reply_to", replyTo)
         return parseMessage(assistant(body).getJSONObject("message"))
     }

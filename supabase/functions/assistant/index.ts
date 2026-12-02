@@ -145,8 +145,22 @@ async function memorize(body: MemorizeBody, provider: string, base: string, key:
 }
 
 /** Everything 豚豚 may read in a family: recent chat plus what each member chose to share. */
-async function familyContext(db: ReturnType<typeof createClient>, familyId: string) {
-  const since = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+/** "yyyy-MM-dd HH:mm" (or just the date) in the family's own time zone, not UTC. */
+function localTime(at: Date | string, tz: string, dateOnly = false): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(at)).map((p) => [p.type, p.value]));
+  const day = `${parts.year}-${parts.month}-${parts.day}`;
+  return dateOnly ? day : `${day} ${parts.hour}:${parts.minute}`;
+}
+
+function zoneOf(tz: unknown): string {
+  const z = typeof tz === "string" && tz ? tz : "Asia/Shanghai";
+  try { new Intl.DateTimeFormat("en", { timeZone: z }); return z; } catch { return "Asia/Shanghai"; }
+}
+
+async function familyContext(db: ReturnType<typeof createClient>, familyId: string, tz: string) {
+  const since = localTime(new Date(Date.now() - 7 * 864e5), tz, true);
   const [members, chat, checkins, todos] = await Promise.all([
     db.from("family_members").select("user_id, role, profiles(name)").eq("family_id", familyId),
     db.from("messages").select("user_id, kind, body, meta, created_at, recalled_at").eq("family_id", familyId).order("id", { ascending: false }).limit(60),
@@ -157,7 +171,7 @@ async function familyContext(db: ReturnType<typeof createClient>, familyId: stri
   for (const m of members.data ?? []) names.set(m.user_id, (m as any).profiles?.name || "家人");
   const who = (id: string) => names.get(id) ?? "家人";
   const lines = (chat.data ?? []).reverse().filter((m: any) => !m.recalled_at).map((m: any) => {
-    const t = String(m.created_at).slice(5, 16).replace("T", " ");
+    const t = localTime(m.created_at, tz).slice(5);
     const text = m.kind === "text" ? m.body
       : m.kind === "ai" ? `（豚豚）${m.body}`
       : m.kind === "image" ? "[图片]"
@@ -175,7 +189,7 @@ async function familyContext(db: ReturnType<typeof createClient>, familyId: stri
       todos: (todos.data ?? []).filter((t: any) => t.user_id === id).map((t: any) => ({ title: t.title, day: t.day, done: t.done, important: t.important })),
     };
   }
-  return { now: new Date().toISOString(), chat: lines, members: byMember, names };
+  return { now: localTime(new Date(), tz), chat: lines, members: byMember, names };
 }
 
 function extraBody(root: string): Record<string, unknown> {
@@ -316,7 +330,7 @@ Deno.serve(async (req: Request) => {
   return new Response(out, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
 });
 
-type GroupBody = { question?: string; reply_to?: number };
+type GroupBody = { question?: string; reply_to?: number; tz?: string };
 
 /** @豚豚 in the family chat: read the family's shared data, answer, and post the answer into the chat. */
 async function groupReply(
@@ -329,7 +343,7 @@ async function groupReply(
   const db = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
   const { data: fam } = await db.from("family_members").select("family_id").eq("user_id", uid).maybeSingle();
   if (!fam) return json(403, { error: "no_family", message: "先加入一个家庭吧" });
-  const ctx = await familyContext(db, fam.family_id);
+  const ctx = await familyContext(db, fam.family_id, zoneOf(body.tz));
   const asker = ctx.names.get(uid) ?? "家人";
   const system = `${PERSONA}${GROUP_RULES}\n\n家庭数据：${JSON.stringify({ now: ctx.now, members: ctx.members }).slice(0, 12000)}\n\n最近群聊：\n${ctx.chat.join("\n").slice(-8000)}`;
   let res: Response;
@@ -345,9 +359,15 @@ async function groupReply(
   reply = reply.replace(/\[\[sticker:[a-z]+\]\]/g, "").trim();
   const meta: Record<string, unknown> = { bot: "tuntun", asker: uid };
   if (sticker) meta.sticker = sticker;
+  // Only reply to a message in the asker's own family.
+  let replyTo: number | null = null;
+  if (typeof body.reply_to === "number") {
+    const { data: target } = await db.from("messages").select("id").eq("id", body.reply_to).eq("family_id", fam.family_id).maybeSingle();
+    replyTo = target ? body.reply_to : null;
+  }
   const { data: msg, error } = await admin.from("messages").insert({
-    family_id: fam.family_id, user_id: uid, kind: "ai", body: reply, meta,
-    reply_to: typeof body.reply_to === "number" ? body.reply_to : null,
+    family_id: fam.family_id, user_id: uid, kind: "ai", body: reply.slice(0, 2000), meta,
+    reply_to: replyTo,
   }).select().single();
   if (error) return json(500, { error: "post", message: "豚豚的回答没发出去" });
   return json(200, { message: msg });

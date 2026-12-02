@@ -49,9 +49,7 @@ back
 
 # 3. Water: two cups from Today.
 restart
-adb exec-out uiautomator dump /dev/tty > /tmp/ui.xml
-tap "喝了一杯" || tap "+"
-sleep 1; tap "喝了一杯" || true
+tap "喝了一杯"; sleep 1; tap "喝了一杯"
 shot 04-water-after 3
 
 # 4. Mood (scroll down to the evening items).
@@ -60,17 +58,16 @@ tap "心情" && shot 05-mood-sheet 3
 back
 shot 06-today-after-checkins 2
 
-# 5. Bell on a check-in: change its reminder.
-restart
-tap "提醒" 2 || true
-shot 07-bell-sheet 3
-back
-
 # 6. Add a to-do from Today.
+restart
 scroll; scroll
 tap "今天还没有安排" || tap "添加"
 shot 08-add-sheet 3
-back
+
+# 6b. Calendar day detail shows water like Today does.
+restart calendar
+shot 07-calendar-day 2
+scroll; shot 07b-calendar-day-scrolled 2
 
 # 7. Notes tab, then the diary tab.
 restart notes

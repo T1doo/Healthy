@@ -62,6 +62,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -738,7 +741,8 @@ private fun WaterCard(ml: Int, goal: Int, cupMl: Int, onOpen: () -> Unit, onAdd:
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(48.dp)
+                    .semantics { contentDescription = "喝了一杯"; role = Role.Button }
                     .pressable(pressedScale = 0.85f, onClick = onAdd)
                     .clip(CircleShape)
                     .background(Category.Water.color),

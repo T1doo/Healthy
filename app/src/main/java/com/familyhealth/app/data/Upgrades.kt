@@ -11,5 +11,12 @@ object Upgrades {
             if (c.plan.habit("mood")?.enabled == false) c.plan.setHabitEnabled("mood", true)
             c.settings.setUpgradedTo(1)
         }
+        if (done < 2) {
+            // "睡觉" used to ask the same question as "心情"; give it its own line, unless the person changed it.
+            c.plan.habit("sleep")?.takeIf { it.prompt == "今天过得怎么样？" }?.let {
+                c.plan.saveHabit(it.copy(prompt = "该睡啦，放下手机早点休息"))
+            }
+            c.settings.setUpgradedTo(2)
+        }
     }
 }

@@ -299,7 +299,7 @@ object BuiltIns {
         "dinner" to "晚饭吃了什么？",
         Habits.GUT to "今天顺畅吗？",
         "mood" to "今天心情怎么样？",
-        "sleep" to "今天过得怎么样？",
+        "sleep" to "该睡啦，放下手机早点休息",
         "fruit" to "吃了哪些水果蔬菜？",
         "weight" to "今天多少斤？",
         "med" to "吃了什么药？",
