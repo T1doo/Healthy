@@ -29,7 +29,23 @@ data class Settings(
     val cupMl: Int = 200,
     val waterGoalMl: Int = 1500,
     val fontSize: FontSize = FontSize.Normal,
+    /** See [com.familyhealth.app.ui.components.Avatars] for the format. */
+    val avatar: String = "",
+    /** The one switch that pauses every reminder. */
+    val remindersOn: Boolean = true,
+    /** How a reminder that is switched on for the first time alerts: [Remind.NOTIFY] or [Remind.RING]. */
+    val defaultRemind: Int = Remind.NOTIFY,
+    /** Quiet hours, minutes of the day; notifications are held back, ring-mode items still ring. */
+    val quietOn: Boolean = false,
+    val quietFrom: Int = 22 * 60,
+    val quietTo: Int = 7 * 60,
 ) {
+    /** True when [minute] of the day falls in quiet hours. */
+    fun isQuiet(minute: Int): Boolean {
+        if (!quietOn || quietFrom == quietTo) return false
+        return if (quietFrom < quietTo) minute in quietFrom until quietTo else minute >= quietFrom || minute < quietTo
+    }
+
     fun timeOf(item: DailyItem): LocalTime = times[item.id] ?: item.defaultTime
 
     /** Items shown on 今天, ordered by their reminder time. */
@@ -46,6 +62,14 @@ class SettingsStore(private val context: Context) {
         val cup = intPreferencesKey("cup_ml")
         val goal = intPreferencesKey("water_goal_ml")
         val font = stringPreferencesKey("font_size")
+        val avatar = stringPreferencesKey("avatar")
+        val remindersOn = androidx.datastore.preferences.core.booleanPreferencesKey("reminders_on")
+        val defaultRemind = intPreferencesKey("default_remind")
+        val quietOn = androidx.datastore.preferences.core.booleanPreferencesKey("quiet_on")
+        val quietFrom = intPreferencesKey("quiet_from")
+        val quietTo = intPreferencesKey("quiet_to")
+        val permsAsked = androidx.datastore.preferences.core.booleanPreferencesKey("perms_asked")
+        val upgraded = intPreferencesKey("upgraded_to")
         fun time(itemId: String) = intPreferencesKey("time_$itemId")
     }
 
@@ -59,6 +83,12 @@ class SettingsStore(private val context: Context) {
             cupMl = p[Keys.cup] ?: 200,
             waterGoalMl = p[Keys.goal] ?: 1500,
             fontSize = p[Keys.font]?.let { v -> FontSize.entries.firstOrNull { it.name == v } } ?: FontSize.Normal,
+            avatar = p[Keys.avatar] ?: "",
+            remindersOn = p[Keys.remindersOn] ?: true,
+            defaultRemind = p[Keys.defaultRemind] ?: Remind.NOTIFY,
+            quietOn = p[Keys.quietOn] ?: false,
+            quietFrom = p[Keys.quietFrom] ?: (22 * 60),
+            quietTo = p[Keys.quietTo] ?: (7 * 60),
         )
     }
 
@@ -77,4 +107,24 @@ class SettingsStore(private val context: Context) {
     suspend fun setCupMl(ml: Int) = context.dataStore.edit { it[Keys.cup] = ml }
 
     suspend fun setFontSize(size: FontSize) = context.dataStore.edit { it[Keys.font] = size.name }
+
+    suspend fun setAvatar(spec: String) = context.dataStore.edit { it[Keys.avatar] = spec }
+
+    suspend fun setWaterGoal(ml: Int) = context.dataStore.edit { it[Keys.goal] = ml.coerceIn(500, 5000) }
+
+    suspend fun setRemindersOn(on: Boolean) = context.dataStore.edit { it[Keys.remindersOn] = on }
+
+    suspend fun setDefaultRemind(mode: Int) = context.dataStore.edit { it[Keys.defaultRemind] = mode }
+
+    suspend fun setQuiet(on: Boolean, from: Int, to: Int) = context.dataStore.edit {
+        it[Keys.quietOn] = on; it[Keys.quietFrom] = from; it[Keys.quietTo] = to
+    }
+
+    /** The first-launch permission page was shown once. */
+    suspend fun permissionsAsked(): Boolean = context.dataStore.data.first()[Keys.permsAsked] == true
+    suspend fun markPermissionsAsked() = context.dataStore.edit { it[Keys.permsAsked] = true }
+
+    /** One-time data upgrades already run on this phone, by number. */
+    suspend fun upgradedTo(): Int = context.dataStore.data.first()[Keys.upgraded] ?: 0
+    suspend fun setUpgradedTo(n: Int) = context.dataStore.edit { it[Keys.upgraded] = n }
 }

@@ -88,9 +88,18 @@ object Reminders {
         val now = LocalDateTime.now()
         val planned = mutableSetOf<String>()
 
+        val settings = c.settings.current()
+        if (!settings.remindersOn) {
+            // The master switch is off: nothing is planned until it is turned back on.
+            prefs.edit().putStringSet("keys", emptySet()).apply()
+            return
+        }
+
         c.plan.habitList().filter { it.enabled && it.remind != Remind.OFF }.forEach { h ->
-            if (h.isWater) {
-                scheduleAt(context, Habits.WATER, nextWater(now), h.remind == Remind.RING); planned += Habits.WATER
+            if (h.usesInterval) {
+                val at = nextSlot(h, now, settings) ?: return@forEach
+                val key = intervalKey(h)
+                scheduleAt(context, key, at, h.remind == Remind.RING); planned += key
             } else {
                 h.timeList.forEachIndexed { slot, time ->
                     val at = nextFor(h, time, now) ?: return@forEachIndexed
@@ -126,10 +135,21 @@ object Reminders {
         return null
     }
 
-    fun nextWater(now: LocalDateTime): LocalDateTime {
-        val slot = Habits.waterSlots.firstOrNull { now.toLocalDate().atTime(it).isAfter(now) }
-        return if (slot != null) now.toLocalDate().atTime(slot)
-        else now.toLocalDate().plusDays(1).atTime(Habits.waterSlots.first())
+    /** Key of an every-N-minutes reminder; water keeps its old key. */
+    fun intervalKey(h: Habit) = if (h.isWater) Habits.WATER else "h:${h.id}:i"
+
+    /** Next every-N-minutes time on a due day, skipping quiet hours unless the item rings. */
+    fun nextSlot(h: Habit, now: LocalDateTime, settings: com.familyhealth.app.data.Settings): LocalDateTime? {
+        val ring = h.remind == Remind.RING
+        for (i in 0..7) {
+            val d = now.toLocalDate().plusDays(i.toLong())
+            if (!h.dueOn(d)) continue
+            val t = h.reminderTimes.firstOrNull { t ->
+                d.atTime(t).isAfter(now) && (ring || !settings.isQuiet(t.hour * 60 + t.minute))
+            }
+            if (t != null) return d.atTime(t)
+        }
+        return null
     }
 
     /** Fires a sample reminder in five seconds, so the family can check it works. */
@@ -181,6 +201,9 @@ object Reminders {
         val c = context.container
         val today = LocalDate.now()
         val base = key.removePrefix("z:")
+        val settings = c.settings.current()
+        val nowMin = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        if (!base.startsWith("test") && !settings.remindersOn) return null
         return when {
             base.startsWith("test") -> Alert(
                 base, "提醒测试成功", if (base == "test:ring") "响铃提醒能正常工作" else "提醒能准时到，放心使用",
@@ -189,13 +212,15 @@ object Reminders {
             base == Habits.WATER -> {
                 val s = c.settings.current()
                 val water = c.plan.habit(Habits.WATER)
-                if (water?.enabled != true || c.repository.waterMl(today) >= s.waterGoalMl) null
+                if (water?.enabled != true || water.remind == Remind.OFF || c.repository.waterMl(today) >= s.waterGoalMl) null
+                else if (water.remind != Remind.RING && settings.isQuiet(nowMin)) null
                 else Alert(base, "该喝水啦", "喝一杯水，点“喝了一杯”就能记上", Category.Water.color.toArgb(), water.remind == Remind.RING, water.ringtone, "喝了一杯")
             }
             base.startsWith("h:") -> {
                 val id = base.split(":").getOrNull(1) ?: return null
                 val h = c.plan.habit(id) ?: return null
-                if (!h.enabled || !h.dueOn(today) || c.repository.countOn(today, h.id) >= h.target) return null
+                if (!h.enabled || h.remind == Remind.OFF || !h.dueOn(today) || c.repository.countOn(today, h.id) >= h.target) return null
+                if (h.remind != Remind.RING && settings.isQuiet(nowMin)) return null
                 val count = c.repository.countOn(today, h.id)
                 Alert(
                     base,
@@ -262,6 +287,7 @@ object Reminders {
     fun dismissHabit(context: Context, habitId: String) {
         if (habitId == Habits.WATER) { dismiss(context, Habits.WATER); return }
         for (slot in 0 until 12) dismiss(context, "h:$habitId:$slot")
+        dismiss(context, "h:$habitId:i")
     }
 
     /** The buttons on a reminder and on the ringing screen all end up here. */
@@ -320,9 +346,12 @@ class ReminderReceiver : BroadcastReceiver() {
             val base = key.removePrefix("z:")
             if (key.startsWith("z:")) return@runAsync
             when {
-                base == Habits.WATER -> {
-                    val ring = context.container.plan.habit(Habits.WATER)?.remind == Remind.RING
-                    Reminders.scheduleAt(context, base, Reminders.nextWater(now), ring)
+                base == Habits.WATER || (base.startsWith("h:") && base.endsWith(":i")) -> {
+                    val id = if (base == Habits.WATER) Habits.WATER else base.split(":")[1]
+                    val h = context.container.plan.habit(id) ?: return@runAsync
+                    if (!h.enabled || h.remind == Remind.OFF || !h.usesInterval) return@runAsync
+                    Reminders.nextSlot(h, now, context.container.settings.current())
+                        ?.let { Reminders.scheduleAt(context, base, it, h.remind == Remind.RING) }
                 }
                 base.startsWith("h:") -> {
                     val parts = base.split(":")

@@ -20,7 +20,7 @@ adb shell input swipe 900 1200 150 1200 250
 shot 03-guide-3 3
 
 i=10
-for r in today calendar todo family me me/reminders me/tuntun me/display add assistant water stats habits chatdemo tuntundemo memorydemo; do
+for r in today calendar notes family settings settings/reminders settings/tuntun settings/display settings/account perms menu assistant water stats habits chatdemo tuntundemo memorydemo; do
   adb shell am force-stop $PKG
   if [ "$r" = today ]; then adb shell am start -W -n $PKG/.MainActivity
   else adb shell am start -W -n $PKG/.MainActivity --es open "$r"; fi

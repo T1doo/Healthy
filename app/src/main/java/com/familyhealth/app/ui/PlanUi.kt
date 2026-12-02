@@ -54,16 +54,10 @@ fun answerOf(t: TaskState): String? {
 
 /** "每天 · 7:00 12:00 · 响铃" */
 fun scheduleText(h: Habit): String {
-    if (h.isWater) return "8:30 起每 1.5 小时提醒"
-    val parts = mutableListOf(Days.label(h.days))
+    val parts = mutableListOf<String>()
+    if (!h.isWater) parts += Days.label(h.days)
     if (h.target > 1) parts += "每天 ${h.target} 次"
-    val times = h.timeList.joinToString(" ") { it.hm() }
-    if (times.isNotEmpty()) parts += times
-    parts += when (h.remind) {
-        Remind.RING -> "响铃"
-        Remind.NOTIFY -> "通知"
-        else -> "不提醒"
-    }
+    parts += com.familyhealth.app.ui.settings.reminderSummary(h)
     return parts.joinToString(" · ")
 }
 

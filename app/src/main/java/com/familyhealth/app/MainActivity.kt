@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -81,7 +82,6 @@ import com.familyhealth.app.ui.components.pressable
 import com.familyhealth.app.ui.family.FamilyScreen
 import com.familyhealth.app.ui.habits.HabitEditorScreen
 import com.familyhealth.app.ui.habits.HabitListScreen
-import com.familyhealth.app.ui.me.MeScreen
 import com.familyhealth.app.ui.records.RecordsScreen
 import com.familyhealth.app.ui.theme.HealthyTheme
 import com.familyhealth.app.ui.theme.Palette
@@ -96,12 +96,11 @@ private data class Tab(val route: String, val label: String, val icon: String)
 private val tabs = listOf(
     Tab("today", "今天", IconPaths.TODAY),
     Tab("calendar", "日历", IconPaths.CALENDAR),
-    Tab("todo", "待办", IconPaths.TODO),
-    Tab("family", "我的", IconPaths.FAMILY),
+    Tab("notes", "笔记", IconPaths.BOOK),
+    Tab("family", "家庭", IconPaths.FAMILY),
 )
 
 class MainActivity : ComponentActivity() {
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     /** A page to open when a notification launched the app, like the daily summary. */
     private val openRoute = mutableStateOf<String?>(null)
@@ -128,9 +127,6 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.WHITE, android.graphics.Color.WHITE),
         )
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
 
         val container = (application as HealthyApp).container
         openRoute.value = intent?.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
@@ -153,18 +149,32 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Shows the permission page once, unless everything reminders need is already allowed. */
+private suspend fun askPermissionsOnce(container: AppContainer, context: android.content.Context, show: () -> Unit) {
+    if (container.settings.permissionsAsked()) return
+    if (com.familyhealth.app.reminder.Permissions.notifications(context) && Reminders.canScheduleExact(context)) container.settings.markPermissionsAsked()
+    else show()
+}
+
 @Composable
 private fun App(container: AppContainer, openRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
     val context = LocalContext.current
-    /** Which half of the 我的 tab is showing: 0 family, 1 me. */
-    val mineSection = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-    // First launch: open the welcome letter once.
+    // First launch: the welcome letter, then the one-time permission page.
     LaunchedEffect(Unit) {
+        com.familyhealth.app.data.Upgrades.run(container)
         if (!com.familyhealth.app.ui.guide.Guide.seen(context)) {
             nav.navigate("guide")
             com.familyhealth.app.ui.guide.Guide.markSeen(context)
-        }
+        } else askPermissionsOnce(container, context) { nav.navigate("perms") }
+    }
+    // My own avatar is known before the family list loads.
+    val session by container.cloud.session.collectAsStateWithLifecycle()
+    val mySettings by container.settings.settings.collectAsStateWithLifecycle(null)
+    LaunchedEffect(session?.userId, mySettings?.avatar) {
+        val uid = session?.userId ?: return@LaunchedEffect
+        val spec = mySettings?.avatar ?: return@LaunchedEffect
+        if (spec.isNotEmpty()) com.familyhealth.app.ui.components.Avatars.put(uid, spec)
     }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "today"
@@ -174,21 +184,37 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
     val navInset = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     val scope = rememberCoroutineScope()
     var add by remember { mutableStateOf<AddRequest?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    var hello by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        delay(1400)
+        hello = com.familyhealth.app.ui.components.tuntunHello()
+        delay(4200)
+        hello = null
+    }
 
     fun openAdd(kind: String?, date: LocalDate) { add = AddRequest(date, kind) }
+    fun openTuntun(quick: String? = null) {
+        hello = null
+        nav.navigate(if (quick == null) "assistant" else "assistant?quick=$quick") { launchSingleTop = true }
+    }
 
     LaunchedEffect(openRoute.value) {
         val r = openRoute.value ?: return@LaunchedEffect
         openRoute.value = null
         when (r) {
             // Shortcuts used by the screenshot run in CI.
-            "add" -> openAdd(null, LocalDate.now())
-            "me" -> { mineSection.intValue = 1; nav.navigateTab("family") }
-            "family", "calendar", "todo" -> { mineSection.intValue = 0; nav.navigateTab(r) }
+            "menu" -> menu = true
+            "family", "calendar", "notes", "today" -> nav.navigateTab(r)
+            "todo" -> nav.navigateTab("notes")
+            "me" -> nav.navigate("settings")
             else -> nav.navigate(r) { launchSingleTop = true }
         }
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.familyhealth.app.ui.settings.LocalOpenSettings provides { nav.navigate("settings") { launchSingleTop = true } },
+    ) {
     Box(Modifier.fillMaxSize().background(Palette.Bg)) {
         val padding = PaddingValues(bottom = barHeight + navInset)
         NavHost(
@@ -204,13 +230,13 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 TodayScreen(
                     container, padding,
                     onOpenWater = { nav.navigate("water") },
-                    onOpenMe = { mineSection.intValue = 1; nav.navigateTab("family") },
-                    onOpenAssistant = { nav.navigate("assistant") },
+                    onOpenMe = { nav.navigate("settings") },
+                    onOpenAssistant = { openTuntun() },
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                     onOpenFamily = { nav.navigateTab("family") },
-                    onOpenTodos = { nav.navigateTab("todo") },
+                    onOpenTodos = { nav.navigateTab("notes") },
                 )
             }
             composable("calendar") {
@@ -222,45 +248,18 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 )
             }
             composable("family") {
-                // One tab for the family and for me: switch between them at the top.
-                Column(Modifier.fillMaxSize()) {
-                    com.familyhealth.app.ui.components.Segmented(
-                        listOf("家庭", "我"), mineSection.intValue, { mineSection.intValue = it },
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).fillMaxWidth(),
-                        height = 38.dp,
-                    )
-                    androidx.compose.animation.AnimatedContent(
-                        mineSection.intValue,
-                        transitionSpec = {
-                            val dir = if (targetState > initialState) 1 else -1
-                            (slideInHorizontally(tween(260)) { it / 6 * dir } + fadeIn(tween(220))) togetherWith fadeOut(tween(140))
-                        },
-                        label = "mine",
-                        modifier = Modifier.weight(1f),
-                    ) { sec ->
-                        if (sec == 0) FamilyScreen(container, padding, onLogin = { nav.navigate("login") })
-                        else MeScreen(
-                            container, padding,
-                            onOpenHabits = { nav.navigate("habits") },
-                            onOpenStats = { nav.navigate("stats") },
-                            onOpenAssistant = { nav.navigate("assistant") },
-                            onLogin = { nav.navigate("login") },
-                            onOpenGuide = { nav.navigate("guide") },
-                            onOpenPage = { nav.navigate("me/$it") },
-                            showTitle = false,
-                        )
-                    }
-                }
+                FamilyScreen(container, padding, onLogin = { nav.navigate("login") })
             }
-            composable("todo") {
-                com.familyhealth.app.ui.todo.TodoScreen(
+            composable("notes") {
+                com.familyhealth.app.ui.notes.NotebookScreen(
                     container, padding,
                     onEdit = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
-                    onAdd = { openAdd(com.familyhealth.app.data.Entry.TODO, LocalDate.now()) },
+                    onAdd = { kind, date -> openAdd(kind, date) },
+                    onTuntun = { openTuntun(it) },
                 )
             }
             if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-                // Debug builds only: a sample chat for the screenshot run.
+                // Debug builds only: sample chats for the screenshot run.
                 composable("chatdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) } }
                 composable("tuntundemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = false) {} } }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
@@ -290,40 +289,87 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
             pushed("habit/{id}") { back ->
                 HabitEditorScreen(container, back.arguments?.getString("id") ?: "new", onBack = { nav.popBackStack() })
             }
-            pushed("assistant") { AssistantScreen(container, onBack = { nav.popBackStack() }) }
-            pushed("me/{page}") { back ->
-                com.familyhealth.app.ui.me.MeScreen(
-                    container, PaddingValues(0.dp),
-                    onOpenHabits = { nav.navigate("habits") },
-                    onOpenStats = { nav.navigate("stats") },
-                    onOpenAssistant = { nav.navigate("assistant") },
-                    onLogin = { nav.navigate("login") },
-                    page = back.arguments?.getString("page") ?: "display",
+            // 豚豚 grows out of the button in the middle of the bar.
+            composable(
+                "assistant?quick={quick}",
+                arguments = listOf(androidx.navigation.navArgument("quick") { nullable = true; defaultValue = null }),
+                enterTransition = {
+                    scaleIn(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), initialScale = 0.2f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)) +
+                        fadeIn(tween(180))
+                },
+                exitTransition = { fadeOut(tween(160)) },
+                popEnterTransition = { fadeIn(tween(200)) },
+                popExitTransition = {
+                    scaleOut(tween(220), targetScale = 0.2f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)) + fadeOut(tween(200))
+                },
+            ) { back ->
+                AssistantScreen(container, onBack = { nav.popBackStack() }, quick = back.arguments?.getString("quick"))
+            }
+            pushed("settings") {
+                com.familyhealth.app.ui.settings.SettingsScreen(
+                    container,
                     onBack = { nav.popBackStack() },
+                    onOpen = { nav.navigate(it) { launchSingleTop = true } },
+                    onLogin = { nav.navigate("login") },
                 )
+            }
+            pushed("settings/{page}") { back ->
+                val page = back.arguments?.getString("page") ?: "display"
+                if (page == "reminders") com.familyhealth.app.ui.settings.RemindersScreen(
+                    container, onBack = { nav.popBackStack() },
+                    onOpenPermissions = { nav.navigate("settings/permissions") },
+                )
+                else com.familyhealth.app.ui.settings.SettingsPage(container, page, onBack = { nav.popBackStack() })
             }
             pushed("guide") {
                 com.familyhealth.app.ui.guide.GuideScreen(onDone = {
                     com.familyhealth.app.ui.guide.Guide.markSeen(context)
+                    nav.popBackStack()
+                    scope.launch { askPermissionsOnce(container, context) { nav.navigate("perms") } }
+                })
+            }
+            pushed("perms") {
+                com.familyhealth.app.ui.settings.PermissionWelcome(onDone = {
+                    scope.launch {
+                        container.settings.markPermissionsAsked()
+                        Reminders.rescheduleAll(context.applicationContext)
+                    }
                     nav.popBackStack()
                 })
             }
         }
 
         val barOffset by animateDpAsState(
-            if (showBar) 0.dp else barHeight + navInset + 40.dp,
+            if (showBar) 0.dp else barHeight + navInset + 60.dp,
             spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow),
             label = "bar",
         )
         BottomBar(
             route = route,
             onSelect = { nav.navigateTab(it) },
-            onAdd = { openAdd(null, LocalDate.now()) },
+            onTuntun = { openTuntun() },
+            onMenu = { menu = true },
+            bubble = hello,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .graphicsLayer { translationY = barOffset.toPx() },
             height = barHeight,
         )
+        com.familyhealth.app.ui.components.TuntunMenu(
+            visible = menu && showBar,
+            bottomOffset = barHeight + navInset + 14.dp,
+            onPick = { s ->
+                menu = false
+                when (s.id) {
+                    "photo" -> openTuntun("photo")
+                    "diary" -> openTuntun("diary")
+                    "todo" -> openAdd(com.familyhealth.app.data.Entry.TODO, LocalDate.now())
+                    else -> nav.navigate("habit/new")
+                }
+            },
+            onDismiss = { menu = false },
+        )
+    }
     }
 
     add?.let { req ->
@@ -344,7 +390,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
             },
             onAssistant = {
                 add = null
-                nav.navigate("assistant")
+                openTuntun()
             },
         )
     }
@@ -371,20 +417,37 @@ private fun NavController.navigateTab(route: String) {
 }
 
 @Composable
-private fun BottomBar(route: String, onSelect: (String) -> Unit, onAdd: () -> Unit, modifier: Modifier, height: Dp) {
+private fun BottomBar(
+    route: String,
+    onSelect: (String) -> Unit,
+    onTuntun: () -> Unit,
+    onMenu: () -> Unit,
+    bubble: String?,
+    modifier: Modifier,
+    height: Dp,
+) {
     val unread by com.familyhealth.app.ui.family.ChatWatch.unread.collectAsStateWithLifecycle()
-    Column(modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.97f))) {
-        HorizontalDivider(color = Palette.Hairline, thickness = 0.5.dp)
-        Row(
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().height(height),
-        ) {
-            tabs.take(2).forEach { TabItem(it, it.route == route, onSelect) }
-            AddButton(onAdd)
-            tabs.drop(2).forEach { TabItem(it, it.route == route, onSelect, badge = if (it.route == "family") unread else 0) }
+    Box(modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(Color.White.copy(alpha = 0.97f))) {
+            HorizontalDivider(color = Palette.Hairline, thickness = 0.5.dp)
+            Row(
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().height(height),
+            ) {
+                tabs.take(2).forEach { TabItem(it, it.route == route, onSelect) }
+                Spacer(Modifier.weight(1f))
+                tabs.drop(2).forEach { TabItem(it, it.route == route, onSelect, badge = if (it.route == "family") unread else 0) }
+            }
+            Spacer(Modifier.navigationBarsPadding())
         }
-        Spacer(Modifier.navigationBarsPadding())
+        // 豚豚 sits on top of the bar, half above it.
+        com.familyhealth.app.ui.components.TuntunButton(
+            onOpen = onTuntun,
+            onLongPress = onMenu,
+            bubble = bubble,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-22).dp),
+        )
     }
 }
 
@@ -421,21 +484,5 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(tab: Tab, select
         Text(tab.label, color = color, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
         Spacer(Modifier.height(2.dp))
         Box(Modifier.width(pill).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Ink))
-    }
-}
-
-/** The raised black "+" in the middle of the bar. */
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.AddButton(onAdd: () -> Unit) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f)) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(48.dp)
-                .pressable(pressedScale = 0.86f, onClick = onAdd)
-                .shadow(8.dp, CircleShape, ambientColor = Palette.Ink, spotColor = Palette.Ink)
-                .clip(CircleShape)
-                .background(Palette.Ink),
-        ) { SvgIcon(IconPaths.PLUS, Color.White, size = 24.dp, stroke = 2.6f) }
     }
 }

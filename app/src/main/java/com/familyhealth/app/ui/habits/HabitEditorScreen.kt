@@ -65,6 +65,7 @@ import com.familyhealth.app.data.Detail
 import com.familyhealth.app.data.Habit
 import com.familyhealth.app.data.IconPaths
 import com.familyhealth.app.data.Remind
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyhealth.app.reminder.Reminders
 import com.familyhealth.app.ui.components.Card
 import com.familyhealth.app.ui.components.Chip
@@ -231,30 +232,10 @@ fun HabitEditorScreen(container: AppContainer, habitId: String, onBack: () -> Un
             }
 
             Section("提醒", 5) {
-                Segmented(listOf("不提醒", "通知", "响铃"), h.remind, { h = h.copy(remind = it) }, Modifier.fillMaxWidth(), height = 38.dp)
-                AnimatedVisibility(h.remind != Remind.OFF, enter = expandVertically(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        SectionLabel("提醒时间")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            h.timeList.forEach { t ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(cat.tint)
-                                        .pressable { editTime(t) }.padding(start = 14.dp, end = 6.dp),
-                                ) {
-                                    Text(t.hm(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = cat.ink)
-                                    Spacer(Modifier.width(4.dp))
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.size(24.dp).pressable(pressedScale = 0.8f) {
-                                            h = h.copy(times = (h.timeList - t).joinToString(",") { it.toString() })
-                                        },
-                                    ) { SvgIcon(IconPaths.CLOSE, cat.ink, size = 12.dp, stroke = 2.4f) }
-                                }
-                            }
-                            Chip("添加时间", false, cat.color, IconPaths.PLUS) { addTime() }
-                        }
-                        if (h.timeList.isEmpty()) Text("加一个时间，到点才会提醒", style = Type.Tiny)
+                val defaultRemind = container.settings.settings.collectAsStateWithLifecycle(com.familyhealth.app.data.Settings()).value.defaultRemind
+                com.familyhealth.app.ui.settings.ReminderPanel(h, defaultRemind, { h = it })
+                AnimatedVisibility(h.remind != Remind.OFF, enter = fadeIn(), exit = fadeOut()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AnimatedVisibility(h.remind == Remind.RING, enter = fadeIn() + scaleIn(initialScale = 0.95f), exit = fadeOut() + scaleOut(targetScale = 0.95f)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("响铃会像闹钟一样亮屏响起，直到你点完成、稍后或关闭", style = Type.Tiny)

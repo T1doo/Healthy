@@ -35,6 +35,18 @@ object Photos {
         bitmap.recycle()
         return out.toByteArray()
     }
+
+    /** A centered square crop of a picked photo, [side] pixels, as JPEG: for avatars. */
+    fun avatar(context: Context, uri: Uri, side: Int = 320): ByteArray {
+        val full = compress(context, uri, maxSide = 900, quality = 92)
+        val src = BitmapFactory.decodeByteArray(full, 0, full.size) ?: throw CloudException("读不了这张照片")
+        val s = minOf(src.width, src.height)
+        val square = Bitmap.createBitmap(src, (src.width - s) / 2, (src.height - s) / 2, s, s)
+        val scaled = Bitmap.createScaledBitmap(square, side, side, true)
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 88, out)
+        return out.toByteArray()
+    }
 }
 
 /** Prepares a picked image for the sticker collection: GIFs stay animated, others shrink to 512 px. */

@@ -1,103 +1,22 @@
 package com.familyhealth.app.reminder
 
-import android.annotation.SuppressLint
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 
 /**
- * Chinese Android skins kill background apps in their own ways. This picks the right
- * wording and settings pages for the phone the app is running on.
+ * Chinese Android skins can hold back reminders of apps swiped away from the recent list.
+ * The app no longer asks for autostart or battery exemptions; this only gives an optional tip.
  */
-enum class PhoneBrand(
-    val label: String,
-    val autostartTitle: String,
-    val autostartHint: String,
-    val batteryHint: String,
-    private val autostart: List<ComponentName>,
-) {
-    Xiaomi(
-        "小米 / 红米",
-        "允许自启动",
-        "在列表里找到本应用，打开「自启动」",
-        "应用信息 → 省电策略 → 无限制",
-        listOf(
-            ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
-        ),
-    ),
-    Huawei(
-        "华为 / 荣耀",
-        "允许自启动",
-        "应用启动管理 → 关掉「自动管理」，打开自启动、关联启动、后台活动",
-        "应用信息 → 耗电详情 → 允许后台高耗电",
-        listOf(
-            ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
-            ComponentName("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
-            ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
-        ),
-    ),
-    Oppo(
-        "OPPO / 一加 / realme",
-        "允许自启动",
-        "在列表里找到本应用，打开「自启动」",
-        "应用信息 → 耗电管理 → 允许后台运行",
-        listOf(
-            ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
-            ComponentName("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
-            ComponentName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"),
-            ComponentName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
-        ),
-    ),
-    Vivo(
-        "vivo / iQOO",
-        "允许后台运行",
-        "打开「自启动」和「允许后台高耗电」",
-        "应用信息 → 电池 → 允许后台高耗电",
-        listOf(
-            ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
-            ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),
-            ComponentName("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"),
-        ),
-    ),
-    Samsung(
-        "三星",
-        "不要让应用休眠",
-        "设置 → 电池 → 后台使用限制，确认本应用不在「休眠应用」里",
-        "应用信息 → 电池 → 不受限制",
-        emptyList(),
-    ),
-    Other(
-        "安卓手机",
-        "允许后台运行",
-        "在应用信息里允许自启动或后台运行（不同手机叫法不同）",
-        "应用信息 → 电池 → 不受限制",
-        emptyList(),
-    );
-
-    /** Where this brand hides the "pop up the alarm page from the background" switch. */
-    val popupHint: String
-        get() = when (this) {
-            Xiaomi -> "还要在 应用信息 → 其他权限 里打开「后台弹出界面」和「锁屏显示」"
-            Huawei -> "华为一般在 应用信息 → 权限 → 悬浮窗"
-            Oppo -> "还要在 应用信息 → 权限 里打开「后台弹出界面」/「悬浮窗」和「锁屏显示」"
-            Vivo -> "还要在 权限 里打开「后台弹出界面」和「锁屏显示」"
-            else -> "这样响铃时能直接弹出提醒页面"
-        }
-
-    /** Opens this brand's autostart manager; falls back to the app's own settings page. */
-    fun openAutostart(context: Context) {
-        for (c in autostart) {
-            val ok = runCatching {
-                context.startActivity(Intent().setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }.isSuccess
-            if (ok) return
-        }
-        openAppSettings(context)
-    }
+enum class PhoneBrand(val label: String, val tip: String) {
+    Xiaomi("小米 / 红米", "在「设置 → 应用设置 → 豚豚 → 省电策略」选「无限制」，并在最近任务里把豚豚锁住（下拉卡片出现小锁）。"),
+    Huawei("华为 / 荣耀", "在「设置 → 电池 → 应用启动管理」找到豚豚，改成手动管理并允许后台活动。"),
+    Oppo("OPPO / 一加 / realme", "在「设置 → 电池 → 应用耗电管理 → 豚豚」允许后台运行，并在最近任务里把豚豚锁住。"),
+    Vivo("vivo / iQOO", "在「i 管家 → 应用管理 → 权限管理 → 豚豚」打开后台高耗电。"),
+    Samsung("三星", "在「设置 → 电池 → 后台使用限制」确认豚豚不在「休眠应用」里。"),
+    Other("安卓手机", "在系统设置里允许豚豚后台运行，并且不要在最近任务里把它划掉。");
 
     companion object {
         fun current(): PhoneBrand {
@@ -123,16 +42,40 @@ fun openAppSettings(context: Context) {
     }
 }
 
-fun ignoresBatteryOptimizations(context: Context): Boolean =
-    context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
+/** Notifications, exact alarms and (for ring mode) full screen: the only things reminders need. */
+object Permissions {
+    fun notifications(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= 33)
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        else androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-/** The system "allow to run in background" prompt, which every brand supports. */
-@SuppressLint("BatteryLife")
-fun requestIgnoreBatteryOptimizations(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }.onFailure { openAppSettings(context) }
+    fun openExactAlarm(context: Context) {
+        if (Build.VERSION.SDK_INT < 31) return
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure { openAppSettings(context) }
+    }
+
+    fun openFullScreen(context: Context) {
+        if (Build.VERSION.SDK_INT < 34) return
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure { openAppSettings(context) }
+    }
+
+    fun openNotificationSettings(context: Context) {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure { openAppSettings(context) }
+    }
 }

@@ -51,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -112,6 +114,32 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
         }
     }
 
+    // The last 7 days for everyone, for the week grid.
+    var week by remember { mutableStateOf<List<SharedCheck>?>(null) }
+    LaunchedEffect(family.id) {
+        while (true) {
+            runCatching { container.cloud.checkinsSince(today.minusDays(6)) }.onSuccess { week = it }
+            delay(60_000)
+        }
+    }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var nudged by remember { mutableStateOf(setOf<String>()) }
+    fun nudge(m: Member, left: List<String>) {
+        nudged = nudged + m.userId
+        scope.launch {
+            try {
+                container.cloud.askTuntunInGroup(
+                    "请用温柔可爱的话提醒一下${m.name}：今天还有这些没完成：${left.joinToString("、")}。鼓励一下就好，别说教。", null,
+                )
+                android.widget.Toast.makeText(context, "豚豚去群里提醒${m.name}啦", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                nudged = nudged - m.userId
+                android.widget.Toast.makeText(context, e.message ?: "没发出去，再试一次", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     val members = family.members.sortedBy { if (it.userId == me) 0 else 1 }
     val byUser = rows.orEmpty().groupBy { it.userId }
     val todosByUser = todos.groupBy { it.userId }
@@ -125,11 +153,17 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
             DateStrip((6 downTo 0).map { today.minusDays(it.toLong()) }, date) { day = it.toString() }
         }
         item(key = "summary") { FamilySummary(members, byUser, date == today) }
+        item(key = "week") { WeekGrid(members, week, today, date) { day = it.toString() } }
         if (error != null) {
             item(key = "error") { Text(error.orEmpty(), style = Type.Small, color = Palette.Danger, modifier = Modifier.padding(start = 4.dp)) }
         }
         items(members, key = { it.userId }) { m ->
-            MemberDay(m, byUser[m.userId].orEmpty(), todosByUser[m.userId].orEmpty(), date, isMe = m.userId == me, loading = rows == null, modifier = Modifier.animateItem())
+            MemberDay(
+                m, byUser[m.userId].orEmpty(), todosByUser[m.userId].orEmpty(), date, isMe = m.userId == me, loading = rows == null,
+                modifier = Modifier.animateItem(),
+                nudged = m.userId in nudged,
+                onNudge = if (m.userId != me && date == today) { left -> nudge(m, left) } else null,
+            )
         }
     }
 }
@@ -189,6 +223,69 @@ private fun FamilySummary(members: List<Member>, byUser: Map<String, List<Shared
     }
 }
 
+/**
+ * This week at a glance: a row per person, a square per day, darker the more was done.
+ * Tap a day to see it below.
+ */
+@Composable
+private fun WeekGrid(members: List<Member>, week: List<SharedCheck>?, today: LocalDate, selected: LocalDate, onPick: (LocalDate) -> Unit) {
+    val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
+    val byKey = week.orEmpty().filter { it.detail != Detail.WATER }.groupBy { it.userId to it.day }
+    Card(Modifier.appear(1)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("这一周", style = Type.Label)
+                Spacer(Modifier.weight(1f))
+                Text(if (week == null) "正在加载…" else "颜色越深完成越多", style = Type.Tiny)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(60.dp))
+                days.forEach { d ->
+                    Text(
+                        if (d == today) "今" else weekdays[d.dayOfWeek.value - 1],
+                        fontSize = 11.sp, color = if (d == selected) Palette.Ink else Palette.Faint,
+                        fontWeight = if (d == selected) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            members.forEachIndexed { row, m ->
+                val cat = memberCategory(m.userId, m.color)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.width(60.dp)) {
+                        Avatar(m.name, m.userId, 22.dp, m.color)
+                        Spacer(Modifier.width(5.dp))
+                        Text(m.name, style = Type.Tiny.copy(color = Palette.Ink), maxLines = 1)
+                    }
+                    days.forEachIndexed { col, d ->
+                        val list = byKey[m.userId to d].orEmpty()
+                        val p = if (list.isEmpty()) -1f else list.count { it.done }.toFloat() / list.size
+                        // Cells fill in one after another, row by row.
+                        val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+                        LaunchedEffect(week != null) {
+                            if (week != null) { delay((row * 7 + col) * 18L); shown.animateTo(1f, tween(260)) }
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.weight(1f).padding(2.dp).height(26.dp)
+                                .pressable(pressedScale = 0.85f) { onPick(d) }
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Palette.Track)
+                                .then(if (d == selected) Modifier.border(1.5.dp, Palette.Ink, RoundedCornerShape(7.dp)) else Modifier),
+                        ) {
+                            if (p >= 0f) Box(
+                                Modifier.matchParentSize().graphicsLayer { alpha = shown.value; scaleX = 0.6f + 0.4f * shown.value; scaleY = 0.6f + 0.4f * shown.value }
+                                    .clip(RoundedCornerShape(7.dp)).background(cat.color.copy(alpha = 0.18f + 0.82f * p)),
+                            )
+                            if (p >= 1f) SvgIcon(IconPaths.CHECK, Color.White, size = 12.dp, stroke = 3f)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun ProgressRing(progress: Float, color: Color, size: androidx.compose.ui.unit.Dp, stroke: androidx.compose.ui.unit.Dp = 3.dp) {
     val p by animateFloatAsState(progress, tween(700), label = "ring")
@@ -203,7 +300,11 @@ internal fun ProgressRing(progress: Float, color: Color, size: androidx.compose.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MemberDay(m: Member, rows: List<SharedCheck>, todos: List<SharedTodo>, date: LocalDate, isMe: Boolean, loading: Boolean, modifier: Modifier) {
+private fun MemberDay(
+    m: Member, rows: List<SharedCheck>, todos: List<SharedTodo>, date: LocalDate, isMe: Boolean, loading: Boolean, modifier: Modifier,
+    nudged: Boolean = false,
+    onNudge: ((List<String>) -> Unit)? = null,
+) {
     val water = rows.firstOrNull { it.detail == Detail.WATER }
     val mood = rows.firstOrNull { it.detail == Detail.MOOD }?.value
     // To-dos for the chosen day, plus undated open ones; overdue open ones show on today.
@@ -262,6 +363,26 @@ private fun MemberDay(m: Member, rows: List<SharedCheck>, todos: List<SharedTodo
             if (water != null) {
                 Spacer(Modifier.height(12.dp))
                 WaterLine(water)
+            }
+            val left = tasks.filter { !it.done }.map { it.name }
+            if (onNudge != null && left.isNotEmpty() && !loading) {
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .pressable(pressedScale = 0.94f) { if (!nudged) onNudge(left) }
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (nudged) Palette.Field else Color(0xFFE9F8EE))
+                        .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                ) {
+                    com.familyhealth.app.ui.components.TuntunAvatar(24.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (nudged) "豚豚已经去提醒啦" else "让豚豚提醒${m.name}",
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (nudged) Palette.Faint else Color(0xFF1F8A4C),
+                    )
+                }
             }
             if (dayTodos.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))

@@ -32,7 +32,7 @@ object CloudConfig {
 
 data class Session(val userId: String, val access: String, val refresh: String, val expiresAt: Long, val phone: String)
 
-data class Member(val userId: String, val name: String, val role: String, val color: String)
+data class Member(val userId: String, val name: String, val role: String, val color: String, val avatar: String = "")
 
 data class Family(val id: String, val name: String, val inviteCode: String, val members: List<Member>) {
     fun member(id: String): Member? = members.firstOrNull { it.userId == id }
@@ -219,6 +219,21 @@ class Cloud(context: Context) {
         refreshFamily()
     }
 
+    /** Saves the person's avatar ("pose:…" or "img:…") on their profile so the family sees it. */
+    suspend fun updateAvatar(spec: String) {
+        val uid = userId ?: return
+        request("PATCH", "/rest/v1/profiles?id=eq.$uid", JSONObject().put("avatar", spec).toString())
+        com.familyhealth.app.ui.components.Avatars.put(uid, spec)
+    }
+
+    /** Uploads a square avatar photo to the public avatars bucket and returns its "img:" spec. */
+    suspend fun uploadAvatar(bytes: ByteArray): String {
+        val uid = userId ?: throw CloudException("请先登录")
+        val path = "$uid/${System.currentTimeMillis()}.jpg"
+        request("POST", "/storage/v1/object/avatars/$path", body = bytes.toRequestBody("image/jpeg".toMediaType()))
+        return "img:$path"
+    }
+
     /* ---------- family ---------- */
 
     suspend fun refreshFamily() {
@@ -231,14 +246,20 @@ class Cloud(context: Context) {
         val rows = JSONArray(request("GET", "/rest/v1/family_members?family_id=eq.$familyId&select=user_id,role,joined_at&order=joined_at"))
         val ids = (0 until rows.length()).map { rows.getJSONObject(it).getString("user_id") }
         val profiles = if (ids.isEmpty()) JSONArray() else
-            JSONArray(request("GET", "/rest/v1/profiles?id=in.(${ids.joinToString(",")})&select=id,name,color"))
+            // Falls back to the old columns while the avatar column is not on the server yet.
+            runCatching { JSONArray(request("GET", "/rest/v1/profiles?id=in.(${ids.joinToString(",")})&select=id,name,color,avatar")) }
+                .getOrElse { JSONArray(request("GET", "/rest/v1/profiles?id=in.(${ids.joinToString(",")})&select=id,name,color")) }
         val byId = (0 until profiles.length()).associate { profiles.getJSONObject(it).let { p -> p.getString("id") to p } }
         val members = (0 until rows.length()).map { i ->
             val r = rows.getJSONObject(i)
             val id = r.getString("user_id")
             val p = byId[id]
-            Member(id, p?.optString("name").orEmpty().ifEmpty { "家人" }, r.optString("role"), p?.optString("color").orEmpty())
+            Member(
+                id, p?.optString("name").orEmpty().ifEmpty { "家人" }, r.optString("role"), p?.optString("color").orEmpty(),
+                p?.optString("avatar").orEmpty().takeUnless { it == "null" }.orEmpty(),
+            )
         }
+        com.familyhealth.app.ui.components.Avatars.putAll(members.associate { it.userId to it.avatar })
         _family.value = FamilyState.In(Family(f.getString("id"), f.getString("name"), f.getString("invite_code"), members))
     }
 
@@ -559,7 +580,16 @@ class Cloud(context: Context) {
 
     suspend fun checkins(day: LocalDate): List<SharedCheck> {
         val f = familyNow ?: return emptyList()
-        val arr = JSONArray(request("GET", "/rest/v1/shared_checkins?family_id=eq.${f.id}&day=eq.$day&order=updated_at"))
+        return sharedChecks(JSONArray(request("GET", "/rest/v1/shared_checkins?family_id=eq.${f.id}&day=eq.$day&order=updated_at")))
+    }
+
+    /** Everyone's shared check-ins from [from] to today, for the week view. */
+    suspend fun checkinsSince(from: LocalDate): List<SharedCheck> {
+        val f = familyNow ?: return emptyList()
+        return sharedChecks(JSONArray(request("GET", "/rest/v1/shared_checkins?family_id=eq.${f.id}&day=gte.$from&select=user_id,day,habit_id,name,icon,color,count,target,note,detail,value")))
+    }
+
+    private fun sharedChecks(arr: JSONArray): List<SharedCheck> {
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
             SharedCheck(
@@ -615,7 +645,7 @@ class Cloud(context: Context) {
     }
 
     /** Protocol version sent to the assistant function; 3 understands confirm cards and stickers. */
-    private val assistantClient = 3
+    private val assistantClient = 4
 
     /** One non-streaming call to the assistant function in any mode (memorize, morning, group …). */
     suspend fun assistant(body: JSONObject): JSONObject =

@@ -1,6 +1,13 @@
 package com.familyhealth.app.ui.assistant
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -64,6 +71,7 @@ import com.familyhealth.app.ai.Action
 import com.familyhealth.app.ai.Memories
 import com.familyhealth.app.ai.Reply
 import com.familyhealth.app.cloud.CloudException
+import com.familyhealth.app.cloud.Photos
 import com.familyhealth.app.data.AssistantMessage
 import com.familyhealth.app.data.Category
 import com.familyhealth.app.data.IconPaths
@@ -103,7 +111,7 @@ object TuntunPrefs {
  * Quick-topic chips and offline use answer from the local records.
  */
 @Composable
-fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
+fun AssistantScreen(container: AppContainer, onBack: () -> Unit, quick: String? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val messages by container.db.sync().observeChat().collectAsState(initial = null)
@@ -153,13 +161,13 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
     fun save(role: String, content: String, actions: JSONArray = JSONArray()) =
         AssistantMessage(role = role, content = content, actions = actions.toString())
 
-    fun ask(question: String, topic: Insights.Topic?) {
-        if (busy || question.isBlank()) return
-        val q = question.trim()
+    fun ask(question: String, topic: Insights.Topic?, photo: java.io.File? = null) {
+        if (busy || (question.isBlank() && photo == null)) return
+        val q = question.trim().ifEmpty { "帮我看看这顿吃了什么，记到打卡里" }
         busy = true
         scope.launch {
             val past = container.db.sync().recentChat(16)
-            container.db.sync().putMessage(save("user", q))
+            container.db.sync().putMessage(save("user", (photo?.let { ChatPhoto.token(it) } ?: "") + q))
             val fresh = Insights.load(container).also { insights = it }
             val local = {
                 (topic ?: Insights.route(q))?.let { fresh.answer(it) }
@@ -169,8 +177,10 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
             var actions = JSONArray()
             if (topic == null && session != null) {
                 answer = try {
-                    val history = JSONArray((past.map { it.role to it.content } + ("user" to q)).map { (r, t) -> JSONObject().put("role", r).put("content", t) })
+                    val history = JSONArray((past.map { it.role to ChatPhoto.strip(it.content) } + ("user" to q)).map { (r, t) -> JSONObject().put("role", r).put("content", t) })
                     val body = JSONObject().put("messages", history).put("context", fresh.context()).put("profile", Memories.forPrompt(container))
+                        .put("app", Action.appState(container))
+                    photo?.let { body.put("image", JSONObject().put("mime", "image/jpeg").put("data", ChatPhoto.base64(it))) }
                     partial = ""
                     val raw = container.cloud.streamAssistant(body) { d -> partial = (partial ?: "") + d }
                     val parsed = Reply.parse(raw)
@@ -200,22 +210,96 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
 
+    // A photo waiting to be sent with the next message, and the ways to get one.
+    var attached by remember { mutableStateOf<java.io.File?>(null) }
+    var photoMenu by remember { mutableStateOf(false) }
+    var shot by remember { mutableStateOf<java.io.File?>(null) }
+    fun take(uri: android.net.Uri) {
+        scope.launch {
+            attached = runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ChatPhoto.save(context, Photos.compress(context, uri, maxSide = 1024, quality = 80)) }
+            }.getOrNull()
+        }
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val f = shot
+        if (ok && f != null) take(android.net.Uri.fromFile(f))
+    }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::take) }
+    if (photoMenu) PhotoChoice(
+        onCamera = {
+            photoMenu = false
+            val f = ChatPhoto.cameraFile(context).also { shot = it }
+            runCatching { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", f)) }
+        },
+        onGallery = { photoMenu = false; gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onDismiss = { photoMenu = false },
+    )
+
+    // Shortcuts from the long-press menu of the 豚豚 button.
+    var quickDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(quick, messages != null) {
+        if (quickDone || messages == null) return@LaunchedEffect
+        quickDone = true
+        when (quick) {
+            "diary" -> ask("帮我根据今天的记录写一篇日记", null)
+            "photo" -> photoMenu = true
+            "todo" -> text = "帮我加个待办："
+            "habit" -> text = "帮我加个打卡："
+        }
+    }
+
+    /** Changes one action of a saved answer and saves the answer again. */
+    suspend fun update(m: AssistantMessage, index: Int, change: (JSONObject) -> Unit) {
+        val fresh = container.db.sync().message(m.uid) ?: m
+        val arr = runCatching { JSONArray(fresh.actions) }.getOrDefault(JSONArray())
+        arr.optJSONObject(index)?.let(change)
+        container.db.sync().putMessage(fresh.copy(actions = arr.toString(), dirty = true, updatedAt = System.currentTimeMillis()))
+    }
+
     fun setState(m: AssistantMessage, index: Int, state: String) {
-        val arr = runCatching { JSONArray(m.actions) }.getOrDefault(JSONArray())
-        arr.optJSONObject(index)?.put("state", state)
-        container.scope.launch { container.db.sync().putMessage(m.copy(actions = arr.toString(), dirty = true, updatedAt = System.currentTimeMillis())) }
+        container.scope.launch { update(m, index) { it.put("state", state) } }
+    }
+
+    suspend fun toast(msg: String) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     fun confirm(m: AssistantMessage, index: Int) {
         val a = runCatching { JSONArray(m.actions).getJSONObject(index) }.getOrNull() ?: return
         container.scope.launch {
             try {
-                Action.run(container, context, a)
-                setState(m, index, Action.DONE)
+                val undo = Action.run(container, context, a)
+                update(m, index) { it.put("state", Action.DONE).put("undo", undo) }
             } catch (e: Exception) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "没加上：${e.message ?: "再试一次"}", android.widget.Toast.LENGTH_SHORT).show()
-                }
+                toast("没做成：${e.message ?: "再试一次"}")
+            }
+        }
+    }
+
+    fun undo(m: AssistantMessage, index: Int) {
+        val u = runCatching { JSONArray(m.actions).getJSONObject(index).getJSONObject("undo") }.getOrNull() ?: return
+        container.scope.launch {
+            try {
+                Action.undo(container, context, u)
+                update(m, index) { it.put("state", Action.UNDONE).remove("undo") }
+            } catch (e: Exception) {
+                toast("撤销没成功：${e.message ?: "再试一次"}")
+            }
+        }
+    }
+
+    /** The action being changed on the 修改 sheet. */
+    var editing by remember { mutableStateOf<Pair<AssistantMessage, Int>?>(null) }
+    editing?.let { (m, i) ->
+        val a = runCatching { JSONArray(m.actions).getJSONObject(i) }.getOrNull()
+        if (a == null) editing = null
+        else ActionEditSheet(a, onDismiss = { editing = null }) { values ->
+            editing = null
+            container.scope.launch {
+                update(m, i) { o -> values.forEach { (k, v) -> Action.setField(o, k, v) } }
+                // Confirm right away with the changes: that is what 修改 then 保存 means.
+                container.db.sync().message(m.uid)?.let { confirm(it, i) }
             }
         }
     }
@@ -257,9 +341,26 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
                     else {
                         TuntunBubble(container, m.content)
                         val arr = runCatching { JSONArray(m.actions) }.getOrDefault(JSONArray())
-                        if (arr.length() > 0) ActionCards(arr, onConfirm = { confirm(m, it) }, onDismiss = { setState(m, it, Action.DISMISSED) }, onConfirmAll = {
-                            for (i in 0 until arr.length()) if (arr.optJSONObject(i)?.optString("state") == Action.PENDING) confirm(m, i)
-                        })
+                        if (arr.length() > 0) ActionCards(
+                            arr,
+                            onConfirm = { confirm(m, it) },
+                            onEdit = { editing = m to it },
+                            onDismiss = { setState(m, it, Action.DISMISSED) },
+                            onUndo = { undo(m, it) },
+                            onConfirmAll = {
+                                container.scope.launch {
+                                    // One after another, so each saves on top of the last.
+                                    for (i in 0 until arr.length()) if (arr.optJSONObject(i)?.optString("state") == Action.PENDING) {
+                                        val cur = container.db.sync().message(m.uid) ?: m
+                                        val a = JSONArray(cur.actions).getJSONObject(i)
+                                        try {
+                                            val u = Action.run(container, context, a)
+                                            update(cur, i) { it.put("state", Action.DONE).put("undo", u) }
+                                        } catch (e: Exception) { toast("没做成：${e.message ?: "再试一次"}") }
+                                    }
+                                }
+                            },
+                        )
                         notes[m.uid]?.let { ch -> MemoryNote(ch, onOpen = { showMemory = true }) { scope.launch { Memories.undo(container, ch); notes.remove(m.uid) } } }
                     }
                 }
@@ -283,22 +384,41 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
                 )
             }
         }
+        Column(Modifier.fillMaxWidth().background(Color.White).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
+        AnimatedVisibility(attached != null) {
+            attached?.let { f ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, top = 10.dp)) {
+                    PhotoThumb(f, 64.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("发给豚豚看看", style = Type.Tiny, modifier = Modifier.weight(1f))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(end = 12.dp).size(30.dp).pressable { attached = null }.clip(CircleShape).background(Palette.Bg),
+                    ) { SvgIcon(IconPaths.CLOSE, Palette.Faint, size = 13.dp, stroke = 2.2f) }
+                }
+            }
+        }
         Row(
             verticalAlignment = Alignment.Bottom,
-            modifier = Modifier.fillMaxWidth().background(Color.White).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            InputBox(text, { text = it }, "问问豚豚，或者说「明早8点提醒我吃药」", modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 500)
-            AnimatedVisibility(text.isNotBlank(), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(end = 8.dp).size(44.dp).pressable(pressedScale = 0.86f) { photoMenu = true }.clip(CircleShape).background(Palette.Bg),
+            ) { SvgIcon(IconPaths.CAMERA, Palette.Ink, size = 21.dp, stroke = 2f) }
+            InputBox(text, { text = it }, if (attached != null) "说点什么，或者直接发送" else "问问豚豚，或者说「明早8点提醒我吃药」", modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 500)
+            AnimatedVisibility(text.isNotBlank() || attached != null, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .padding(start = 8.dp)
                         .size(44.dp)
-                        .pressable(pressedScale = 0.86f) { ask(text, null); text = "" }
+                        .pressable(pressedScale = 0.86f) { ask(text, null, attached); text = ""; attached = null }
                         .clip(CircleShape)
                         .background(ChatGreen),
                 ) { SvgIcon("M5 12h14M13 6l6 6l-6 6", Color.White, size = 20.dp, stroke = 2.4f) }
             }
+        }
         }
     }
 }
@@ -312,9 +432,12 @@ private fun RoundIcon(path: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MyBubble(text: String) {
-    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(start = 48.dp)) {
-        Text(
+private fun MyBubble(content: String) {
+    val photo = ChatPhoto.file(content)
+    val text = ChatPhoto.strip(content, "")
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(start = 48.dp)) {
+        if (photo != null) PhotoThumb(photo, 150.dp)
+        if (text.isNotBlank()) Text(
             text, fontSize = 15.sp, lineHeight = 22.sp, color = BubbleInk,
             modifier = Modifier
                 .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 6.dp, bottomStart = 18.dp, bottomEnd = 18.dp))
@@ -349,63 +472,211 @@ private fun TuntunBubble(container: AppContainer, raw: String, streaming: Boolea
     }
 }
 
-/** What 豚豚 offered to create, each with its own confirm button. Nothing is created without a tap. */
+/**
+ * What 豚豚 offered to do, each on its own card. Nothing happens without a tap:
+ * 确认 does it, 修改 opens the fields first, × drops it, and once done 撤销 puts things back.
+ */
 @Composable
-private fun ActionCards(arr: JSONArray, onConfirm: (Int) -> Unit, onDismiss: (Int) -> Unit, onConfirmAll: () -> Unit) {
+private fun ActionCards(
+    arr: JSONArray,
+    onConfirm: (Int) -> Unit,
+    onEdit: (Int) -> Unit,
+    onDismiss: (Int) -> Unit,
+    onUndo: (Int) -> Unit,
+    onConfirmAll: () -> Unit,
+) {
     val pending = (0 until arr.length()).count { arr.optJSONObject(it)?.optString("state") == Action.PENDING }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(start = 42.dp, end = 8.dp)) {
         for (i in 0 until arr.length()) {
             val a = arr.optJSONObject(i) ?: continue
-            ActionCard(a, onConfirm = { onConfirm(i) }, onDismiss = { onDismiss(i) })
+            ActionCard(a, onConfirm = { onConfirm(i) }, onEdit = { onEdit(i) }, onDismiss = { onDismiss(i) }, onUndo = { onUndo(i) })
         }
         if (pending > 1) Text(
-            "全部加上（$pending）", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            "全部确认（$pending）", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().pressable(onClick = onConfirmAll).clip(RoundedCornerShape(14.dp)).background(ChatGreen).padding(vertical = 10.dp),
         )
     }
 }
 
 @Composable
-private fun ActionCard(a: JSONObject, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ActionCard(a: JSONObject, onConfirm: () -> Unit, onEdit: () -> Unit, onDismiss: () -> Unit, onUndo: () -> Unit) {
     val look = Action.look(a)
     val state = a.optString("state", Action.PENDING)
-    val faded = state == Action.DISMISSED
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val faded = state == Action.DISMISSED || state == Action.UNDONE
+    // A little pop when the card flips to done.
+    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(state) {
+        if (state == Action.DONE) { pop.snapTo(0.94f); pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 500f)) }
+    }
+    val canEdit = Action.editable(a).isNotEmpty()
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = if (faded) 0.5f else 1f }
+            .graphicsLayer { alpha = if (faded) 0.55f else 1f; scaleX = pop.value; scaleY = pop.value }
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
+            .background(if (state == Action.DONE) look.category.tint.copy(alpha = 0.45f) else Color.White)
             .border(1.dp, look.category.color.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(look.category.tint),
-        ) { SvgIcon(look.icon, look.category.color, size = 19.dp, stroke = 2.2f) }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(look.label, fontSize = 11.sp, color = look.category.ink, fontWeight = FontWeight.SemiBold)
-            Text(look.title, fontSize = 15.sp, color = Palette.Ink, fontWeight = FontWeight.SemiBold, maxLines = 2)
-            if (look.detail.isNotEmpty()) Text(look.detail, fontSize = 12.sp, color = Palette.Faint, maxLines = 1)
-        }
-        Spacer(Modifier.width(8.dp))
-        when (state) {
-            Action.DONE -> Text("✓ 已加上", fontSize = 13.sp, color = ChatGreen, fontWeight = FontWeight.SemiBold)
-            Action.DISMISSED -> Text("不要了", fontSize = 13.sp, color = Palette.Faint)
-            else -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(look.category.tint),
+            ) { SvgIcon(look.icon, look.category.color, size = 19.dp, stroke = 2.2f) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(look.label, fontSize = 11.sp, color = look.category.ink, fontWeight = FontWeight.SemiBold)
+                Text(look.title, fontSize = 15.sp, color = Palette.Ink, fontWeight = FontWeight.SemiBold, maxLines = if (a.optString("type") == "diary") 4 else 2)
+                if (look.detail.isNotEmpty()) Text(look.detail, fontSize = 12.sp, color = Palette.Faint, maxLines = 2)
+            }
+            when (state) {
+                Action.DONE -> Text("✓ 好了", fontSize = 13.sp, color = ChatGreen, fontWeight = FontWeight.SemiBold)
+                Action.DISMISSED -> Text("不要了", fontSize = 13.sp, color = Palette.Faint)
+                Action.UNDONE -> Text("已撤销", fontSize = 13.sp, color = Palette.Faint)
+                else -> Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(32.dp).pressable(onClick = onDismiss).clip(CircleShape).background(Palette.Bg),
-                ) { SvgIcon(IconPaths.CLOSE, Palette.Faint, size = 14.dp, stroke = 2.2f) }
-                Text(
-                    "加上", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.pressable(onClick = onConfirm).clip(RoundedCornerShape(16.dp)).background(look.category.color).padding(horizontal = 14.dp, vertical = 7.dp),
-                )
+                    modifier = Modifier.size(30.dp).pressable(onClick = onDismiss).clip(CircleShape).background(Palette.Bg),
+                ) { SvgIcon(IconPaths.CLOSE, Palette.Faint, size = 13.dp, stroke = 2.2f) }
+            }
+        }
+        when (state) {
+            Action.PENDING, "" -> Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            ) {
+                if (canEdit) CardButton("修改", Modifier.weight(1f), fill = Palette.Bg, ink = Palette.Ink, onClick = onEdit)
+                CardButton("确认", Modifier.weight(1f), fill = look.category.color, ink = Color.White, onClick = onConfirm)
+            }
+            Action.DONE -> if (a.has("undo")) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.pressable(onClick = onUndo).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    SvgIcon(IconPaths.UNDO, Palette.Faint, size = 13.dp, stroke = 2.2f)
+                    Spacer(Modifier.width(4.dp))
+                    Text("撤销", fontSize = 12.sp, color = Palette.Ink)
+                }
+            }
+            else -> {}
+        }
+    }
+}
+
+@Composable
+private fun CardButton(label: String, modifier: Modifier, fill: Color, ink: Color, onClick: () -> Unit) {
+    Text(
+        label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+        modifier = modifier.pressable(pressedScale = 0.94f, onClick = onClick).clip(RoundedCornerShape(12.dp)).background(fill).padding(vertical = 8.dp),
+    )
+}
+
+/** 修改: the action's main fields as text boxes; 保存并确认 does it with the changes. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ActionEditSheet(a: JSONObject, onDismiss: () -> Unit, onSave: (Map<String, String>) -> Unit) {
+    val fields = remember(a) { Action.editable(a) }
+    val values = remember(a) { mutableStateMapOf<String, String>().apply { fields.forEach { (k, _) -> put(k, Action.field(a, k)) } } }
+    val look = Action.look(a)
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color.White,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp)
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
+        ) {
+            Text("修改 · ${look.label}", style = Type.Section)
+            fields.forEach { (k, label) ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(label, style = Type.Tiny)
+                    InputBox(
+                        values[k].orEmpty(), { values[k] = it }, label, modifier = Modifier.fillMaxWidth(),
+                        singleLine = k !in setOf("text", "note"), minHeight = if (k == "text") 96.dp else 44.dp, maxLength = 2000,
+                    )
+                }
+            }
+            CardButton("保存并确认", Modifier.fillMaxWidth(), fill = look.category.color, ink = Color.White) { onSave(values.toMap()) }
+        }
+    }
+}
+
+/** Take a photo or pick one, to send to 豚豚. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PhotoChoice(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color.White,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).windowInsetsPadding(WindowInsets.navigationBars),
+        ) {
+            Text("发张照片给豚豚", style = Type.Section)
+            Text("拍下你吃的东西，豚豚帮你记到打卡里", style = Type.Tiny)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PhotoOption(IconPaths.CAMERA, "拍照", Category.Meal, Modifier.weight(1f), onCamera)
+                PhotoOption("M4 5h16v14H4z M8 13l3-3l5 5 M14 11l2-2l4 4", "从相册选", Category.Water, Modifier.weight(1f), onGallery)
             }
         }
     }
+}
+
+@Composable
+private fun PhotoOption(icon: String, label: String, cat: Category, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.pressable(onClick = onClick).clip(RoundedCornerShape(18.dp)).background(cat.tint).padding(vertical = 18.dp),
+    ) {
+        SvgIcon(icon, cat.color, size = 28.dp, stroke = 2f)
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 14.sp, color = cat.ink, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** A photo in the chat, from this phone; a grey tile when it is not on this phone. */
+@Composable
+private fun PhotoThumb(f: java.io.File, size: androidx.compose.ui.unit.Dp) {
+    val bmp by produceState<android.graphics.Bitmap?>(null, f) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
+                android.graphics.BitmapFactory.decodeFile(f.path, opts)
+            }.getOrNull()
+        }
+    }
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(Palette.Bg)) {
+        val b = bmp
+        if (b != null) Image(b.asImageBitmap(), "照片", contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+        else SvgIcon(IconPaths.CAMERA, Palette.Faint, size = 22.dp, stroke = 2f)
+    }
+}
+
+/** Photos sent to 豚豚: kept in the app's files, marked in the message as [[photo:path]]. */
+object ChatPhoto {
+    private val token = Regex("\\[\\[photo:([^\\]]+)]]\\n?")
+
+    fun token(f: java.io.File) = "[[photo:${f.path}]]\n"
+    fun file(content: String): java.io.File? = token.find(content)?.groupValues?.get(1)?.let { java.io.File(it) }
+    fun strip(content: String, with: String = "[照片] "): String = content.replace(token, with)
+
+    fun save(context: android.content.Context, jpeg: ByteArray): java.io.File {
+        val dir = java.io.File(context.filesDir, "chat-photos").apply { mkdirs() }
+        return java.io.File(dir, "p" + System.currentTimeMillis().toString(36) + ".jpg").apply { writeBytes(jpeg) }
+    }
+
+    /** A file the camera app writes into; shared through the app's file provider. */
+    fun cameraFile(context: android.content.Context): java.io.File {
+        val dir = java.io.File(context.cacheDir, "chat-files").apply { mkdirs() }
+        return java.io.File(dir, "camera.jpg").apply { delete() }
+    }
+
+    fun base64(f: java.io.File): String = android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)
 }
 
 /** "豚豚记住了：…" under an answer: tap to see the whole memory, or undo. */

@@ -99,7 +99,7 @@ interface CheckInDao {
     suspend fun clear()
 }
 
-@Database(entities = [CheckIn::class, Habit::class, Entry::class, Tombstone::class, AssistantMessage::class, Memory::class], version = 4, exportSchema = true)
+@Database(entities = [CheckIn::class, Habit::class, Entry::class, Tombstone::class, AssistantMessage::class, Memory::class], version = 5, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun habits(): HabitDao
@@ -164,9 +164,19 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v5 adds "every N minutes" reminders; water keeps its old every-90-minutes plan. */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `habits` ADD COLUMN `every` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `habits` ADD COLUMN `fromMin` INTEGER NOT NULL DEFAULT 480")
+                db.execSQL("ALTER TABLE `habits` ADD COLUMN `toMin` INTEGER NOT NULL DEFAULT 1260")
+                db.execSQL("UPDATE `habits` SET every = 90, fromMin = 510, toMin = 1260, dirty = 1 WHERE detail = 'water'")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "healthy.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

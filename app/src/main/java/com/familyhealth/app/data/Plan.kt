@@ -45,7 +45,19 @@ data class Habit(
     @androidx.room.ColumnInfo(defaultValue = "1") val familyVisible: Boolean = true,
     @androidx.room.ColumnInfo(defaultValue = "1") val dirty: Boolean = true,
     @androidx.room.ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
+    /** Reminder every this many minutes between [fromMin] and [toMin]; 0 means at the fixed [times]. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val every: Int = 0,
+    @androidx.room.ColumnInfo(defaultValue = "480") val fromMin: Int = 8 * 60,
+    @androidx.room.ColumnInfo(defaultValue = "1260") val toMin: Int = 21 * 60,
 ) {
+    val usesInterval: Boolean get() = every > 0
+
+    /** Reminder times of one day: the fixed times, or every [every] minutes from [fromMin] to [toMin]. */
+    val reminderTimes: List<LocalTime>
+        get() = if (!usesInterval) timeList
+        else generateSequence(fromMin) { it + every }.takeWhile { it <= toMin && it < 24 * 60 }.take(48)
+            .map { LocalTime.of(it / 60, it % 60) }.toList()
+
     val category: Category get() = runCatching { Category.valueOf(color) }.getOrDefault(Category.Med)
     val iconPath: String get() = IconPaths.byKey(icon)
     val timeList: List<LocalTime>
@@ -125,8 +137,11 @@ data class Entry(
         /** Tags for journal notes, each with a color. */
         val noteTags: List<Pair<String, Category>> = listOf(
             "饮食" to Category.Meal, "睡眠" to Category.Sleep, "肠道" to Category.Gut,
-            "身体" to Category.Weight, "心情" to Category.Mood, "随手记" to Category.Wash,
+            "身体" to Category.Weight, "心情" to Category.Mood, "随手记" to Category.Wash, DIARY to Category.Sleep,
         )
+
+        /** Tag of the one diary page of a day; 豚豚 can write it from the day's records. */
+        const val DIARY = "日记"
 
         fun tagCategory(tag: String): Category = noteTags.firstOrNull { it.first == tag }?.second ?: Category.Wash
     }
@@ -257,6 +272,9 @@ class PlanRepository(private val habits: HabitDao, private val entries: EntryDao
     suspend fun sharedTodos(since: LocalDate) = entries.sharedTodos(since.toString())
     suspend fun clearDoneTodos() { entries.buryDoneTodos(); entries.clearDoneTodos() }
     suspend fun entry(id: Long) = entries.get(id)
+    suspend fun entryByUid(uid: String) = entries.byUid(uid)
+    /** Puts back a row exactly as it was (for undo), keeping its uid so the cloud copy follows. */
+    suspend fun restoreEntry(e: Entry) { entries.put(e.copy(dirty = true, updatedAt = System.currentTimeMillis())) }
     suspend fun saveEntry(e: Entry): Long {
         val row = entries.upsert(e.copy(syncedAt = null, uid = e.uid ?: Sync.newUid(), dirty = true, updatedAt = System.currentTimeMillis()))
         return if (e.id != 0L) e.id else row
@@ -316,6 +334,7 @@ object BuiltIns {
         val water = Habit(
             id = Habits.WATER, name = "喝水", icon = "drop", color = Category.Water.name,
             detail = Detail.WATER, builtIn = true, enabled = settings.waterEnabled, sort = 0, updatedAt = 0,
+            every = 90, fromMin = 510, toMin = 1260,
         )
         return listOf(water) + list
     }
