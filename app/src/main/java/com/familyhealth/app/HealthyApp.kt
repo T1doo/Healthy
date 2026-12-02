@@ -34,16 +34,20 @@ class HealthyApp : Application(), coil.ImageLoaderFactory {
             container.plan.seedIfEmpty(container.settings.current())
         }
         com.familyhealth.app.cloud.CloudSync(this, container, container.scope).start()
+        container.personalSync.start()
+        com.familyhealth.app.ui.family.ChatWatch.start(this, container)
     }
 }
 
 /** Holds the app's single instances; screens and receivers get them from here. */
 class AppContainer(context: Context) {
-    private val db = AppDatabase.create(context)
+    val db = AppDatabase.create(context)
     val repository = CheckInRepository(db.checkIns())
     val plan = PlanRepository(db.habits(), db.entries())
     val settings = SettingsStore(context)
     val cloud = com.familyhealth.app.cloud.Cloud(context)
+    /** Keeps this phone's records in step with the cloud copy of the signed-in account. */
+    val personalSync = com.familyhealth.app.cloud.PersonalSync(context, this)
 
     /** For work that should outlive a screen, like saving after a notification tap. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

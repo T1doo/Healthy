@@ -100,6 +100,10 @@ fun MeScreen(
     onLogin: () -> Unit,
     onOpenGuide: () -> Unit = {},
     showTitle: Boolean = true,
+    /** null for the 我的 overview; "account", "reminders", "tuntun" or "display" for a settings page. */
+    page: String? = null,
+    onOpenPage: (String) -> Unit = {},
+    onBack: () -> Unit = {},
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
     val scope = rememberCoroutineScope()
@@ -125,7 +129,15 @@ fun MeScreen(
     val overlayOk = remember(resumeTick) { AndroidSettings.canDrawOverlays(context) }
     val brand = remember { PhoneBrand.current() }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { resumeTick++ }
+    val setupLeft = listOf(notifOk, exactOk || Build.VERSION.SDK_INT < 31, batteryOk, overlayOk, fullScreenOk || Build.VERSION.SDK_INT < 34).count { !it }
+    var showMemory by remember { mutableStateOf(false) }
+    if (showMemory) com.familyhealth.app.ui.assistant.MemorySheet(container) { showMemory = false }
 
+    Column(Modifier.fillMaxSize()) {
+    if (page != null) com.familyhealth.app.ui.components.TopBar(
+        when (page) { "account" -> "账号与家庭"; "reminders" -> "提醒与权限"; "tuntun" -> "豚豚"; else -> "显示" },
+        onBack = onBack,
+    )
     LazyColumn(
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp,
@@ -135,29 +147,27 @@ fun MeScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (showTitle) item(key = "title") {
+        if (page == null && showTitle) item(key = "title") {
             Text("我的", style = Type.Title, modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp).appear(0))
         }
 
-        item(key = "profile") {
+        if (page == null || page == "account") item(key = "profile") {
             Card(Modifier.appear(1)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f) { editingName = true }.padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f) {
+                        if (page == null && session != null) onOpenPage("account") else editingName = true
+                    }.padding(16.dp),
                 ) {
                     val uid = session?.userId
                     if (uid != null) {
                         com.familyhealth.app.ui.family.Avatar(settings.name.ifEmpty { "我" }, uid, 54.dp)
                     } else {
+                        // Not signed in yet: 豚豚 keeps the seat warm.
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Ink),
-                        ) {
-                            Text(
-                                settings.name.take(1).ifEmpty { "我" },
-                                color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                            )
-                        }
+                            modifier = Modifier.size(54.dp).clip(CircleShape).background(Category.Sun.tint),
+                        ) { com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Hello, 50.dp, still = true) }
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -196,16 +206,32 @@ fun MeScreen(
             }
         }
 
-        item(key = "nav") {
+        if (page == null) item(key = "nav") {
             Card(Modifier.appear(2)) {
-                NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onOpenHabits)
-                NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onOpenStats)
-                NavRow(IconPaths.SPARK, Category.Mood, "豚豚小助手", "看看最近的状态，给你一点建议", onOpenAssistant)
-                NavRow(GUIDE_ICON, Category.Sun, "使用指南", "一封写给你的小信，带你认识每个功能", onOpenGuide)
+                NavRow(IconPaths.STAR, Category.Med, "打卡项目", "新建、改时间、设置响铃", onClick = onOpenHabits)
+                NavRow(IconPaths.CHART, Category.Water, "统计", "睡眠、饮水、心情的每周变化", onClick = onOpenStats)
+                NavRow(IconPaths.SPARK, Category.Mood, "豚豚小助手", "聊聊最近的状态，帮你记待办和打卡", onClick = onOpenAssistant)
+                NavRow(GUIDE_ICON, Category.Sun, "使用指南", "一封写给你的小信，带你认识每个功能", onClick = onOpenGuide)
             }
         }
 
-        item(key = "setup") {
+        if (page == null) item(key = "settings") {
+            Column(Modifier.appear(3)) {
+                Text("设置", style = Type.Small, modifier = Modifier.padding(start = 6.dp, top = 6.dp, bottom = 8.dp))
+                Card {
+                    if (session != null) NavRow(IconPaths.FAMILY, Category.Water, "账号与家庭", "称呼、手机号、退出登录") { onOpenPage("account") }
+                    NavRow(
+                        IconPaths.BELL, Category.Meal, "提醒与权限",
+                        if (setupLeft == 0) "都设置好了，提醒会准时响" else "还有 $setupLeft 项没设置，提醒可能不准时",
+                        badge = setupLeft > 0,
+                    ) { onOpenPage("reminders") }
+                    NavRow(IconPaths.SPARK, Category.Mood, "豚豚", "早晚小结、每周周报、豚豚的记忆") { onOpenPage("tuntun") }
+                    NavRow(FONT_ICON, Category.Sun, "显示", "字体大小") { onOpenPage("display") }
+                }
+            }
+        }
+
+        if (page == "reminders") item(key = "setup") {
             ReminderSetup(
                 brand = brand,
                 notifOk = notifOk,
@@ -233,12 +259,31 @@ fun MeScreen(
                     Reminders.scheduleTest(context)
                     Toast.makeText(context, "5 秒后会收到一条测试提醒", Toast.LENGTH_SHORT).show()
                 },
-                modifier = Modifier.appear(3),
+                modifier = Modifier.appear(1),
             )
         }
 
-        item(key = "font") {
-            Card(Modifier.appear(5)) {
+        if (page == "tuntun") item(key = "tuntun") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.appear(1)) {
+                Text("小结和周报", style = Type.Small, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+                com.familyhealth.app.ui.assistant.BriefingSettings { c ->
+                    com.familyhealth.app.reminder.Briefing.save(context.applicationContext, c)
+                    container.scope.launch { Reminders.rescheduleAll(context.applicationContext) }
+                }
+                Text(
+                    if (session == null) "登录后由豚豚根据你的记录来写；没登录时是简短的本机小结。" else "豚豚会根据你的打卡、饮食、心情和记忆来写，也会出现在和豚豚的聊天里。",
+                    style = Type.Tiny, modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                Text("记忆", style = Type.Small, modifier = Modifier.padding(start = 6.dp, top = 12.dp))
+                Card {
+                    NavRow(IconPaths.SPARK, Category.Mood, "豚豚的记忆", "看看豚豚记住了什么，可以修改和恢复") { showMemory = true }
+                }
+                Text("记忆只有你自己能看到。家庭群里的豚豚只看家人分享出来的内容，不会看你的记忆。", style = Type.Tiny, modifier = Modifier.padding(horizontal = 6.dp))
+            }
+        }
+
+        if (page == "display") item(key = "font") {
+            Card(Modifier.appear(1)) {
                 SectionHeader("字体大小", "给长辈用可以调大一点")
                 Segmented(
                     FontSize.entries.map { it.label },
@@ -261,7 +306,7 @@ fun MeScreen(
             }
         }
 
-        if (session != null) {
+        if (page == "account" && session != null) {
             item(key = "signout") {
                 Text(
                     "退出登录",
@@ -278,7 +323,7 @@ fun MeScreen(
             }
         }
 
-        item(key = "about") {
+        if (page == null) item(key = "about") {
             Text(
                 if (session == null) "豚豚 · 记录都保存在这台手机上" else "豚豚 · 打卡记录保存在手机，分享给家人的部分保存在云端",
                 style = Type.Tiny.copy(color = Palette.Faint),
@@ -286,6 +331,7 @@ fun MeScreen(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
+    }
     }
 
     if (editingName) {
@@ -329,9 +375,15 @@ fun MeScreen(
             containerColor = Color.White,
             shape = RoundedCornerShape(24.dp),
             title = { Text("退出登录？", style = Type.Section) },
-            text = { Text("手机上的打卡记录会保留，重新登录后继续和家人同步。") },
+            text = { Text("你的记录都已保存在云端。退出后这台手机上的记录会清空，重新登录就能全部找回。") },
             confirmButton = {
-                TextButton(onClick = { container.cloud.signOut(); confirmSignOut = false }) {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    scope.launch {
+                        if (container.personalSync.signOutAndWipe()) container.cloud.signOut()
+                        else android.widget.Toast.makeText(context, "网络不太好，记录还没传完，联网后再退出吧", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }) {
                     Text("退出", color = Palette.Danger, fontWeight = FontWeight.SemiBold)
                 }
             },
@@ -423,7 +475,7 @@ private fun ReminderSetup(
 }
 
 @Composable
-private fun NavRow(icon: String, cat: Category, title: String, sub: String, onClick: () -> Unit) {
+private fun NavRow(icon: String, cat: Category, title: String, sub: String, badge: Boolean = false, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -432,8 +484,9 @@ private fun NavRow(icon: String, cat: Category, title: String, sub: String, onCl
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = Type.Label.copy(fontSize = 15.sp))
-            Text(sub, style = Type.Tiny)
+            Text(sub, style = Type.Tiny.copy(color = if (badge) Palette.Danger else Palette.Muted))
         }
+        if (badge) Box(Modifier.padding(end = 8.dp).size(8.dp).clip(CircleShape).background(Palette.Danger))
         SvgIcon(IconPaths.CHEVRON, Palette.Off, size = 16.dp)
     }
 }
@@ -495,4 +548,5 @@ private fun openExactAlarmSettings(context: Context) {
 
 
 
+private const val FONT_ICON = "M4 20l5 -14l5 14M6 15h6M15 20l3 -8l3 8M16 17h4"
 private const val GUIDE_ICON = "M4 7l8 5l8 -5M4 7h16v11h-16z"

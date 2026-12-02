@@ -20,11 +20,11 @@ adb shell input swipe 900 1200 150 1200 250
 shot 03-guide-3 3
 
 i=10
-for r in today calendar todo family me add assistant water stats habits; do
+for r in today calendar todo family me me/reminders me/tuntun me/display add assistant water stats habits chatdemo tuntundemo memorydemo; do
   adb shell am force-stop $PKG
   if [ "$r" = today ]; then adb shell am start -W -n $PKG/.MainActivity
   else adb shell am start -W -n $PKG/.MainActivity --es open "$r"; fi
-  shot "$i-$r" 10
+  shot "$i-${r//\//-}" 10
   i=$((i+1))
 done
 

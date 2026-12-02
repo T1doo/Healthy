@@ -13,23 +13,38 @@ import com.familyhealth.app.MainActivity
 import com.familyhealth.app.R
 import com.familyhealth.app.container
 import com.familyhealth.app.ui.assistant.Insights
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-/** The helper's daily summaries: one in the morning, one in the evening, each with its own time. */
+/**
+ * 豚豚's scheduled summaries: a morning plan, an evening review and a Sunday weekly report.
+ * Signed in, 豚豚's AI writes them from the person's records and memory; otherwise, or when the
+ * AI is slow or unreachable, a short summary is built on the phone. Each one also lands in the
+ * chat with 豚豚, so it can be read again and asked about.
+ */
 object Briefing {
     private const val PREFS = "assistant"
     const val MORNING = "brief:m"
     const val EVENING = "brief:e"
+    const val WEEKLY = "brief:w"
     const val EXTRA_OPEN = "open"
 
-    data class Config(val morningOn: Boolean, val morning: LocalTime, val eveningOn: Boolean, val evening: LocalTime)
+    data class Config(
+        val morningOn: Boolean, val morning: LocalTime,
+        val eveningOn: Boolean, val evening: LocalTime,
+        val weeklyOn: Boolean = true, val weekly: LocalTime = LocalTime.of(20, 0),
+    )
+
+    private fun at(p: android.content.SharedPreferences, key: String, def: Int) =
+        LocalTime.of(0, 0).plusMinutes(p.getInt(key, def).toLong())
 
     fun config(context: Context): Config {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return Config(
-            p.getBoolean("m_on", true), LocalTime.of(0, 0).plusMinutes(p.getInt("m_at", 8 * 60).toLong()),
-            p.getBoolean("e_on", true), LocalTime.of(0, 0).plusMinutes(p.getInt("e_at", 21 * 60).toLong()),
+            p.getBoolean("m_on", true), at(p, "m_at", 8 * 60),
+            p.getBoolean("e_on", true), at(p, "e_at", 21 * 60),
+            p.getBoolean("w_on", true), at(p, "w_at", 20 * 60),
         )
     }
 
@@ -37,6 +52,7 @@ object Briefing {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("m_on", c.morningOn).putInt("m_at", c.morning.hour * 60 + c.morning.minute)
             .putBoolean("e_on", c.eveningOn).putInt("e_at", c.evening.hour * 60 + c.evening.minute)
+            .putBoolean("w_on", c.weeklyOn).putInt("w_at", c.weekly.hour * 60 + c.weekly.minute)
             .apply()
     }
 
@@ -47,17 +63,50 @@ object Briefing {
             val at = now.toLocalDate().atTime(t)
             return if (at.isAfter(now)) at else at.plusDays(1)
         }
+        fun nextSunday(t: LocalTime): LocalDateTime {
+            var at = now.toLocalDate().with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY)).atTime(t)
+            if (!at.isAfter(now)) at = at.plusWeeks(1)
+            return at
+        }
         return listOfNotNull(
             if (c.morningOn) MORNING to next(c.morning) else null,
             if (c.eveningOn) EVENING to next(c.evening) else null,
+            if (c.weeklyOn) WEEKLY to nextSunday(c.weekly) else null,
         )
     }
 
+    /** Writes the summary for [key]: 豚豚's AI when it answers in time, else the phone's own summary. */
+    suspend fun write(c: com.familyhealth.app.AppContainer, key: String): Pair<String, String> {
+        val insights = Insights.load(c)
+        val mode = when (key) { MORNING -> "morning"; WEEKLY -> "weekly"; else -> "evening" }
+        if (c.cloud.session.value != null) {
+            val ai = kotlinx.coroutines.withTimeoutOrNull(9_000) {
+                runCatching {
+                    c.cloud.assistant(
+                        org.json.JSONObject().put("mode", mode).put("context", insights.context())
+                            .put("profile", com.familyhealth.app.ai.Memories.forPrompt(c)),
+                    ).optString("reply")
+                }.getOrNull()
+            }?.let { com.familyhealth.app.ai.Reply.visible(it).trim() }
+            if (!ai.isNullOrBlank()) {
+                val lines = ai.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                if (key == WEEKLY) return "本周健康周报" to lines.joinToString("\n")
+                if (lines.size >= 2) return lines.first().trim('#', '*', ' ') to lines.drop(1).joinToString("\n")
+            }
+        }
+        if (key == WEEKLY) return "本周健康周报" to insights.answer(Insights.Topic.Week)
+        return insights.briefing(morning = key == MORNING)
+    }
+
     suspend fun show(context: Context, key: String) {
+        val c = context.container
+        val (title, text) = write(c, key)
+        // Keep it in the chat with 豚豚 too, so it can be read again and asked about.
+        c.db.sync().putMessage(com.familyhealth.app.data.AssistantMessage(role = "assistant", content = "$title\n$text"))
+        if (key == WEEKLY) c.scope.launch { com.familyhealth.app.ai.Memories.weekly(c, insights = Insights.load(c)) }
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        val (title, text) = Insights.load(context.container).briefing(morning = key == MORNING)
         val open = PendingIntent.getActivity(
             context, key.hashCode(),
             Intent(context, MainActivity::class.java)

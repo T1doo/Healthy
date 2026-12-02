@@ -1,194 +1,285 @@
 package com.familyhealth.app.ui.assistant
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import com.familyhealth.app.AppContainer
-import com.familyhealth.app.cloud.CloudException
-import com.familyhealth.app.reminder.Briefing
-import com.familyhealth.app.reminder.Reminders
-import androidx.compose.runtime.collectAsState
-import com.familyhealth.app.ui.components.InputBox
-import com.familyhealth.app.ui.components.pressable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.familyhealth.app.AppContainer
+import com.familyhealth.app.ai.Action
+import com.familyhealth.app.ai.Memories
+import com.familyhealth.app.ai.Reply
+import com.familyhealth.app.cloud.CloudException
+import com.familyhealth.app.data.AssistantMessage
 import com.familyhealth.app.data.Category
 import com.familyhealth.app.data.IconPaths
+import com.familyhealth.app.reminder.Briefing
+import com.familyhealth.app.reminder.Reminders
 import com.familyhealth.app.ui.components.Card
+import com.familyhealth.app.ui.components.InputBox
+import com.familyhealth.app.ui.components.Pose
 import com.familyhealth.app.ui.components.SvgIcon
 import com.familyhealth.app.ui.components.TopBar
+import com.familyhealth.app.ui.components.Tuntun
+import com.familyhealth.app.ui.components.TuntunAvatar
 import com.familyhealth.app.ui.components.appear
+import com.familyhealth.app.ui.components.pressable
+import com.familyhealth.app.ui.family.BubbleInk
+import com.familyhealth.app.ui.family.BubbleMine
+import com.familyhealth.app.ui.family.ChatGreen
+import com.familyhealth.app.ui.family.StickerMessage
+import com.familyhealth.app.ui.family.builtinMeta
 import com.familyhealth.app.ui.theme.Palette
 import com.familyhealth.app.ui.theme.Type
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
-private data class Bubble(val fromMe: Boolean, val text: String)
+/** Settings for 豚豚 that stay on this phone. */
+object TuntunPrefs {
+    private fun prefs(c: android.content.Context) = c.getSharedPreferences("tuntun", android.content.Context.MODE_PRIVATE)
+    fun autoMemory(c: android.content.Context) = prefs(c).getBoolean("auto_memory", true)
+    fun setAutoMemory(c: android.content.Context, on: Boolean) = prefs(c).edit().putBoolean("auto_memory", on).apply()
+}
 
 /**
- * The personal health helper: a chat that answers from the person's own records.
- * Free questions go to the shared AI model; quick topics and offline use answer locally.
+ * Chat with 豚豚. Answers stream in from the shared AI model, can offer to create things (each confirmed
+ * on a card first) and can end with a 豚豚 sticker. The conversation is saved and synced to the cloud.
+ * Quick-topic chips and offline use answer from the local records.
  */
 @Composable
 fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val bubbles = remember { mutableStateListOf<Bubble>() }
+    val context = LocalContext.current
+    val messages by container.db.sync().observeChat().collectAsState(initial = null)
     var insights by remember { mutableStateOf<Insights?>(null) }
-    var typing by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    /** The answer while it is streaming in, before it is saved. */
+    var partial by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("") }
+    val notes = remember { mutableStateMapOf<String, Memories.Change>() }
     val list = rememberLazyListState()
-
-    LaunchedEffect(Unit) {
-        val i = Insights.load(container)
-        insights = i
-        typing = true
-        delay(500)
-        typing = false
-        bubbles += Bubble(false, i.greeting())
-    }
-    LaunchedEffect(bubbles.size, typing) {
-        val last = bubbles.size + (if (typing) 1 else 0)
-        if (last > 0) list.animateScrollToItem(last)
-    }
-
     var showPlan by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
     val session by container.cloud.session.collectAsState()
+    /** Messages after this time have not been through a memory update yet. */
+    var memorizedAt by remember { mutableStateOf(System.currentTimeMillis()) }
+
+    /**
+     * Lets 豚豚 fold the conversation since the last update into its memory (design doc 「什么时候写」).
+     * [explicit]: the person said 记住 / 忘掉, so it runs even with automatic updates off and after one message.
+     */
+    suspend fun consolidate(explicit: Boolean, attachTo: String?) {
+        if (container.cloud.userId == null) return
+        if (!explicit && !TuntunPrefs.autoMemory(context)) return
+        val since = memorizedAt
+        val fresh = container.db.sync().recentChat(40).filter { it.createdAt >= since }
+        if (fresh.count { it.role == "user" } < if (explicit) 1 else 2) return
+        memorizedAt = System.currentTimeMillis()
+        val change = Memories.memorize(container, fresh.map { it.role to it.content })
+        if (change != null && attachTo != null) notes[attachTo] = change
+    }
+    // A stretch of chat ends after 3 quiet minutes, or when the person leaves this screen.
+    LaunchedEffect(messages?.size) {
+        delay(3 * 60_000L)
+        consolidate(explicit = false, attachTo = messages?.lastOrNull { it.role == "assistant" }?.uid)
+    }
+    val consolidateLater by androidx.compose.runtime.rememberUpdatedState<suspend () -> Unit>({ consolidate(false, null) })
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { container.scope.launch { consolidateLater() } }
+    }
+
+    LaunchedEffect(Unit) { insights = Insights.load(container) }
+    val count = (messages?.size ?: 0) + (if (partial != null || busy) 1 else 0)
+    LaunchedEffect(count, partial?.length?.div(40)) {
+        if (count > 0) list.animateScrollToItem(list.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+    }
+
+    fun save(role: String, content: String, actions: JSONArray = JSONArray()) =
+        AssistantMessage(role = role, content = content, actions = actions.toString())
 
     fun ask(question: String, topic: Insights.Topic?) {
-        if (typing || question.isBlank()) return
+        if (busy || question.isBlank()) return
         val q = question.trim()
-        val history = bubbles.takeLast(11).map { (if (it.fromMe) "user" else "assistant") to it.text } + ("user" to q)
-        bubbles += Bubble(true, q)
+        busy = true
         scope.launch {
-            typing = true
+            val past = container.db.sync().recentChat(16)
+            container.db.sync().putMessage(save("user", q))
             val fresh = Insights.load(container).also { insights = it }
             val local = {
                 (topic ?: Insights.route(q))?.let { fresh.answer(it) }
                     ?: "这个问题豚豚暂时还答不上来 🙈\n我可以根据你的打卡记录回答：今天进度、这周回顾、喝水、心情和小建议。"
             }
-            // Quick-topic chips stay instant and offline; free questions go to the shared model when signed in.
-            val reply = if (topic == null && session != null) {
-                try {
-                    container.cloud.askAssistant(history.drop(1), fresh.context())
+            var answer: String
+            var actions = JSONArray()
+            if (topic == null && session != null) {
+                answer = try {
+                    val history = JSONArray((past.map { it.role to it.content } + ("user" to q)).map { (r, t) -> JSONObject().put("role", r).put("content", t) })
+                    val body = JSONObject().put("messages", history).put("context", fresh.context()).put("profile", Memories.forPrompt(container))
+                    partial = ""
+                    val raw = container.cloud.streamAssistant(body) { d -> partial = (partial ?: "") + d }
+                    val parsed = Reply.parse(raw)
+                    actions = parsed.actions
+                    parsed.text + (parsed.sticker?.let { "\n[[sticker:$it]]" } ?: "")
                 } catch (e: CloudException) {
                     when (e.code) {
                         503 -> local()
                         429 -> "今天和我聊得有点多啦，明天再来找我吧 🌙\n先给你看看本地的小结：\n\n" + local()
-                        else -> "网络好像不太顺畅，先用本地记录回答你：\n\n" + local()
+                        else -> (partial?.takeIf { it.isNotBlank() }?.let { Reply.visible(it) + "\n\n（网络断了一下，没说完）" })
+                            ?: ("网络好像不太顺畅，先用本地记录回答你：\n\n" + local())
                     }
                 } catch (e: Exception) {
                     "网络好像不太顺畅，先用本地记录回答你：\n\n" + local()
                 }
             } else {
                 delay(450L + (q.length * 12L).coerceAtMost(400L))
-                if (topic == null && session == null) local() + "\n\n（登录后可以随便问豚豚问题哦）" else local()
+                answer = if (topic == null && session == null) local() + "\n\n（登录后可以随便问豚豚问题哦）" else local()
             }
-            typing = false
-            bubbles += Bubble(false, reply)
+            val reply = save("assistant", answer, actions)
+            container.db.sync().putMessage(reply)
+            partial = null
+            busy = false
+
+            // Asked to remember or forget something: update the memory right away.
+            if (topic == null && Memories.askWords.any { q.contains(it) }) consolidate(explicit = true, attachTo = reply.uid)
         }
     }
 
-    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    if (showPlan) BriefingSheet(onDismiss = { showPlan = false }) { c ->
-        Briefing.save(ctx, c)
-        container.scope.launch { Reminders.rescheduleAll(ctx) }
+    fun setState(m: AssistantMessage, index: Int, state: String) {
+        val arr = runCatching { JSONArray(m.actions) }.getOrDefault(JSONArray())
+        arr.optJSONObject(index)?.put("state", state)
+        container.scope.launch { container.db.sync().putMessage(m.copy(actions = arr.toString(), dirty = true, updatedAt = System.currentTimeMillis())) }
     }
 
+    fun confirm(m: AssistantMessage, index: Int) {
+        val a = runCatching { JSONArray(m.actions).getJSONObject(index) }.getOrNull() ?: return
+        container.scope.launch {
+            try {
+                Action.run(container, context, a)
+                setState(m, index, Action.DONE)
+            } catch (e: Exception) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "没加上：${e.message ?: "再试一次"}", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    if (showPlan) BriefingSheet(onDismiss = { showPlan = false }) { c ->
+        Briefing.save(context.applicationContext, c)
+        container.scope.launch { Reminders.rescheduleAll(context.applicationContext) }
+    }
+    if (showMemory) MemorySheet(container, onDismiss = { showMemory = false })
+
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
-        TopBar("豚豚小助手", onBack) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(40.dp).pressable { showPlan = true }.clip(CircleShape).background(Color.White),
-            ) { SvgIcon(IconPaths.BELL, Palette.Ink, size = 20.dp, stroke = 2f) }
+        TopBar("豚豚", onBack) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RoundIcon(IconPaths.HEART) { showMemory = true }
+                RoundIcon(IconPaths.BELL) { showPlan = true }
+            }
         }
         LazyColumn(
             state = list,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 16.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            item(key = "hero") {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).appear(0)) {
-                    com.familyhealth.app.ui.components.Tuntun(
-                        if (typing) com.familyhealth.app.ui.components.Pose.Think else com.familyhealth.app.ui.components.Pose.Hello,
-                        150.dp,
-                    )
-                    Text("我是豚豚，你的健康小助手", style = Type.Section)
-                    Spacer(Modifier.size(4.dp))
-                    Text("读懂你的打卡记录，陪你一起变健康", style = Type.Small, textAlign = TextAlign.Center)
+            val all = messages.orEmpty()
+            if (messages != null && all.isEmpty()) {
+                item(key = "hero") {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).appear(0)) {
+                        Tuntun(if (busy) Pose.Think else Pose.Hello, 140.dp)
+                        Text("我是豚豚，你的健康小助手", style = Type.Section)
+                        Spacer(Modifier.size(4.dp))
+                        Text("可以问我问题，也可以让我帮你记待办、加打卡", style = Type.Small, textAlign = TextAlign.Center)
+                    }
+                }
+                insights?.let { i -> item(key = "greeting") { TuntunBubble(container, i.greeting()) } }
+            }
+            items(all, key = { it.uid }) { m ->
+                Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (m.role == "user") MyBubble(m.content)
+                    else {
+                        TuntunBubble(container, m.content)
+                        val arr = runCatching { JSONArray(m.actions) }.getOrDefault(JSONArray())
+                        if (arr.length() > 0) ActionCards(arr, onConfirm = { confirm(m, it) }, onDismiss = { setState(m, it, Action.DISMISSED) }, onConfirmAll = {
+                            for (i in 0 until arr.length()) if (arr.optJSONObject(i)?.optString("state") == Action.PENDING) confirm(m, i)
+                        })
+                        notes[m.uid]?.let { ch -> MemoryNote(ch, onOpen = { showMemory = true }) { scope.launch { Memories.undo(container, ch); notes.remove(m.uid) } } }
+                    }
                 }
             }
-            itemsIndexed(bubbles) { _, b -> ChatBubble(b, Modifier.animateItem()) }
-            if (typing) item(key = "typing") { Typing() }
+            val p = partial
+            if (p != null && Reply.visible(p).isNotEmpty()) item(key = "partial") { TuntunBubble(container, Reply.visible(p), streaming = true) }
+            else if (busy) item(key = "typing") { Typing() }
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
             Insights.Topic.entries.forEach { t ->
                 Text(
-                    t.label, fontSize = 14.sp, color = Palette.Ink,
+                    t.label, fontSize = 13.sp, color = Palette.Ink,
                     modifier = Modifier
                         .pressable(pressedScale = 0.92f) { ask(t.label, t) }
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(Color.White)
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                 )
             }
         }
@@ -196,7 +287,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.fillMaxWidth().background(Color.White).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            InputBox(text, { text = it }, "问问豚豚…", modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 200)
+            InputBox(text, { text = it }, "问问豚豚，或者说「明早8点提醒我吃药」", modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 500)
             AnimatedVisibility(text.isNotBlank(), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -205,7 +296,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
                         .size(44.dp)
                         .pressable(pressedScale = 0.86f) { ask(text, null); text = "" }
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Category.Mood.color, Category.Sleep.color))),
+                        .background(ChatGreen),
                 ) { SvgIcon("M5 12h14M13 6l6 6l-6 6", Color.White, size = 20.dp, stroke = 2.4f) }
             }
         }
@@ -213,47 +304,132 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ChatBubble(b: Bubble, modifier: Modifier) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = if (b.fromMe) Arrangement.End else Arrangement.Start,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        if (!b.fromMe) {
-            MiniOrb()
-            Spacer(Modifier.width(8.dp))
-        }
+private fun RoundIcon(path: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(40.dp).pressable(onClick = onClick).clip(CircleShape).background(Color.White),
+    ) { SvgIcon(path, Palette.Ink, size = 19.dp, stroke = 2f) }
+}
+
+@Composable
+private fun MyBubble(text: String) {
+    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth().padding(start = 48.dp)) {
         Text(
-            b.text,
-            fontSize = 15.sp,
-            lineHeight = 23.sp,
-            color = if (b.fromMe) Color.White else Palette.Ink,
+            text, fontSize = 15.sp, lineHeight = 22.sp, color = BubbleInk,
             modifier = Modifier
-                .widthIn(max = 290.dp)
-                .clip(
-                    RoundedCornerShape(
-                        topStart = if (b.fromMe) 18.dp else 6.dp, topEnd = if (b.fromMe) 6.dp else 18.dp,
-                        bottomStart = 18.dp, bottomEnd = 18.dp,
-                    ),
-                )
-                .background(if (b.fromMe) Palette.Ink else Color.White)
-                .padding(horizontal = 14.dp, vertical = 11.dp),
+                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 6.dp, bottomStart = 18.dp, bottomEnd = 18.dp))
+                .background(BubbleMine)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        )
+    }
+}
+
+private val stickerToken = Regex("\\[\\[sticker:([a-z]+)]]")
+
+/** 豚豚's answer: avatar, white bubble, and the sticker it chose (if any) underneath. */
+@Composable
+private fun TuntunBubble(container: AppContainer, raw: String, streaming: Boolean = false) {
+    val sticker = stickerToken.find(raw)?.groupValues?.get(1)
+    val text = raw.replace(stickerToken, "").trim()
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(end = 36.dp)) {
+        TuntunAvatar(34.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (text.isNotEmpty()) Text(
+                text + if (streaming) " ▍" else "",
+                fontSize = 15.sp, lineHeight = 23.sp, color = Palette.Ink,
+                modifier = Modifier
+                    .shadow(1.dp, RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp), clip = false)
+                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+            if (sticker != null) StickerMessage(container, builtinMeta(sticker))
+        }
+    }
+}
+
+/** What 豚豚 offered to create, each with its own confirm button. Nothing is created without a tap. */
+@Composable
+private fun ActionCards(arr: JSONArray, onConfirm: (Int) -> Unit, onDismiss: (Int) -> Unit, onConfirmAll: () -> Unit) {
+    val pending = (0 until arr.length()).count { arr.optJSONObject(it)?.optString("state") == Action.PENDING }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(start = 42.dp, end = 8.dp)) {
+        for (i in 0 until arr.length()) {
+            val a = arr.optJSONObject(i) ?: continue
+            ActionCard(a, onConfirm = { onConfirm(i) }, onDismiss = { onDismiss(i) })
+        }
+        if (pending > 1) Text(
+            "全部加上（$pending）", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().pressable(onClick = onConfirmAll).clip(RoundedCornerShape(14.dp)).background(ChatGreen).padding(vertical = 10.dp),
         )
     }
 }
 
 @Composable
-private fun MiniOrb() {
-    com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
+private fun ActionCard(a: JSONObject, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val look = Action.look(a)
+    val state = a.optString("state", Action.PENDING)
+    val faded = state == Action.DISMISSED
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = if (faded) 0.5f else 1f }
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .border(1.dp, look.category.color.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(look.category.tint),
+        ) { SvgIcon(look.icon, look.category.color, size = 19.dp, stroke = 2.2f) }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(look.label, fontSize = 11.sp, color = look.category.ink, fontWeight = FontWeight.SemiBold)
+            Text(look.title, fontSize = 15.sp, color = Palette.Ink, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            if (look.detail.isNotEmpty()) Text(look.detail, fontSize = 12.sp, color = Palette.Faint, maxLines = 1)
+        }
+        Spacer(Modifier.width(8.dp))
+        when (state) {
+            Action.DONE -> Text("✓ 已加上", fontSize = 13.sp, color = ChatGreen, fontWeight = FontWeight.SemiBold)
+            Action.DISMISSED -> Text("不要了", fontSize = 13.sp, color = Palette.Faint)
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(32.dp).pressable(onClick = onDismiss).clip(CircleShape).background(Palette.Bg),
+                ) { SvgIcon(IconPaths.CLOSE, Palette.Faint, size = 14.dp, stroke = 2.2f) }
+                Text(
+                    "加上", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.pressable(onClick = onConfirm).clip(RoundedCornerShape(16.dp)).background(look.category.color).padding(horizontal = 14.dp, vertical = 7.dp),
+                )
+            }
+        }
+    }
 }
 
-/** Three dots bobbing one after another while the helper "thinks". */
+/** "豚豚记住了：…" under an answer: tap to see the whole memory, or undo. */
+@Composable
+private fun MemoryNote(change: Memories.Change, onOpen: () -> Unit, onUndo: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth().padding(start = 42.dp, end = 8.dp)
+            .clip(RoundedCornerShape(12.dp)).background(Color(0xFFEFF8E8)).pressable(onClick = onOpen).padding(horizontal = 10.dp, vertical = 7.dp),
+    ) {
+        Text("🌱", fontSize = 13.sp)
+        Spacer(Modifier.width(6.dp))
+        Text("豚豚记住了：${change.summary}", fontSize = 12.sp, lineHeight = 17.sp, color = BubbleInk, modifier = Modifier.weight(1f))
+        Text("撤销", fontSize = 12.sp, color = ChatGreen, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp).pressable(onClick = onUndo))
+    }
+}
+
+/** Three dots bobbing one after another while 豚豚 thinks. */
 @Composable
 private fun Typing() {
     val t = rememberInfiniteTransition(label = "typing")
     val phase by t.animateFloat(0f, 3f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "phase")
     Row(verticalAlignment = Alignment.CenterVertically) {
-        MiniOrb()
+        TuntunAvatar(34.dp)
         Spacer(Modifier.width(8.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -274,25 +450,34 @@ private fun Typing() {
     }
 }
 
-
 /** Morning and evening summary settings: a toggle and a time for each. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun BriefingSheet(onDismiss: () -> Unit, onSave: (Briefing.Config) -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Bg) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text("豚豚的小结", style = Type.Section)
+            Spacer(Modifier.height(4.dp))
+            Text("豚豚会在设定的时间发通知，告诉你今天的安排、完成情况，每周日再写一份周报。小结也会出现在这里的聊天里。", style = Type.Small)
+            Spacer(Modifier.height(16.dp))
+            BriefingSettings(onSave)
+        }
+    }
+}
+
+/** The three scheduled summaries with their switches and times. */
+@Composable
+internal fun BriefingSettings(onSave: (Briefing.Config) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var c by remember { mutableStateOf(Briefing.config(ctx)) }
     fun update(n: Briefing.Config) { c = n; onSave(n) }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Bg) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("每日小结", style = Type.Section)
-            Spacer(Modifier.height(4.dp))
-            Text("豚豚会在设定的时间发通知，告诉你还有哪些待办没完成、今天打卡和心情怎么样。", style = Type.Small)
-            Spacer(Modifier.height(16.dp))
-            Card {
-                BriefRow("☀️", "早安小结", "今天的安排和待办", c.morningOn, c.morning, { update(c.copy(morningOn = it)) }) { update(c.copy(morning = it)) }
-                Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Track))
-                BriefRow("🌙", "晚间回顾", "今天的完成情况和小建议", c.eveningOn, c.evening, { update(c.copy(eveningOn = it)) }) { update(c.copy(evening = it)) }
-            }
+    Card {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            BriefRow("☀️", "早安小结", "今天的安排和待办", c.morningOn, c.morning, { update(c.copy(morningOn = it)) }) { update(c.copy(morning = it)) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Track))
+            BriefRow("🌙", "晚间回顾", "今天的完成情况和小建议", c.eveningOn, c.evening, { update(c.copy(eveningOn = it)) }) { update(c.copy(evening = it)) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Track))
+            BriefRow("📋", "每周周报", "每周日，睡眠饮食打卡心情", c.weeklyOn, c.weekly, { update(c.copy(weeklyOn = it)) }) { update(c.copy(weekly = it)) }
         }
     }
 }

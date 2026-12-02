@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -51,7 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -65,6 +70,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import java.time.Instant
 import com.familyhealth.app.AppContainer
 import com.familyhealth.app.cloud.CloudException
 import com.familyhealth.app.cloud.Family
@@ -87,9 +93,16 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** The family chat: text, photos and check-in cards, refreshed every few seconds while open. */
+/**
+ * The family chat, close to WeChat: text, photos, voice, files, stickers and check-in cards;
+ * reply with a quote, recall within 2 minutes, search, and @豚豚. Realtime pushes refresh it at
+ * once, with a slow poll as a safety net.
+ */
 @Composable
-fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingValues) {
+fun ChatPane(
+    container: AppContainer, family: Family, contentPadding: PaddingValues,
+    jumpTo: Long? = null, onJumped: () -> Unit = {},
+) {
     val cloud = container.cloud
     val me = cloud.userId.orEmpty()
     val context = LocalContext.current
@@ -100,19 +113,43 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
     var error by remember { mutableStateOf<String?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    /** Waiting for 豚豚 to answer an @豚豚 question. */
+    var tuntunThinking by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf<String?>(null) }
-    var deleting by remember { mutableStateOf<Message?>(null) }
     var hasOlder by remember { mutableStateOf(true) }
-    var panel by remember { mutableStateOf(false) }
+    /** The drawer under the input: null, "sticker" or "more". */
+    var panel by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf<Message?>(null) }
+    var replyTo by remember { mutableStateOf<Message?>(null) }
+    var voiceMode by rememberSaveable { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    var recSeconds by remember { mutableStateOf(0) }
+    var recCancel by remember { mutableStateOf(false) }
+    var opening by remember { mutableStateOf<Long?>(null) }
+    var flash by remember { mutableStateOf<Long?>(null) }
+    /** Text of my own recalled messages, so "重新编辑" can put it back. */
+    val recalledText = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
+    val recorder = remember { VoiceRecorder(context.applicationContext) }
     val poke = remember { kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED) }
     var live by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
+    var markedRead by remember { mutableStateOf(0L) }
 
     fun addAll(new: List<Message>) {
+        val byId = new.associateBy { it.id }
+        // Replace messages we already have (a recall changes them), then add the new ones.
+        for (i in messages.indices) byId[messages[i].id]?.let { if (it != messages[i]) messages[i] = it }
         val known = messages.map { it.id }.toHashSet()
         messages.addAll(new.filter { it.id !in known })
         messages.sortBy { it.id }
+    }
+
+    fun markRecalled(ids: Map<Long, Instant>) {
+        for (i in messages.indices) {
+            val m = messages[i]
+            val at = ids[m.id] ?: continue
+            if (!m.recalled) messages[i] = m.copy(recalledAt = at, body = "", meta = org.json.JSONObject(), imagePath = null)
+        }
     }
 
     // Realtime pushes wake the loop below at once; polling stays as a slow safety net.
@@ -127,7 +164,13 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                 val new = if (last == null) cloud.messages() else cloud.messages(afterId = last)
                 if (last == null && new.size < 60) hasOlder = false
                 addAll(new)
+                messages.firstOrNull()?.let { markRecalled(cloud.recalledSince(it.id)) }
                 likes = cloud.likes(messages.takeLast(80).map { it.id })
+                val newest = messages.lastOrNull()?.id ?: 0L
+                if (newest > markedRead) {
+                    cloud.markRead(newest); markedRead = newest
+                    ChatWatch.seen(newest)
+                }
                 error = null
             } catch (e: CloudException) {
                 error = e.message
@@ -136,6 +179,7 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
             kotlinx.coroutines.withTimeoutOrNull(if (live) 30_000L else 5_000L) { poke.receive() }
         }
     }
+    DisposableEffect(Unit) { ChatWatch.open = true; onDispose { ChatWatch.open = false; VoicePlayer.stop() } }
 
     // Keep the newest message in view when something arrives and we are near the bottom.
     LaunchedEffect(messages.lastOrNull()?.id) {
@@ -152,38 +196,100 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
         }
     }
 
+    /** Scrolls to a message, loading older pages if needed, and makes it glow for a moment. */
+    fun jump(id: Long) {
+        scope.launch {
+            var pages = 0
+            while (messages.none { it.id == id } && hasOlder && pages < 15 && messages.isNotEmpty()) {
+                val older = runCatching { cloud.messages(beforeId = messages.first().id) }.getOrNull() ?: break
+                if (older.size < 60) hasOlder = false
+                addAll(older); pages++
+            }
+            val idx = messages.asReversed().indexOfFirst { it.id == id }
+            if (idx < 0) { error = "这条消息太早了，找不到了"; return@launch }
+            list.animateScrollToItem(idx + if (tuntunThinking) 1 else 0)
+            flash = id
+            delay(1600)
+            if (flash == id) flash = null
+        }
+    }
+    LaunchedEffect(jumpTo, loaded) { if (jumpTo != null && loaded) { jump(jumpTo); onJumped() } }
+
     fun send(body: String) {
         val t = body.trim()
         if (t.isEmpty() || sending) return
         sending = true
+        val quote = replyTo
         scope.launch {
-            try {
-                addAll(listOf(cloud.sendText(t)))
-                if (body == text) text = ""
-            } catch (e: CloudException) { error = e.message }
+            val sent = try {
+                cloud.sendText(t, quote?.id).also { addAll(listOf(it)); if (body == text) text = ""; replyTo = null }
+            } catch (e: CloudException) { error = e.message; null }
+            sending = false
+            if (sent != null && t.contains("@豚豚")) {
+                tuntunThinking = true
+                try {
+                    addAll(listOf(cloud.askTuntunInGroup(t.replace("@豚豚", "").trim().ifEmpty { "你好" }, sent.id)))
+                } catch (e: CloudException) {
+                    error = if (e.code == 503) "豚豚还没接上 AI" else e.message
+                }
+                tuntunThinking = false
+            }
+        }
+    }
+
+    /** Runs an upload with the "sending" state and friendly errors. */
+    fun upload(failure: String, block: suspend () -> Message) {
+        sending = true
+        scope.launch {
+            try { addAll(listOf(block())); replyTo = null }
+            catch (e: CloudException) { error = e.message }
+            catch (e: Exception) { error = failure }
             sending = false
         }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        sending = true
-        scope.launch {
-            try {
-                val jpeg = withContext(Dispatchers.IO) { Photos.compress(context, uri) }
-                addAll(listOf(cloud.sendImage(jpeg)))
-            } catch (e: CloudException) {
-                error = e.message
-            } catch (e: Exception) {
-                error = "照片发送失败"
-            }
-            sending = false
+        val quote = replyTo?.id
+        upload("照片发送失败") {
+            val jpeg = withContext(Dispatchers.IO) { Photos.compress(context, uri) }
+            cloud.sendImage(jpeg, replyTo = quote)
+        }
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val quote = replyTo?.id
+        upload("文件发送失败") {
+            val (bytes, name, mime) = withContext(Dispatchers.IO) { readPicked(context, uri) }
+            cloud.sendFile(bytes, name, mime, quote)
+        }
+    }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) error = "需要麦克风权限才能发语音"
+    }
+
+    fun startRecording(): Boolean {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            return false
+        }
+        VoicePlayer.stop()
+        if (!recorder.start()) { error = "麦克风被占用了，稍后再试"; return false }
+        recording = true; recCancel = false; recSeconds = 0
+        return true
+    }
+    LaunchedEffect(recording) {
+        while (recording) {
+            delay(250)
+            recSeconds = recorder.seconds()
+            if (recSeconds >= 60) { recording = false; finishRecording(recorder, false, replyTo?.id, ::upload, cloud) { error = it } }
         }
     }
 
     fun sendSticker(meta: org.json.JSONObject) {
+        val quote = replyTo?.id
         scope.launch {
-            try { addAll(listOf(cloud.sendSticker(meta))) } catch (e: CloudException) { error = e.message }
+            try { addAll(listOf(cloud.sendSticker(meta, quote))); replyTo = null } catch (e: CloudException) { error = e.message }
         }
     }
 
@@ -204,6 +310,16 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
         }
     }
 
+    fun recall(m: Message) {
+        scope.launch {
+            try {
+                cloud.recall(m.id)
+                if (m.kind == Message.TEXT) recalledText[m.id] = m.body
+                markRecalled(mapOf(m.id to Instant.now()))
+            } catch (e: CloudException) { error = e.message }
+        }
+    }
+
     fun toggleLike(m: Message) {
         val now = likes[m.id].orEmpty()
         val on = me !in now
@@ -215,7 +331,8 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
     val ime = with(density) { WindowInsets.ime.getBottom(density).toDp() }
     val bottom = maxOf(contentPadding.calculateBottomPadding(), ime)
     val newestFirst = messages.asReversed()
-    LaunchedEffect(ime > 0.dp) { if (ime > 0.dp) panel = false }
+    val byId = remember(messages.size, messages.lastOrNull()) { messages.associateBy { it.id } }
+    LaunchedEffect(ime > 0.dp) { if (ime > 0.dp) panel = null }
 
     Column(Modifier.fillMaxSize().padding(bottom = bottom)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -229,27 +346,39 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                     verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    if (tuntunThinking) item(key = "tuntun-thinking") { TuntunThinking() }
                     itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
                         val older = newestFirst.getOrNull(i + 1)
                         val showTime = older == null || Duration.between(older.createdAt, m.createdAt).toMinutes() >= 5
-                        Column(Modifier.fillMaxWidth().animateItem()) {
+                        val glow by androidx.compose.animation.animateColorAsState(if (flash == m.id) Color(0x33F5A300) else Color.Transparent, label = "flash")
+                        Column(Modifier.fillMaxWidth().animateItem().clip(RoundedCornerShape(12.dp)).background(glow)) {
                             if (showTime) {
                                 Text(timeLabel(m), style = Type.Tiny, color = Palette.Faint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
                             }
-                            MessageRow(
-                                m, mine = m.userId == me, family = family, me = me,
+                            if (m.recalled) {
+                                RecalledLine(
+                                    who = if (m.userId == me && m.kind != Message.AI) "你" else if (m.kind == Message.AI) "豚豚" else family.member(m.userId)?.name ?: "家人",
+                                    onEdit = recalledText[m.id]?.let { t -> { text = t; recalledText.remove(m.id) } },
+                                )
+                            } else MessageRow(
+                                m, mine = m.userId == me && m.kind != Message.AI, family = family, me = me,
                                 likedBy = likes[m.id].orEmpty(),
                                 photo = { path -> photoRequest(context, container, path) },
                                 onLike = { toggleLike(m) },
                                 onOpenImage = { viewer = it },
-                                onLongPress = {
-                                    val collectable = m.kind == Message.IMAGE || (m.kind == Message.STICKER && m.meta.optString("src") == "img")
-                                    when {
-                                        collectable -> menu = m
-                                        m.userId == me -> deleting = m
+                                onLongPress = { menu = m },
+                                sticker = { meta, onLong -> StickerMessage(container, meta, onLongPress = onLong) },
+                                quoted = m.replyTo?.let { byId[it] },
+                                onQuote = { m.replyTo?.let(::jump) },
+                                onPlay = { scope.launch { try { VoicePlayer.toggle(container, context, m) } catch (e: CloudException) { error = e.message } } },
+                                onOpenFile = {
+                                    if (opening == null) scope.launch {
+                                        opening = m.id
+                                        try { openChatFile(container, context, m) } catch (e: CloudException) { error = e.message }
+                                        opening = null
                                     }
                                 },
-                                sticker = { meta, onLong -> StickerMessage(container, meta, onLongPress = onLong) },
+                                opening = opening == m.id,
                             )
                         }
                     }
@@ -261,57 +390,105 @@ fun ChatPane(container: AppContainer, family: Family, contentPadding: PaddingVal
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Ink.copy(alpha = 0.8f)).padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
+            if (recording) Box(Modifier.align(Alignment.Center)) { RecordingOverlay(recSeconds, recCancel) }
         }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        replyTo?.let { r -> ReplyStrip(r, family, me) { replyTo = null } }
         InputBar(
             text = text,
             onText = { text = it },
             sending = sending,
-            panelOpen = panel,
-            onPhoto = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            onSticker = { panel = !panel; if (panel) keyboard?.hide() },
+            panel = panel,
+            voiceMode = voiceMode,
+            onVoiceMode = { voiceMode = !voiceMode; if (voiceMode) { keyboard?.hide(); panel = null } },
+            onHoldStart = ::startRecording,
+            onHoldEnd = { cancel ->
+                if (recording) {
+                    recording = false
+                    finishRecording(recorder, cancel, replyTo?.id, ::upload, cloud) { error = it }
+                }
+            },
+            onCancelHint = { recCancel = it },
+            onSticker = { panel = if (panel == "sticker") null else "sticker"; if (panel != null) keyboard?.hide() },
+            onMore = { panel = if (panel == "more") null else "more"; if (panel != null) keyboard?.hide() },
             onSend = { send(text) },
+            onTuntun = { if (!text.contains("@豚豚")) text = "@豚豚 " + text },
         )
         androidx.compose.animation.AnimatedVisibility(
-            visible = panel && ime == 0.dp,
+            visible = panel != null && ime == 0.dp,
             enter = androidx.compose.animation.expandVertically() + fadeIn(),
             exit = androidx.compose.animation.shrinkVertically() + fadeOut(),
         ) {
-            StickerPanel(container, onSend = ::sendSticker, onError = { error = it })
+            if (panel == "more") MorePanel(
+                onPhoto = { panel = null; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onFile = { panel = null; filePicker.launch(arrayOf("*/*")) },
+                onTuntun = { panel = null; voiceMode = false; if (!text.contains("@豚豚")) text = "@豚豚 " + text },
+            )
+            else StickerPanel(container, onSend = ::sendSticker, onError = { error = it })
         }
     }
 
     menu?.let { m ->
-        AlertDialog(
-            onDismissRequest = { menu = null },
-            title = { Text(if (m.kind == Message.IMAGE) "这张图片" else "这个表情") },
-            text = { Text("收藏后可以在表情面板「我的」里找到。") },
-            confirmButton = {
-                TextButton(onClick = { menu = null; collect(m) }) { Text("收藏为表情", color = Palette.Ink) }
-            },
-            dismissButton = {
-                if (m.userId == me) TextButton(onClick = { menu = null; deleting = m }) { Text("撤回", color = Palette.Danger) }
-                else TextButton(onClick = { menu = null }) { Text("取消", color = Palette.Muted) }
-            },
-            containerColor = Color.White,
-        )
+        val mine = m.userId == me && m.kind != Message.AI
+        val canRecall = mine && Duration.between(m.createdAt, Instant.now()).toSeconds() < 120
+        val collectable = m.kind == Message.IMAGE || (m.kind == Message.STICKER && m.meta.optString("src") == "img")
+        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+        val actions = buildList {
+            add(MenuAction("回复", REPLY) { replyTo = m; voiceMode = false })
+            if (m.kind == Message.TEXT || m.kind == Message.AI) add(MenuAction("复制", COPY) {
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(m.body)); error = "已复制"
+                scope.launch { delay(1200); if (error == "已复制") error = null }
+            })
+            if (collectable) add(MenuAction("收藏", STAR_ICON) { collect(m) })
+            if (canRecall) add(MenuAction("撤回", UNDO, danger = true) { recall(m) })
+        }
+        MessageMenu(m, actions) { menu = null }
     }
 
-    viewer?.let { path -> PhotoViewer(photoRequest(context, container, path)) { viewer = null } }
-    deleting?.let { m ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("撤回这条消息？") },
-            text = { Text("家人那边也会看不到。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleting = null
-                    scope.launch { runCatching { cloud.deleteMessage(m.id) }.onSuccess { messages.removeAll { it.id == m.id } } }
-                }) { Text("撤回", color = Palette.Danger) }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消", color = Palette.Ink) } },
-            containerColor = Color.White,
-        )
+    viewer?.let { path -> ZoomPhotoViewer(container, photoRequest(context, container, path), path) { viewer = null } }
+}
+
+/** Stops a recording and sends it, unless it was cancelled or too short. */
+private fun finishRecording(
+    recorder: VoiceRecorder, cancel: Boolean, replyTo: Long?,
+    upload: (String, suspend () -> Message) -> Unit, cloud: com.familyhealth.app.cloud.Cloud, onError: (String) -> Unit,
+) {
+    if (cancel) { recorder.cancel(); return }
+    val (file, sec) = recorder.stop() ?: run { onError("没录上，再试一次"); return }
+    if (sec < 1 || file.length() < 1500) { file.delete(); onError("说话时间太短"); return }
+    upload("语音发送失败") {
+        val bytes = withContext(Dispatchers.IO) { file.readBytes().also { file.delete() } }
+        cloud.sendVoice(bytes, sec, replyTo)
+    }
+}
+
+/** "妈妈撤回了一条消息", with 重新编辑 for my own text. */
+@Composable
+private fun RecalledLine(who: String, onEdit: (() -> Unit)?) {
+    Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text("${who}撤回了一条消息", style = Type.Tiny, color = Palette.Faint)
+        if (onEdit != null) Text(" 重新编辑", style = Type.Tiny, color = Color(0xFF2E8B3A), modifier = Modifier.pressable(onClick = onEdit))
+    }
+}
+
+/** The "+" drawer: photo, file, and asking 豚豚. */
+@Composable
+private fun MorePanel(onPhoto: () -> Unit, onFile: () -> Unit, onTuntun: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 22.dp, vertical = 18.dp),
+    ) {
+        @Composable
+        fun tile(label: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressable(pressedScale = 0.9f, onClick = onClick)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Palette.Field)) { icon() }
+                Spacer(Modifier.height(6.dp))
+                Text(label, style = Type.Tiny.copy(color = Palette.Ink))
+            }
+        }
+        tile("照片", onPhoto) { SvgIcon(PHOTO, Palette.Ink, size = 26.dp) }
+        tile("文件", onFile) { SvgIcon(FILE, Palette.Ink, size = 26.dp) }
+        tile("问豚豚", onTuntun) { com.familyhealth.app.ui.components.TuntunAvatar(40.dp) }
     }
 }
 
@@ -338,6 +515,12 @@ private fun timeLabel(m: Message): String {
     }
 }
 
+/** My chat bubbles: a fresh leaf green that matches 豚豚's sprout. */
+internal val BubbleMine = Brush.verticalGradient(listOf(Color(0xFFD9F2C9), Color(0xFFC6EAB0)))
+private val BubbleTheirs = Brush.verticalGradient(listOf(Color.White, Color.White))
+internal val BubbleInk = Color(0xFF1F3A19)
+internal val ChatGreen = Color(0xFF5DBB63)
+
 @Composable
 private fun MessageRow(
     m: Message,
@@ -350,7 +533,17 @@ private fun MessageRow(
     onOpenImage: (String) -> Unit,
     onLongPress: () -> Unit,
     sticker: @Composable (org.json.JSONObject, () -> Unit) -> Unit,
+    quoted: Message? = null,
+    onQuote: () -> Unit = {},
+    onPlay: () -> Unit = {},
+    onOpenFile: () -> Unit = {},
+    opening: Boolean = false,
 ) {
+    if (m.kind == Message.AI) {
+        TuntunMessage(m, family, sticker, onLongPress)
+        if (m.replyTo != null) Box(Modifier.padding(start = 42.dp)) { QuoteBox(quoted, family, me, onQuote) }
+        return
+    }
     val member = family.member(m.userId)
     val name = member?.name ?: "家人"
     Row(
@@ -381,22 +574,28 @@ private fun MessageRow(
                 }
                 Message.CHECKIN -> CheckinCard(m, likedBy, me, family, press, onLike)
                 Message.STICKER -> sticker(m.meta, onLongPress)
-                else -> Text(
-                    m.body,
-                    color = if (mine) Color.White else Palette.Ink,
-                    fontSize = 15.sp,
-                    lineHeight = 21.sp,
-                    modifier = press
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = if (mine) 18.dp else 6.dp, topEnd = if (mine) 6.dp else 18.dp,
-                                bottomStart = 18.dp, bottomEnd = 18.dp,
-                            ),
-                        )
-                        .background(if (mine) Palette.Ink else Color.White)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                )
+                Message.VOICE -> VoiceBubble(m, mine, onPlay, press)
+                Message.FILE -> FileBubble(m, press, onOpenFile, opening)
+                else -> {
+                    // Soft rounded bubbles: mine in 豚豚's leaf green, family in white.
+                    val shape = RoundedCornerShape(
+                        topStart = if (mine) 18.dp else 5.dp, topEnd = if (mine) 5.dp else 18.dp,
+                        bottomStart = 18.dp, bottomEnd = 18.dp,
+                    )
+                    Text(
+                        m.body,
+                        color = if (mine) BubbleInk else Palette.Ink,
+                        fontSize = 15.sp,
+                        lineHeight = 21.sp,
+                        modifier = press
+                            .shadow(if (mine) 0.dp else 1.dp, shape, ambientColor = Color(0x14000000), spotColor = Color(0x14000000))
+                            .clip(shape)
+                            .background(if (mine) BubbleMine else BubbleTheirs)
+                            .padding(horizontal = 13.dp, vertical = 9.dp),
+                    )
+                }
             }
+            if (m.replyTo != null) QuoteBox(quoted, family, me, onQuote)
         }
         if (mine) Spacer(Modifier.width(2.dp))
     }
@@ -496,35 +695,43 @@ private fun EmptyChat(onGreet: (String) -> Unit) {
 
 @Composable
 private fun InputBar(
-    text: String, onText: (String) -> Unit, sending: Boolean, panelOpen: Boolean,
-    onPhoto: () -> Unit, onSticker: () -> Unit, onSend: () -> Unit,
+    text: String, onText: (String) -> Unit, sending: Boolean, panel: String?,
+    voiceMode: Boolean, onVoiceMode: () -> Unit,
+    onHoldStart: () -> Boolean, onHoldEnd: (Boolean) -> Unit, onCancelHint: (Boolean) -> Unit,
+    onSticker: () -> Unit, onMore: () -> Unit, onSend: () -> Unit, onTuntun: () -> Unit,
 ) {
+    @Composable
+    fun round(icon: String, on: Boolean, onClick: () -> Unit, size: Int = 21) = Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(44.dp).pressable(pressedScale = 0.88f, onClick = onClick).clip(CircleShape)
+            .background(if (on) ChatGreen else Palette.Field),
+    ) { SvgIcon(icon, if (on) Color.White else Palette.Ink, size = size.dp) }
+
     Row(
         verticalAlignment = Alignment.Bottom,
         modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(44.dp).pressable(pressedScale = 0.88f, onClick = onPhoto).clip(CircleShape).background(Palette.Field),
-        ) { SvgIcon(IconPaths.CAMERA, Palette.Ink, size = 21.dp) }
+        round(if (voiceMode) KEYBOARD else MIC, false, onVoiceMode)
         Spacer(Modifier.width(6.dp))
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(44.dp).pressable(pressedScale = 0.88f, onClick = onSticker).clip(CircleShape)
-                .background(if (panelOpen) Palette.Ink else Palette.Field),
-        ) { SvgIcon(IconPaths.MOOD, if (panelOpen) Color.White else Palette.Ink, size = 22.dp) }
-        Spacer(Modifier.width(8.dp))
-        InputBox(
-            text, onText, if (sending) "发送中…" else "说点什么…",
-            modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 500,
-        )
-        Spacer(Modifier.width(8.dp))
-        val ready = text.isNotBlank() && !sending
-        AnimatedVisibility(ready, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-            Box(
+        if (voiceMode) {
+            HoldToTalk(onHoldStart, onHoldEnd, onCancelHint, Modifier.weight(1f))
+        } else {
+            InputBox(
+                text, onText, if (sending) "发送中…" else "说点什么，@豚豚 可以问它",
+                modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 500,
+                leading = { com.familyhealth.app.ui.components.TuntunAvatar(28.dp, onTap = onTuntun) },
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        round(IconPaths.MOOD, panel == "sticker", onSticker, 22)
+        Spacer(Modifier.width(6.dp))
+        val ready = text.isNotBlank() && !sending && !voiceMode
+        androidx.compose.animation.Crossfade(ready, label = "sendOrMore") { r ->
+            if (r) Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(44.dp).pressable(pressedScale = 0.86f, onClick = onSend).clip(CircleShape).background(Palette.Ink),
+                modifier = Modifier.size(44.dp).pressable(pressedScale = 0.86f, onClick = onSend).clip(CircleShape).background(ChatGreen),
             ) { SvgIcon(SEND, Color.White, size = 19.dp, stroke = 2.2f) }
+            else round(IconPaths.PLUS, panel == "more", onMore, 22)
         }
     }
 }
@@ -541,4 +748,94 @@ private fun PhotoViewer(request: ImageRequest, onClose: () -> Unit) {
     }
 }
 
+/** 豚豚's answer in the family chat: its own avatar and name, a white bubble with a green edge, maybe a sticker. */
+@Composable
+private fun TuntunMessage(m: Message, family: Family, sticker: @Composable (org.json.JSONObject, () -> Unit) -> Unit, onLongPress: () -> Unit = {}) {
+    val asker = family.member(m.userId)?.name
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+        com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.widthIn(max = 270.dp)) {
+            Text(if (asker != null) "豚豚 · 回复$asker" else "豚豚", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+            val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+            if (m.body.isNotBlank()) Text(
+                m.body, color = Palette.Ink, fontSize = 15.sp, lineHeight = 21.sp,
+                modifier = Modifier
+                    .pointerInput(m.id) { detectTapGestures(onLongPress = { onLongPress() }) }
+                    .clip(shape)
+                    .background(Color(0xFFF4FBEF))
+                    .border(1.dp, Color(0xFFCDEBB8), shape)
+                    .padding(horizontal = 13.dp, vertical = 9.dp),
+            )
+            m.meta.optString("sticker").takeIf { it.isNotEmpty() }?.let { id ->
+                Spacer(Modifier.height(6.dp))
+                sticker(builtinMeta(id)) {}
+            }
+        }
+    }
+}
+
+@Composable
+private fun TuntunThinking() {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "豚豚在翻看大家的记录…", style = Type.Small, color = BubbleInk,
+            modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFFF4FBEF)).padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+}
+
 private const val SEND = "M4 12l16 -8l-6 16l-3 -7zM11 13l9 -9"
+
+/** Sample conversation used only by the debug screenshot run, to review chat styling without an account. */
+@Composable
+internal fun ChatPreview(container: AppContainer) {
+    val me = "me"
+    val family = Family(
+        "demo", "我们家", "",
+        listOf(com.familyhealth.app.cloud.Member(me, "我", "owner", ""), com.familyhealth.app.cloud.Member("mom", "妈妈", "member", ""), com.familyhealth.app.cloud.Member("dad", "爸爸", "member", "")),
+    )
+    val now = Instant.now()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun msg(id: Long, who: String, kind: String, body: String = "", meta: org.json.JSONObject = org.json.JSONObject(), reply: Long? = null, recalled: Boolean = false) =
+        Message(id, who, kind, body, null, meta, now.minusSeconds(600 - id * 30), reply, if (recalled) now else null)
+    val msgs = listOf(
+        msg(1, "mom", Message.TEXT, "早上好呀，今天降温了，出门多穿点"),
+        msg(2, "mom", Message.STICKER, meta = AssetPacks.meta("family", "d08_morning")),
+        msg(3, me, Message.TEXT, "收到～我已经喝了两杯水了"),
+        msg(4, me, Message.STICKER, meta = AssetPacks.meta("health", "b04_water")),
+        msg(5, "dad", Message.FILE, "体检报告.pdf", org.json.JSONObject().put("name", "爸爸体检报告 2026.pdf").put("size", 1_830_000).put("mime", "application/pdf")),
+        msg(6, me, Message.TEXT, "我看了，血压比去年好多了 👍", reply = 5),
+        msg(7, "dad", Message.TEXT, "", recalled = true),
+        msg(8, "dad", Message.VOICE, "[语音]", org.json.JSONObject().put("sec", 9)),
+        msg(9, "mom", Message.TEXT, "@豚豚 这周谁喝水最少呀"),
+        msg(10, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water")),
+    )
+    Column(Modifier.fillMaxSize().background(Palette.Bg)) {
+        LazyColumn(
+            reverseLayout = true,
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
+            contentPadding = PaddingValues(12.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            items(msgs.asReversed(), key = { it.id }) { m ->
+                if (m.recalled) RecalledLine("爸爸", null)
+                else MessageRow(
+                    m, mine = m.userId == me, family = family, me = me, likedBy = emptyList(),
+                    photo = { ImageRequest.Builder(ctx).data(it).build() },
+                    onLike = {}, onOpenImage = {}, onLongPress = {},
+                    sticker = { meta, _ -> StickerMessage(container, meta) },
+                    quoted = m.replyTo?.let { r -> msgs.firstOrNull { it.id == r } },
+                )
+            }
+        }
+        ReplyStrip(msgs[7], family, me) {}
+        InputBar(
+            text = "", onText = {}, sending = false, panel = null, voiceMode = false, onVoiceMode = {},
+            onHoldStart = { false }, onHoldEnd = {}, onCancelHint = {},
+            onSticker = {}, onMore = {}, onSend = {}, onTuntun = {},
+        )
+    }
+}

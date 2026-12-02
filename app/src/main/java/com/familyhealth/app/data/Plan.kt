@@ -41,6 +41,10 @@ data class Habit(
     val enabled: Boolean = true,
     val sort: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Family members can see this item and its check-ins in 群空间. */
+    @androidx.room.ColumnInfo(defaultValue = "1") val familyVisible: Boolean = true,
+    @androidx.room.ColumnInfo(defaultValue = "1") val dirty: Boolean = true,
+    @androidx.room.ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 ) {
     val category: Category get() = runCatching { Category.valueOf(color) }.getOrDefault(Category.Med)
     val iconPath: String get() = IconPaths.byKey(icon)
@@ -86,7 +90,7 @@ object Days {
 }
 
 /** A journal note, a to-do or a calendar event. */
-@Entity(tableName = "entries", indices = [Index("date")])
+@Entity(tableName = "entries", indices = [Index("date"), Index(value = ["uid"], unique = true)])
 data class Entry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val kind: String,
@@ -106,6 +110,9 @@ data class Entry(
     val syncedAt: Long? = null,
     /** A to-do the family can see in 群空间. */
     @androidx.room.ColumnInfo(defaultValue = "0") val shared: Boolean = false,
+    val uid: String? = Sync.newUid(),
+    @androidx.room.ColumnInfo(defaultValue = "1") val dirty: Boolean = true,
+    @androidx.room.ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
 ) {
     val time: LocalTime? get() = minute?.let { LocalTime.of(it / 60, it % 60) }
     val localDate: LocalDate? get() = date.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
@@ -145,11 +152,26 @@ interface HabitDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(habits: List<Habit>)
 
+    @Query("INSERT OR REPLACE INTO tombstones (tbl, uid, at) VALUES ('habits', :id, :now)")
+    suspend fun bury(id: String, now: Long = System.currentTimeMillis())
+
     @Query("DELETE FROM habits WHERE id = :id")
     suspend fun delete(id: String)
 
-    @Query("UPDATE habits SET enabled = :enabled WHERE id = :id")
-    suspend fun setEnabled(id: String, enabled: Boolean)
+    @Query("UPDATE habits SET enabled = :enabled, dirty = 1, updatedAt = :now WHERE id = :id")
+    suspend fun setEnabled(id: String, enabled: Boolean, now: Long = System.currentTimeMillis())
+
+    @Query("SELECT * FROM habits WHERE dirty = 1 LIMIT :max")
+    suspend fun dirty(max: Int = 300): List<Habit>
+
+    @Query("UPDATE habits SET dirty = 0 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markClean(id: String, updatedAt: Long)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(h: Habit)
+
+    @Query("DELETE FROM habits")
+    suspend fun clear()
 
     @Query("SELECT COALESCE(MAX(sort), 0) FROM habits")
     suspend fun maxSort(): Int
@@ -174,6 +196,9 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE kind = 'todo' AND shared = 1 AND (done = 0 OR date >= :since)")
     suspend fun sharedTodos(since: String): List<Entry>
 
+    @Query("INSERT OR REPLACE INTO tombstones (tbl, uid, at) SELECT 'entries', uid, :now FROM entries WHERE kind = 'todo' AND done = 1 AND uid IS NOT NULL")
+    suspend fun buryDoneTodos(now: Long = System.currentTimeMillis())
+
     @Query("DELETE FROM entries WHERE kind = 'todo' AND done = 1")
     suspend fun clearDoneTodos()
 
@@ -186,11 +211,32 @@ interface EntryDao {
     @Upsert
     suspend fun upsert(entry: Entry): Long
 
-    @Query("UPDATE entries SET done = :done, syncedAt = NULL WHERE id = :id")
-    suspend fun setDone(id: Long, done: Boolean)
+    @Query("UPDATE entries SET done = :done, syncedAt = NULL, dirty = 1, updatedAt = :now WHERE id = :id")
+    suspend fun setDone(id: Long, done: Boolean, now: Long = System.currentTimeMillis())
+
+    @Query("INSERT OR REPLACE INTO tombstones (tbl, uid, at) SELECT 'entries', uid, :now FROM entries WHERE id = :id AND uid IS NOT NULL")
+    suspend fun bury(id: Long, now: Long = System.currentTimeMillis())
 
     @Query("DELETE FROM entries WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM entries WHERE dirty = 1 LIMIT :max")
+    suspend fun dirty(max: Int = 300): List<Entry>
+
+    @Query("UPDATE entries SET dirty = 0 WHERE uid = :uid AND updatedAt = :updatedAt")
+    suspend fun markClean(uid: String, updatedAt: Long)
+
+    @Query("SELECT * FROM entries WHERE uid = :uid")
+    suspend fun byUid(uid: String): Entry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(e: Entry): Long
+
+    @Query("DELETE FROM entries WHERE uid = :uid")
+    suspend fun deleteUid(uid: String)
+
+    @Query("DELETE FROM entries")
+    suspend fun clear()
 }
 
 class PlanRepository(private val habits: HabitDao, private val entries: EntryDao) {
@@ -198,9 +244,10 @@ class PlanRepository(private val habits: HabitDao, private val entries: EntryDao
     suspend fun habitList() = habits.all()
     suspend fun habit(id: String) = habits.get(id)
     suspend fun saveHabit(h: Habit) {
-        habits.upsert(if (h.sort == 0 && !h.builtIn) h.copy(sort = habits.maxSort() + 1) else h)
+        val edited = h.copy(dirty = true, updatedAt = System.currentTimeMillis())
+        habits.upsert(if (h.sort == 0 && !h.builtIn) edited.copy(sort = habits.maxSort() + 1) else edited)
     }
-    suspend fun deleteHabit(id: String) = habits.delete(id)
+    suspend fun deleteHabit(id: String) { habits.bury(id); habits.delete(id) }
     suspend fun setHabitEnabled(id: String, on: Boolean) = habits.setEnabled(id, on)
 
     fun entries(from: LocalDate, to: LocalDate): Flow<List<Entry>> = entries.observeRange(from.toString(), to.toString())
@@ -208,14 +255,14 @@ class PlanRepository(private val habits: HabitDao, private val entries: EntryDao
     val todos: Flow<List<Entry>> = entries.observeTodos()
     suspend fun openTodoList() = entries.openTodoList()
     suspend fun sharedTodos(since: LocalDate) = entries.sharedTodos(since.toString())
-    suspend fun clearDoneTodos() = entries.clearDoneTodos()
+    suspend fun clearDoneTodos() { entries.buryDoneTodos(); entries.clearDoneTodos() }
     suspend fun entry(id: Long) = entries.get(id)
     suspend fun saveEntry(e: Entry): Long {
-        val row = entries.upsert(e.copy(syncedAt = null))
+        val row = entries.upsert(e.copy(syncedAt = null, uid = e.uid ?: Sync.newUid(), dirty = true, updatedAt = System.currentTimeMillis()))
         return if (e.id != 0L) e.id else row
     }
     suspend fun setDone(id: Long, done: Boolean) = entries.setDone(id, done)
-    suspend fun deleteEntry(id: Long) = entries.delete(id)
+    suspend fun deleteEntry(id: Long) { entries.bury(id); entries.delete(id) }
     suspend fun upcomingReminders(from: LocalDate) = entries.upcomingReminders(from.toString())
 
     /** First run of this version: turn the old fixed list (and its settings) into editable items. */
@@ -263,11 +310,12 @@ object BuiltIns {
                 builtIn = true,
                 enabled = item.groupId in settings.enabledGroups,
                 sort = i + 1,
+                updatedAt = 0,
             )
         }
         val water = Habit(
             id = Habits.WATER, name = "喝水", icon = "drop", color = Category.Water.name,
-            detail = Detail.WATER, builtIn = true, enabled = settings.waterEnabled, sort = 0,
+            detail = Detail.WATER, builtIn = true, enabled = settings.waterEnabled, sort = 0, updatedAt = 0,
         )
         return listOf(water) + list
     }
