@@ -140,6 +140,8 @@ fun CalendarScreen(
                     Spacer(Modifier.width(8.dp))
                 }
                 HeadButton("统计", IconPaths.CHART, onOpenStats)
+                Spacer(Modifier.width(8.dp))
+                com.familyhealth.app.ui.settings.SettingsButton(container, com.familyhealth.app.ui.settings.LocalOpenSettings.current)
             }
         }
         item(key = "lens") {

@@ -138,6 +138,7 @@ object SyncJson {
         .put("target", h.target).put("days", h.days).put("times", h.times).put("remind", h.remind)
         .put("prompt", h.prompt).put("builtIn", h.builtIn).put("enabled", h.enabled).put("sort", h.sort)
         .put("createdAt", h.createdAt).put("familyVisible", h.familyVisible)
+        .put("every", h.every).put("fromMin", h.fromMin).put("toMin", h.toMin)
     // The ringtone is a sound on this phone only, so it is not synced.
 
     fun habit(o: JSONObject, updatedAt: Long, keepRingtone: String?): Habit = Habit(
@@ -148,6 +149,9 @@ object SyncJson {
         builtIn = o.optBoolean("builtIn"), enabled = o.optBoolean("enabled", true), sort = o.optInt("sort"),
         createdAt = o.optLong("createdAt", updatedAt), familyVisible = o.optBoolean("familyVisible", true),
         dirty = false, updatedAt = updatedAt,
+        every = o.optInt("every", if (o.optString("detail") == Detail.WATER) 90 else 0),
+        fromMin = o.optInt("fromMin", if (o.optString("detail") == Detail.WATER) 510 else 480),
+        toMin = o.optInt("toMin", if (o.optString("detail") == Detail.WATER) 1260 else 1260),
     )
 
     fun checkIn(c: CheckIn): JSONObject = JSONObject()

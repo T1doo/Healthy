@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +48,18 @@ fun memberCategory(userId: String, color: String = ""): Category =
 /** Rounded square with the first character of the name on the member's color. */
 @Composable
 fun Avatar(name: String, userId: String, size: Dp = 40.dp, color: String = "", ring: Boolean = false) {
+    val specs by com.familyhealth.app.ui.components.Avatars.byUser.collectAsState()
+    val spec = specs[userId].orEmpty()
+    if (spec.isEmpty()) LetterAvatar(name, userId, size, color, ring)
+    else Box(
+        modifier = if (ring) Modifier.border(2.dp, Color.White, RoundedCornerShape(size * 0.32f)).padding(1.dp) else Modifier,
+    ) {
+        com.familyhealth.app.ui.components.AvatarPicture(spec, if (ring) size - 2.dp else size) { LetterAvatar(name, userId, size, color, ring) }
+    }
+}
+
+@Composable
+private fun LetterAvatar(name: String, userId: String, size: Dp, color: String, ring: Boolean) {
     val cat = memberCategory(userId, color)
     Box(
         contentAlignment = Alignment.Center,

@@ -103,7 +103,7 @@ object TuntunPrefs {
  * Quick-topic chips and offline use answer from the local records.
  */
 @Composable
-fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
+fun AssistantScreen(container: AppContainer, onBack: () -> Unit, quick: String? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val messages by container.db.sync().observeChat().collectAsState(initial = null)
@@ -197,6 +197,16 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit) {
 
             // Asked to remember or forget something: update the memory right away.
             if (topic == null && Memories.askWords.any { q.contains(it) }) consolidate(explicit = true, attachTo = reply.uid)
+        }
+    }
+
+    // Shortcuts from the long-press menu of the 豚豚 button.
+    var quickDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(quick, messages != null) {
+        if (quickDone || messages == null) return@LaunchedEffect
+        quickDone = true
+        when (quick) {
+            "diary" -> ask("帮我根据今天的记录写一篇日记", null)
         }
     }
 

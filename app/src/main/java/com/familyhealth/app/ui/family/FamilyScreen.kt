@@ -77,13 +77,22 @@ fun FamilyScreen(container: AppContainer, contentPadding: PaddingValues, onLogin
         family is FamilyState.None -> "none"
         else -> "loading"
     }
-    AnimatedContent(state, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "family") { s ->
+    Column(Modifier.fillMaxSize()) {
+    if (state != "in") Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+    ) {
+        Text("家庭", style = Type.Title, modifier = Modifier.weight(1f))
+        com.familyhealth.app.ui.settings.SettingsButton(container, com.familyhealth.app.ui.settings.LocalOpenSettings.current)
+    }
+    AnimatedContent(state, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "family", modifier = Modifier.weight(1f)) { s ->
         when (s) {
             "out" -> Welcome(contentPadding, onLogin)
             "none" -> SetupFamily(container, contentPadding)
             "in" -> (family as? FamilyState.In)?.let { FamilyHome(container, it.family, contentPadding) }
             else -> Loading(contentPadding, loadError) { retry++ }
         }
+    }
     }
 }
 
@@ -284,6 +293,8 @@ private fun FamilyHome(container: AppContainer, family: Family, contentPadding: 
                     modifier = Modifier.size(24.dp).clip(CircleShape).background(Palette.Ink),
                 ) { SvgIcon(IconPaths.PLUS, Color.White, size = 14.dp, stroke = 2.6f) }
             }
+            Spacer(Modifier.width(8.dp))
+            com.familyhealth.app.ui.settings.SettingsButton(container, com.familyhealth.app.ui.settings.LocalOpenSettings.current)
         }
         TabSwitch(tab) { tab = it }
         AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "familyTab", modifier = Modifier.weight(1f)) { t ->

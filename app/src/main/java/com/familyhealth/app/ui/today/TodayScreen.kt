@@ -147,6 +147,16 @@ fun TodayScreen(
     }
 
     var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var bellFor by remember { mutableStateOf<com.familyhealth.app.data.Habit?>(null) }
+    bellFor?.let { h ->
+        com.familyhealth.app.ui.settings.ReminderSheet(h, settings.defaultRemind, onDismiss = { bellFor = null }) { updated ->
+            scope.launch {
+                container.plan.saveHabit(updated)
+                Reminders.rescheduleAll(context.applicationContext)
+            }
+            bellFor = null
+        }
+    }
 
     fun tapCircle(t: TaskState) {
         scope.launch {
@@ -164,7 +174,7 @@ fun TodayScreen(
         }
     }
 
-    val agenda = (entries.filter { it.kind != Entry.NOTE } + openTodos)
+    val agenda = (entries.filter { it.kind != Entry.NOTE } + openTodos.filter { it.date.isNotEmpty() })
         .distinctBy { it.id }
         .sortedWith(compareBy({ it.done }, { it.minute ?: 9999 }, { it.createdAt }))
     val notes = entries.filter { it.kind == Entry.NOTE }
@@ -180,7 +190,7 @@ fun TodayScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") {
-                Header(today, greeting(now), settings.name, Modifier.appear(0), onOpenMe, onOpenAssistant)
+                Header(container, today, greeting(now), settings.name, Modifier.appear(0), onOpenMe, onOpenAssistant)
             }
             item(key = "summary") {
                 SummaryCard(
@@ -189,21 +199,6 @@ fun TodayScreen(
                     done = done, total = total, streak = streak,
                     categories = (tasks.map { it.habit.category } + if (water != null) listOf(Category.Water) else emptyList()).distinct(),
                     modifier = Modifier.appear(1),
-                )
-            }
-            if (inFamily) {
-                item(key = "family") {
-                    com.familyhealth.app.ui.family.FamilyPulse(container, onOpenFamily, Modifier.appear(2))
-                }
-            }
-            item(key = "agenda") {
-                AgendaCard(
-                    agenda, today,
-                    onToggle = { e -> scope.launch { container.plan.setDone(e.id, !e.done) } },
-                    onOpen = onEditEntry,
-                    onAdd = { onAdd(null, today) },
-                    onOpenTodos = onOpenTodos,
-                    modifier = Modifier.appear(2),
                 )
             }
             if (water != null) {
@@ -226,19 +221,25 @@ fun TodayScreen(
                     tasks = tasks, nextId = nextId,
                     onCircle = ::tapCircle,
                     onOpen = { sheetFor = it.habit.id },
+                    onBell = { bellFor = it.habit },
                     onManage = onOpenHabits,
                     modifier = Modifier.appear(4),
                 )
             }
-            item(key = "journal") {
-                JournalCard(
-                    notes = notes,
-                    answers = tasks.mapNotNull { t -> answerOf(t)?.let { t to it } },
-                    onAdd = { onAdd(Entry.NOTE, today) },
-                    onOpenNote = onEditEntry,
-                    onOpenTask = { sheetFor = it.habit.id },
+            item(key = "agenda") {
+                AgendaCard(
+                    agenda, today,
+                    onToggle = { e -> scope.launch { container.plan.setDone(e.id, !e.done) } },
+                    onOpen = onEditEntry,
+                    onAdd = { onAdd(null, today) },
+                    onOpenTodos = onOpenTodos,
                     modifier = Modifier.appear(5),
                 )
+            }
+            if (inFamily) {
+                item(key = "family") {
+                    com.familyhealth.app.ui.family.FamilyPulse(container, onOpenFamily, Modifier.appear(6))
+                }
             }
         }
         Confetti(trigger = celebrate)
@@ -268,6 +269,7 @@ fun TodayScreen(
 
 @Composable
 private fun Header(
+    container: AppContainer,
     today: LocalDate,
     hello: String,
     name: String,
@@ -280,30 +282,7 @@ private fun Header(
             Text(today.cnDate(), style = Type.Small)
             Text(if (name.isBlank()) hello else "$name，$hello", style = Type.Title)
         }
-        // 豚豚 the helper lives here and bobs now and then to invite a tap.
-        val bob = rememberInfiniteTransition(label = "assistant")
-        val hop by bob.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "hop")
-        com.familyhealth.app.ui.components.TuntunAvatar(
-            42.dp,
-            onTap = onOpenAssistant,
-            modifier = Modifier
-                .graphicsLayer {
-                    // A quick double hop in the first fifth of each cycle, then rest.
-                    val k = (hop * 5f).coerceAtMost(1f)
-                    translationY = -kotlin.math.abs(kotlin.math.sin(k * 2 * Math.PI)).toFloat() * 4.dp.toPx()
-                },
-        )
-        Spacer(Modifier.width(10.dp))
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(40.dp)
-                .pressable(onClick = onOpenMe)
-                .clip(CircleShape)
-                .background(Palette.StreakTint),
-        ) {
-            Text(name.take(1).ifBlank { "我" }, color = Palette.StreakInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
+        com.familyhealth.app.ui.settings.SettingsButton(container, onOpenMe)
     }
 }
 
@@ -446,6 +425,7 @@ private fun TasksCard(
     nextId: String?,
     onCircle: (TaskState) -> Unit,
     onOpen: (TaskState) -> Unit,
+    onBell: (TaskState) -> Unit,
     onManage: () -> Unit,
     modifier: Modifier,
 ) {
@@ -470,7 +450,7 @@ private fun TasksCard(
             }
             list.forEach { t ->
                 key(t.habit.id) {
-                    TaskRow(t, isNext = t.habit.id == nextId, onCircle = { onCircle(t) }, onOpen = { onOpen(t) })
+                    TaskRow(t, isNext = t.habit.id == nextId, onCircle = { onCircle(t) }, onOpen = { onOpen(t) }, onBell = { onBell(t) })
                 }
             }
         }
@@ -479,7 +459,7 @@ private fun TasksCard(
 }
 
 @Composable
-private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen: () -> Unit) {
+private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen: () -> Unit, onBell: () -> Unit) {
     val h = t.habit
     val rowBg by animateColorAsState(if (isNext) Color(0xFFFAFAFB) else Color.White, label = "row")
     Row(
@@ -520,6 +500,15 @@ private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen:
                 sub, style = Type.Small, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (t.count > 0 && answer == null && h.target == 1) Palette.Faint else Palette.Muted,
             )
+        }
+        // Bell: lit when this item reminds; tap to change the reminder right here.
+        val ringing = h.remind != com.familyhealth.app.data.Remind.OFF
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(34.dp).pressable(pressedScale = 0.8f, onClick = onBell),
+        ) {
+            SvgIcon(IconPaths.BELL, if (ringing) h.category.color else Palette.Off, size = 17.dp, stroke = if (ringing) 2.2f else 1.8f)
+            if (!ringing) Box(Modifier.size(20.dp, 1.6.dp).graphicsLayer { rotationZ = -40f }.background(Palette.Off))
         }
         if (h.target > 1) {
             CountCircle(t.count, h.target, h.category.color, isNext, onCircle)

@@ -97,10 +97,10 @@ object Habits {
     val groups = listOf(
         HabitGroup("sleep", "起床 · 睡觉", "记录作息，自动算睡眠时长", Category.Sleep, IconPaths.MOON, true),
         HabitGroup("meal", "一日三餐", "到点提醒，按时吃饭", Category.Meal, IconPaths.BOWL, true),
-        HabitGroup(WATER, "饮水", "每 1.5 小时提醒一次", Category.Water, IconPaths.DROP, true),
+        HabitGroup(WATER, "饮水", "可以设置每隔多久提醒", Category.Water, IconPaths.DROP, true),
         HabitGroup(GUT, "肠道通畅", "记录排便和性状", Category.Gut, IconPaths.LEAF, true),
         HabitGroup("wash", "洗漱", "早上刷牙洗脸", Category.Wash, IconPaths.BRUSH, true),
-        HabitGroup("mood", "心情", "一天一次，记下今天的状态", Category.Mood, IconPaths.MOOD, false),
+        HabitGroup("mood", "心情", "一天一次，记下今天的状态", Category.Mood, IconPaths.MOOD, true),
         HabitGroup("med", "吃药 / 钙片", "按医嘱设置时间", Category.Med, IconPaths.PILL, false),
         HabitGroup("sun", "晒太阳", "帮助补充维生素 D", Category.Sun, IconPaths.SUN, false),
         HabitGroup("fruit", "水果蔬菜", "今天吃够了吗", Category.Fruit, IconPaths.FRUIT, false),
@@ -149,9 +149,6 @@ object Habits {
         v >= 20 -> "有点低落"
         else -> "很低落"
     }
-
-    /** Water reminders fire at these times until the day's goal is reached. */
-    val waterSlots: List<LocalTime> = (0 until 8).map { LocalTime.of(8, 30).plusMinutes(90L * it) }
 
     private val reminderTitles = mapOf(
         "wake" to "早上好，该起床啦",
