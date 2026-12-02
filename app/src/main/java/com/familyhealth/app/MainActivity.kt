@@ -149,6 +149,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Shows the permission page once, unless everything reminders need is already allowed. */
+private suspend fun askPermissionsOnce(container: AppContainer, context: android.content.Context, show: () -> Unit) {
+    if (container.settings.permissionsAsked()) return
+    if (com.familyhealth.app.reminder.Permissions.notifications(context) && Reminders.canScheduleExact(context)) container.settings.markPermissionsAsked()
+    else show()
+}
+
 @Composable
 private fun App(container: AppContainer, openRoute: androidx.compose.runtime.MutableState<String?>) {
     val nav = rememberNavController()
@@ -159,9 +166,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
         if (!com.familyhealth.app.ui.guide.Guide.seen(context)) {
             nav.navigate("guide")
             com.familyhealth.app.ui.guide.Guide.markSeen(context)
-        } else if (!container.settings.permissionsAsked()) {
-            nav.navigate("perms")
-        }
+        } else askPermissionsOnce(container, context) { nav.navigate("perms") }
     }
     // My own avatar is known before the family list loads.
     val session by container.cloud.session.collectAsStateWithLifecycle()
@@ -320,7 +325,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 com.familyhealth.app.ui.guide.GuideScreen(onDone = {
                     com.familyhealth.app.ui.guide.Guide.markSeen(context)
                     nav.popBackStack()
-                    scope.launch { if (!container.settings.permissionsAsked()) nav.navigate("perms") }
+                    scope.launch { askPermissionsOnce(container, context) { nav.navigate("perms") } }
                 })
             }
             pushed("perms") {

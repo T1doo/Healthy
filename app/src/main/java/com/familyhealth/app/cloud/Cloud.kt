@@ -580,7 +580,16 @@ class Cloud(context: Context) {
 
     suspend fun checkins(day: LocalDate): List<SharedCheck> {
         val f = familyNow ?: return emptyList()
-        val arr = JSONArray(request("GET", "/rest/v1/shared_checkins?family_id=eq.${f.id}&day=eq.$day&order=updated_at"))
+        return sharedChecks(JSONArray(request("GET", "/rest/v1/shared_checkins?family_id=eq.${f.id}&day=eq.$day&order=updated_at")))
+    }
+
+    /** Everyone's shared check-ins from [from] to today, for the week view. */
+    suspend fun checkinsSince(from: LocalDate): List<SharedCheck> {
+        val f = familyNow ?: return emptyList()
+        return sharedChecks(JSONArray(request("GET", "/rest/v1/shared_checkins?family_id=eq.${f.id}&day=gte.$from&select=user_id,day,habit_id,name,icon,color,count,target,note,detail,value")))
+    }
+
+    private fun sharedChecks(arr: JSONArray): List<SharedCheck> {
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
             SharedCheck(

@@ -29,12 +29,23 @@ internal fun TuntunDemo(container: AppContainer, memory: Boolean, onBack: () -> 
             val tomorrow = LocalDate.now().plusDays(1).toString()
             val actions = JSONArray()
                 .put(JSONObject().put("type", "todo").put("title", "吃降压药").put("date", tomorrow).put("time", "08:00").put("remind", "ring").put("state", "pending"))
-                .put(JSONObject().put("type", "habit").put("name", "睡前泡脚").put("times", JSONArray().put("21:30")).put("category", "sleep").put("remind", "notify").put("state", "pending"))
+                .put(JSONObject().put("type", "habit").put("name", "睡前泡脚").put("times", JSONArray().put("21:30")).put("category", "sleep").put("remind", "notify").put("state", "done").put("undo", JSONObject().put("kind", "habit_delete").put("id", "demo")))
             d.putMessage(AssistantMessage(role = "user", content = "最近老是睡不好，明早8点提醒我吃药，再帮我加个睡前泡脚的打卡", createdAt = t))
             d.putMessage(
                 AssistantMessage(
                     role = "assistant", createdAt = t + 5000, actions = actions.toString(),
-                    content = "这几天你平均 0:40 才睡，比上周晚了快一个小时，难怪睡不踏实 🌙\n睡前泡脚 15 分钟能帮身体放松，我帮你准备好了，点「加上」就行：",
+                    content = "这几天你平均 0:40 才睡，比上周晚了快一个小时，难怪睡不踏实 🌙\n睡前泡脚 15 分钟能帮身体放松，我帮你准备好了，点「确认」就好：",
+                ),
+            )
+            d.putMessage(AssistantMessage(role = "user", content = "[[photo:/demo.jpg]]\n中午吃的这个，帮我记一下", createdAt = t + 30_000))
+            d.putMessage(
+                AssistantMessage(
+                    role = "assistant", createdAt = t + 33_000,
+                    actions = JSONArray().put(
+                        JSONObject().put("type", "checkin").put("habit_id", "lunch").put("name", "午餐").put("category", "meal")
+                            .put("foods", JSONArray().put("番茄炒蛋").put("米饭").put("清炒油麦菜")).put("note", "七分饱").put("state", "pending"),
+                    ).toString(),
+                    content = "看起来是番茄炒蛋、一碗米饭和清炒油麦菜，荤素搭配挺好的 👍 帮你记到午餐里：",
                 ),
             )
             d.putMessage(AssistantMessage(role = "user", content = "记住我不吃香菜", createdAt = t + 60_000))
