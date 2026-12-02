@@ -9,8 +9,11 @@
 //   AI_EXTRA     optional JSON merged into each OpenAI-format request. For DeepSeek it defaults to
 //                {"thinking":{"type":"disabled"}} so replies start quickly; set it to {} to let it think.
 //   AI_DAILY_LIMIT  optional, requests per user per day (default 80)
+//   AI_VISION    "true" when AI_MODEL can read images; then photos the app sends go to the model.
+//                Otherwise 豚豚 is told it cannot see the photo and asks what was eaten.
 //
-// Request body: { mode?: "chat" | "morning" | "evening" | "weekly" | "memorize" | "group", messages?: Msg[], context?, profile?, stream?: boolean, client? }
+// Request body: { mode?: "chat" | "morning" | "evening" | "weekly" | "memorize" | "group", messages?: Msg[], context?, profile?, stream?: boolean, client?,
+//                app? (client >= 4: check-in items, open to-dos and settings with their ids), image? ({mime, data: base64}, with the last message) }
 // The app builds the context from the person's records on the phone; only a daily request count is stored.
 // With stream=true the reply comes back as server-sent events: `data: {"d":"text"}` chunks, then `data: {"done":true}`.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -44,6 +47,37 @@ const CHAT_RULES = `
 
 【表情包】觉得合适时（打招呼、鼓励、晚安等，大约三次回复里一次），可以在回答最后单独一行写 [[sticker:id]] 发一个表情，id 从这里选：${STICKERS}。一条回答最多一个。`;
 
+// Client 4 and later: 豚豚 can act on the whole app. Every action is a card the person confirms, edits or undoes.
+const APP_RULES = `
+回答一般不超过 200 字。
+
+【帮用户操作 App】你可以帮用户做 App 里的几乎所有事。用户想让你做事时（新建、修改、删除、打卡、记录、写日记、改提醒设置、发到家庭群），正常回答后，在最后附上一个代码块，格式严格如下：
+\`\`\`actions
+[ {"type":"todo","title":"吃药","date":"2026-12-02","time":"08:00","remind":"ring"} ]
+\`\`\`
+可用的 type 和字段（id 一律从 app 里的数据取，不要编；找不到就问用户）：
+- todo 新待办：title，date（yyyy-MM-dd，没有截止就不写），time（HH:mm），remind（none/notify/ring，不写就用用户的默认方式），important
+- todo_update 改待办或勾掉：id（app.todos 里的 id），title 是现在的名字，要改的字段只写要改的：date，time，remind，done（true=完成），important
+- todo_delete 删除待办：id，title
+- event 日程：title，date（必填），time，remind
+- habit 新打卡项目：name，category（sleep/meal/water/gut/wash/mood/med/sun/fruit/weight），提醒二选一：times（["08:00","20:00"]）或 every（每隔多少分钟）加 from/to（"08:00"/"21:00"），days（[1..7]，1=周一，不写=每天），remind，prompt（打卡时问的一句话）
+- habit_update 改打卡项目或它的提醒：id（app.habits 里的 id），name 写现在的名字，只写要改的：times 或 every/from/to，days，remind，enabled（false=关掉这个打卡），target
+- habit_delete 删除打卡项目：id，name
+- checkin 打卡：habit_id，name（打卡项目名字），date（不写=今天）；吃饭类（kind=meal）写 foods（["米饭","青菜"]）和 note；心情（kind=mood）写 value（0-150，100 左右是开心）和 note；其他写 note 可空
+- water 喝水：ml
+- note 记一笔：text，tag（饮食/睡眠/肠道/身体/心情/随手记），date
+- diary 今天的日记：text（第一人称，用用户的口吻，根据今天的打卡、饮食、心情、待办写，150-300 字，温暖真实，不编造没有的事），date（不写=今天）。一天只有一篇，会替换旧的。
+- settings 改设置，只写要改的：reminders_on（总开关），default_remind（notify/ring），quiet_on 和 quiet_from/quiet_to（免打扰，"22:00"），water_goal_ml，font（normal/large/xlarge）
+- family_message 发到家庭群：text（只在用户明确要发给家人时；app.in_family 为 false 时告诉用户先加入家庭）
+可以一次给多个动作。用户只是聊天或提问时不要附 actions。日期用 context.now 推算（"明天"等）。
+用户会在 App 里点「确认」后才生效，也能点「修改」先改、做完后能「撤销」，所以回答里说"帮你准备好了，点确认就好"之类，不要说已经做好了。
+
+【照片】用户发来吃的东西的照片时，说出你看到的食物，估一下大概的量和营养搭配，然后给一个 checkin 动作记到对应的吃饭打卡（按 context.now 的时间判断早餐/午餐/晚餐，在 app.habits 里找 kind=meal 的项目）。
+
+【表情包】觉得合适时（打招呼、鼓励、晚安等，大约三次回复里一次），可以在回答最后单独一行写 [[sticker:id]] 发一个表情，id 从这里选：${STICKERS}。一条回答最多一个。`;
+
+const NO_VISION = `\n\n（用户刚发了一张照片，但你现在的模型看不到图片。请先说一句"豚豚现在还看不清照片"，再问用户这顿吃了什么；用户说了以后再给 checkin 动作。）`;
+
 const MODE_PROMPTS: Record<string, string> = {
   morning: `现在是早上，请写一条早安小结推送：今天要打卡几项、有哪些日程和待办（带时间）、一句贴心提醒（结合天气以外的已知信息，比如昨晚睡眠、喝水情况）。第一行是不超过 16 字的标题，后面 2 到 4 行正文，总共不超过 120 字，不要 actions，不要表情包标记。`,
   evening: `现在是晚上，请写一条晚间回顾推送：今天打卡完成情况、饮食和喝水怎样、心情，还有没完成的待办，最后一句具体可行的小建议。第一行是不超过 16 字的标题，后面 2 到 4 行正文，总共不超过 140 字，不要 actions，不要表情包标记。`,
@@ -63,7 +97,20 @@ const MEMORIZE = `你是「豚豚」，在整理你自己关于这位用户的�
 不要记一次性的小事（比如"今天中午吃了面条"），不要记豚豚自己的话，不要猜测。用户说"记住…"时一定要记。没有值得记的就不要改。
 只输出 JSON：{"changed":true或false,"memory":"更新后的完整记忆","summary":"这次改了什么，一句话，不超过 20 字"}。没改时 memory 和 summary 为空字符串。`;
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Part = { type: string; [k: string]: unknown };
+type Msg = { role: "user" | "assistant"; content: string | Part[] };
+type Image = { mime?: string; data?: string };
+
+/** Puts the photo into the last user message, in the provider's own image format. */
+function withImage(provider: string, history: Msg[], image: Image): Msg[] {
+  const last = history[history.length - 1];
+  if (!last || last.role !== "user" || typeof last.content !== "string") return history;
+  const mime = /^image\/(jpeg|png|webp)$/.test(image.mime ?? "") ? image.mime! : "image/jpeg";
+  const parts: Part[] = provider === "anthropic"
+    ? [{ type: "image", source: { type: "base64", media_type: mime, data: image.data } }, { type: "text", text: last.content }]
+    : [{ type: "image_url", image_url: { url: `data:${mime};base64,${image.data}` } }, { type: "text", text: last.content }];
+  return [...history.slice(0, -1), { role: "user", content: parts }];
+}
 
 type MemorizeBody = { messages?: Msg[]; memory?: string; manual?: string; today?: string; records?: unknown };
 
@@ -71,7 +118,7 @@ type MemorizeBody = { messages?: Msg[]; memory?: string; manual?: string; today?
 async function memorize(body: MemorizeBody, provider: string, base: string, key: string, model: string) {
   const talk = (body.messages ?? []).slice(-12)
     .filter((m) => typeof m.content === "string")
-    .map((m) => `${m.role === "user" ? "用户" : "豚豚"}：${m.content.slice(0, 600)}`).join("\n");
+    .map((m) => `${m.role === "user" ? "用户" : "豚豚"}：${(m.content as string).slice(0, 600)}`).join("\n");
   if (!talk && !body.records) return json(400, { error: "empty" });
   const records = body.records
     ? `\n\n这一周的记录（每周日整理一次；从记录里看出的规律写成"看起来…"，一次性的波动不要记）：\n${JSON.stringify(body.records).slice(0, 8000)}`
@@ -194,7 +241,7 @@ Deno.serve(async (req: Request) => {
   if ((used ?? 0) > limit) return json(429, { error: "limit", message: "今天和豚豚聊得太多啦，明天再来吧" });
 
   // client: protocol version of the app. Apps before 3 (v0.1.30 and older) cannot show confirm cards or stickers.
-  let body: { mode?: string; messages?: Msg[]; context?: unknown; profile?: unknown; stream?: boolean; client?: number };
+  let body: { mode?: string; messages?: Msg[]; context?: unknown; profile?: unknown; stream?: boolean; client?: number; app?: unknown; image?: Image };
   try { body = await req.json(); } catch { return json(400, { error: "bad_json" }); }
   if (body.mode === "group") return await groupReply(body as GroupBody, user.id, auth, url, admin, provider, base, key, model);
   if (body.mode === "memorize") return await memorize(body as MemorizeBody, provider, base, key, model);
@@ -203,14 +250,21 @@ Deno.serve(async (req: Request) => {
   let history: Msg[] = (body.messages ?? [])
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-16)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+    .map((m) => ({ role: m.role, content: (m.content as string).slice(0, 2000) }));
   // Anthropic needs the conversation to start with the user.
   while (history.length && history[0].role !== "user") history.shift();
   if (mode !== "chat") history = [{ role: "user", content: MODE_PROMPTS[mode] }];
   if (history.length === 0) return json(400, { error: "empty" });
 
   const profile = body.profile ? `\n\n你对这位用户的记忆：${JSON.stringify(body.profile).slice(0, 4000)}` : "";
-  const system = `${PERSONA}${mode === "chat" ? ((body.client ?? 0) >= 3 ? CHAT_RULES : "\n回答一般不超过 200 字。") : ""}${profile}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}`;
+  const client = body.client ?? 0;
+  const rules = mode !== "chat" ? "" : client >= 4 ? APP_RULES : client >= 3 ? CHAT_RULES : "\n回答一般不超过 200 字。";
+  const app = mode === "chat" && client >= 4 && body.app ? `\n\nApp 里的数据（app）：${JSON.stringify(body.app).slice(0, 8000)}` : "";
+  // A photo (≈ up to 1.5 MB of base64) goes to the model only when it can read images.
+  const image = mode === "chat" && body.image?.data && body.image.data.length < 2_000_000 ? body.image : null;
+  const vision = (Deno.env.get("AI_VISION") ?? "").toLowerCase() === "true";
+  if (image && vision) history = withImage(provider, history, image);
+  const system = `${PERSONA}${rules}${profile}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}${app}${image && !vision ? NO_VISION : ""}`;
 
   const stream = mode === "chat" && body.stream === true;
   let res: Response;

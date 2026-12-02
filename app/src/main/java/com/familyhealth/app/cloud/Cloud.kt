@@ -636,7 +636,7 @@ class Cloud(context: Context) {
     }
 
     /** Protocol version sent to the assistant function; 3 understands confirm cards and stickers. */
-    private val assistantClient = 3
+    private val assistantClient = 4
 
     /** One non-streaming call to the assistant function in any mode (memorize, morning, group …). */
     suspend fun assistant(body: JSONObject): JSONObject =

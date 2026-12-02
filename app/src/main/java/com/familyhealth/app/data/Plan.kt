@@ -272,6 +272,9 @@ class PlanRepository(private val habits: HabitDao, private val entries: EntryDao
     suspend fun sharedTodos(since: LocalDate) = entries.sharedTodos(since.toString())
     suspend fun clearDoneTodos() { entries.buryDoneTodos(); entries.clearDoneTodos() }
     suspend fun entry(id: Long) = entries.get(id)
+    suspend fun entryByUid(uid: String) = entries.byUid(uid)
+    /** Puts back a row exactly as it was (for undo), keeping its uid so the cloud copy follows. */
+    suspend fun restoreEntry(e: Entry) { entries.put(e.copy(dirty = true, updatedAt = System.currentTimeMillis())) }
     suspend fun saveEntry(e: Entry): Long {
         val row = entries.upsert(e.copy(syncedAt = null, uid = e.uid ?: Sync.newUid(), dirty = true, updatedAt = System.currentTimeMillis()))
         return if (e.id != 0L) e.id else row
