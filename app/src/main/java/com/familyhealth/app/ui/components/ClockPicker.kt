@@ -128,7 +128,6 @@ fun ClockPicker(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        sheetGesturesEnabled = false,
         containerColor = Color.White,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
