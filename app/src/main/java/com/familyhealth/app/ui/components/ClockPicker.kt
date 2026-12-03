@@ -385,10 +385,11 @@ private fun Dial(
             )
             // The face: a soft tinted disc with a white rim.
             drawCircle(
-                Brush.radialGradient(listOf(Color.White, tint.copy(alpha = 0.55f)), center = c, radius = r * 0.94f),
+                // White in the middle, a whisper of the item's colour at the rim.
+                Brush.radialGradient(listOf(Color.White, Color.White, accent.copy(alpha = 0.10f)), center = c, radius = r * 0.94f),
                 radius = r * 0.94f,
             )
-            drawCircle(Color.White, radius = r * 0.94f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()))
+            drawCircle(accent.copy(alpha = 0.14f), radius = r * 0.94f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
             // Ticks: 60 small ones, every fifth a little longer.
             for (i in 0 until 60) {
                 val major = i % 5 == 0
