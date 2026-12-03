@@ -1,7 +1,6 @@
 package com.familyhealth.app.ui.add
 
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -226,9 +225,10 @@ private fun EntryEditor(
         val d = if (day.isEmpty()) LocalDate.now() else LocalDate.parse(day)
         DatePickerDialog(context, { _, y, m, dd -> day = LocalDate.of(y, m + 1, dd).toString() }, d.year, d.monthValue - 1, d.dayOfMonth).show()
     }
+    val clock = com.familyhealth.app.ui.components.rememberClockPicker(com.familyhealth.app.data.Category.Meal.color)
     fun pickTime() {
-        val m = minute ?: (LocalTime.now().hour * 60)
-        TimePickerDialog(context, { _, h, mm -> minute = h * 60 + mm }, m / 60, m % 60, true).show()
+        val m = minute ?: ((LocalTime.now().hour + 1) % 24 * 60)
+        clock(LocalTime.of(m / 60, m % 60), "几点") { t -> minute = t.hour * 60 + t.minute }
     }
 
     Column(

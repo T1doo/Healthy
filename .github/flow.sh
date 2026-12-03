@@ -32,10 +32,72 @@ PY
   adb shell input tap $xy
 }
 
+# Like tap, but the text must match exactly (for numbers on the clock face).
+tapx() {
+  adb exec-out uiautomator dump /dev/tty 2>/dev/null > /tmp/ui.xml
+  local xy
+  xy=$(python3 - "$1" <<'PY'
+import re, sys
+want = sys.argv[1]
+xml = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    t = re.search(r' text="([^"]*)"', n); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if t and b and t.group(1) == want:
+        x1, y1, x2, y2 = map(int, b.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+  [ -z "$xy" ] && { echo "tapx: '$1' not found"; return 1; }
+  adb shell input tap $xy
+}
+
+# Drags a finger round the clock face in an arc, from angle $1 to $2 (degrees clockwise from 12).
+arc() {
+  adb exec-out uiautomator dump /dev/tty 2>/dev/null > /tmp/ui.xml
+  python3 - "$1" "$2" > /tmp/arc.sh <<'PY'
+import re, sys, math
+a0, a1 = float(sys.argv[1]), float(sys.argv[2])
+xml = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    if '时间表盘' in n:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+        cx, cy, r = (x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) * 0.36
+        pts = [(cx + r * math.sin(math.radians(a0 + (a1 - a0) * i / 24)), cy - r * math.cos(math.radians(a0 + (a1 - a0) * i / 24))) for i in range(25)]
+        print(f"adb shell input motionevent DOWN {pts[0][0]:.0f} {pts[0][1]:.0f}")
+        for x, y in pts[1:]: print(f"adb shell input motionevent MOVE {x:.0f} {y:.0f}")
+        print(f"adb shell input motionevent UP {pts[-1][0]:.0f} {pts[-1][1]:.0f}")
+        break
+PY
+  bash /tmp/arc.sh
+}
+
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.5; }
 scroll() { adb shell input swipe 540 1700 540 900 350; sleep 1; }
 
 restart() { adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity ${1:+--es open "$1"}; sleep 8; }
+
+# 0. Fresh start: no preset reminder times. Set one for 起床 with the clock, recording a video of it.
+restart
+shot 00-today-fresh 2
+tap "起床的提醒" && shot 30-bell-sheet 3
+adb shell screenrecord --time-limit 20 --bit-rate 6000000 /sdcard/clock.mp4 &
+REC=$!
+sleep 1
+tap "不提醒" && sleep 1.5 && shot 31-clock-hour 0
+arc 30 200; sleep 0.6
+arc 200 210; sleep 1.2
+shot 32-clock-minute 0
+arc 0 180; sleep 0.8
+tapx "30"; sleep 1
+shot 33-clock-minute-30 0
+tapx "上午"; sleep 0.8
+tap "就这个时间"; sleep 1.5
+shot 34-bell-after 0
+wait $REC
+adb pull /sdcard/clock.mp4 shots/flow/clock.mp4
+tap "保存"; sleep 2
+shot 35-today-with-reminder 1
 
 # 1. Morning: check in "起床" — its sheet asks how the night was.
 restart
@@ -109,6 +171,9 @@ restart assistant; shot 26-xl-tuntun 2
 restart menu;     shot 27-xl-menu 2
 restart habits;   shot 28-xl-habits 2
 restart water;    shot 29-xl-water 2
+restart
+tap "起床的提醒" && sleep 2 && tap "再加一个" && sleep 2 && shot 36-xl-clock 0
+back; back
 restart settings/display
 tap "标准"
 

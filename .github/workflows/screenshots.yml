@@ -44,6 +44,13 @@ jobs:
           script: |
             bash .github/shots.sh
             bash .github/flow.sh
+      - name: Turn the clock recording into a GIF
+        if: always()
+        run: |
+          if [ -f shots/flow/clock.mp4 ]; then
+            sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+            ffmpeg -y -loglevel error -i shots/flow/clock.mp4 -vf "fps=20,scale=420:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" shots/flow/clock.gif || true
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

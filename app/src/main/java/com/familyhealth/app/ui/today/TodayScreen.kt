@@ -439,9 +439,27 @@ private fun TasksCard(
             return@Card
         }
         val groups = tasks.groupBy { partOf(it.habit.firstTime) }
+        val anyTime = tasks.any { it.habit.firstTime != null }
+        // Nothing reminds yet (items start without preset times): show where to set one.
+        if (tasks.none { it.habit.remind != com.familyhealth.app.data.Remind.OFF }) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Category.Sun.tint)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                SvgIcon(IconPaths.BELL, Category.Sun.ink, size = 15.dp, stroke = 2.2f)
+                Spacer(Modifier.width(8.dp))
+                Text("想到点被提醒？点项目右边的小铃铛，自己选个时间", style = Type.Tiny.copy(color = Category.Sun.ink))
+            }
+        }
         DayPart.entries.forEach { part ->
             val list = groups[part] ?: return@forEach
-            Row(
+            // One untimed group needs no "随时" heading.
+            if (groups.size > 1 || part != DayPart.Anytime) Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
             ) {
@@ -453,7 +471,7 @@ private fun TasksCard(
             }
             list.forEach { t ->
                 key(t.habit.id) {
-                    TaskRow(t, isNext = t.habit.id == nextId, onCircle = { onCircle(t) }, onOpen = { onOpen(t) }, onBell = { onBell(t) })
+                    TaskRow(t, isNext = t.habit.id == nextId, showTime = anyTime, onCircle = { onCircle(t) }, onOpen = { onOpen(t) }, onBell = { onBell(t) })
                 }
             }
         }
@@ -462,7 +480,7 @@ private fun TasksCard(
 }
 
 @Composable
-private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen: () -> Unit, onBell: () -> Unit) {
+private fun TaskRow(t: TaskState, isNext: Boolean, showTime: Boolean, onCircle: () -> Unit, onOpen: () -> Unit, onBell: () -> Unit) {
     val h = t.habit
     val rowBg by animateColorAsState(if (isNext) Color(0xFFFAFAFB) else Color.White, label = "row")
     Row(
@@ -473,7 +491,7 @@ private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen:
             .pressable(pressedScale = 0.98f, onClick = onOpen)
             .padding(start = 16.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
     ) {
-        Text(h.firstTime?.hm() ?: "", style = Type.Small, modifier = Modifier.width(46.dp))
+        if (showTime) Text(h.firstTime?.hm() ?: "", style = Type.Small, modifier = Modifier.width(46.dp))
         IconTile(h.iconPath, h.category.color, h.category.tint)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -508,7 +526,10 @@ private fun TaskRow(t: TaskState, isNext: Boolean, onCircle: () -> Unit, onOpen:
         val ringing = h.remind != com.familyhealth.app.data.Remind.OFF
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(34.dp).pressable(pressedScale = 0.8f, onClick = onBell),
+            modifier = Modifier
+                .size(34.dp)
+                .semantics { contentDescription = "${h.name}的提醒" }
+                .pressable(pressedScale = 0.8f, onClick = onBell),
         ) {
             SvgIcon(IconPaths.BELL, if (ringing) h.category.color else Palette.Off, size = 17.dp, stroke = if (ringing) 2.2f else 1.8f)
             if (!ringing) Box(Modifier.size(20.dp, 1.6.dp).graphicsLayer { rotationZ = -40f }.background(Palette.Off))

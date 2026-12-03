@@ -106,7 +106,7 @@ private val letters = listOf(
         listOf(
             "吃饭、喝水、运动、睡觉、心情，每天要做的事都记在这里。",
             "点一下就完成，还能写几句小备注给我看。",
-            "到点了我会轻轻提醒你，重要的事还会响铃，放心交给我。",
+            "想让我提醒的，点一下小铃铛选个时间，到点我就轻轻叫你，重要的还能响铃。",
         ),
         null, Color(0xFFFFD66B), Color(0xFFFF9F1C), listOf(Color(0xFFFFF4D6), Color(0xFFFFFBEF)), Pose.Drink,
     ),
