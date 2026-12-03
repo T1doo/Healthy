@@ -1,6 +1,5 @@
 package com.familyhealth.app.ui.settings
 
-import android.app.TimePickerDialog
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -42,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -101,28 +99,30 @@ fun GreenSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReminderPanel(h: Habit, defaultRemind: Int, onChange: (Habit) -> Unit, showSwitch: Boolean = true) {
-    val context = LocalContext.current
     val cat = h.category
-    fun pickTime(start: LocalTime, done: (LocalTime) -> Unit) {
-        TimePickerDialog(context, { _, hh, mm -> done(LocalTime.of(hh, mm)) }, start.hour, start.minute, true).show()
-    }
+    val clock = com.familyhealth.app.ui.components.rememberClockPicker(cat.color)
+    fun pickTime(start: LocalTime, done: (LocalTime) -> Unit) = clock(start, "${h.name} · 提醒时间", done)
     fun setTimes(list: List<LocalTime>) = onChange(h.copy(times = list.distinct().sorted().joinToString(",") { it.toString() }))
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (showSwitch) Row(verticalAlignment = Alignment.CenterVertically) {
+        fun toggle(on: Boolean) = when {
+            !on -> onChange(h.copy(remind = Remind.OFF))
+            // No time yet: nothing is preset, the person picks one first.
+            !h.usesInterval && h.timeList.isEmpty() -> pickTime(LocalTime.now().plusHours(1).withMinute(0)) { t ->
+                onChange(h.copy(remind = defaultRemind, times = t.toString()))
+            }
+            else -> onChange(h.copy(remind = defaultRemind))
+        }
+        // The whole row flips the switch, an easier target than the switch alone.
+        if (showSwitch) Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.pressable(pressedScale = 0.99f) { toggle(h.remind == Remind.OFF) },
+        ) {
             Column(Modifier.weight(1f)) {
                 Text("提醒", style = Type.Label)
                 Text(reminderSummary(h), style = Type.Tiny)
             }
-            GreenSwitch(h.remind != Remind.OFF) { on ->
-                onChange(
-                    if (!on) h.copy(remind = Remind.OFF)
-                    else h.copy(
-                        remind = defaultRemind,
-                        times = if (!h.usesInterval && h.timeList.isEmpty()) "09:00" else h.times,
-                    ),
-                )
-            }
+            GreenSwitch(h.remind != Remind.OFF) { on -> toggle(on) }
         }
         AnimatedVisibility(
             h.remind != Remind.OFF || !showSwitch,
@@ -132,12 +132,7 @@ fun ReminderPanel(h: Habit, defaultRemind: Int, onChange: (Habit) -> Unit, showS
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Segmented(
                     listOf("定点提醒", "隔一段时间"), if (h.usesInterval) 1 else 0,
-                    { i ->
-                        onChange(
-                            if (i == 1) h.copy(every = if (h.every > 0) h.every else 90)
-                            else h.copy(every = 0, times = if (h.timeList.isEmpty()) "09:00" else h.times),
-                        )
-                    },
+                    { i -> onChange(if (i == 1) h.copy(every = if (h.every > 0) h.every else 90) else h.copy(every = 0)) },
                     height = 36.dp,
                 )
                 AnimatedContent(
@@ -162,7 +157,8 @@ fun ReminderPanel(h: Habit, defaultRemind: Int, onChange: (Habit) -> Unit, showS
                                     ) { SvgIcon(IconPaths.CLOSE, cat.ink, size = 12.dp, stroke = 2.4f) }
                                 }
                             }
-                            Chip("加个时间", false, cat.color, IconPaths.PLUS) {
+                            if (h.timeList.isEmpty()) Text("还没有提醒时间，点「加个时间」选一个", style = Type.Tiny, modifier = Modifier.padding(top = 9.dp))
+                            Chip(if (h.timeList.isEmpty()) "加个时间" else "再加一个", h.timeList.isEmpty(), cat.color, IconPaths.PLUS) {
                                 val last = h.timeList.lastOrNull()
                                 pickTime(last?.plusHours(3) ?: LocalTime.of(9, 0)) { n -> setTimes(h.timeList + n) }
                             }

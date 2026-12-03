@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -126,11 +127,13 @@ fun WaterScreen(container: AppContainer, onBack: () -> Unit) {
                                     verticalArrangement = Arrangement.Center,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(46.dp)
+                                        // Grows with the font size setting, so 「150 ml」 never gets cut off.
+                                        .heightIn(min = 46.dp)
                                         .pressable { scope.launch { container.settings.setCupMl(ml) } }
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(bg)
-                                        .border(1.5.dp, border, RoundedCornerShape(16.dp)),
+                                        .border(1.5.dp, border, RoundedCornerShape(16.dp))
+                                        .padding(vertical = 5.dp),
                                 ) {
                                     Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) Category.Water.ink else Palette.Ink)
                                     Text("$ml ml", fontSize = 12.sp, color = if (on) Category.Water.ink else Palette.Muted)

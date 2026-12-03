@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,7 +86,9 @@ fun NotebookScreen(
     onAdd: (kind: String, date: LocalDate) -> Unit,
     onTuntun: (String?) -> Unit,
 ) {
-    val today = remember { LocalDate.now() }
+    // Follows the clock, so a notebook left open overnight moves on to the new day.
+    val now by com.familyhealth.app.ui.rememberNow()
+    val today = now.toLocalDate()
     val todos by container.plan.todos.collectAsStateWithLifecycle(emptyList())
     val days by remember(today) { container.plan.entries(today.minusDays(60), today) }.collectAsStateWithLifecycle(emptyList())
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
@@ -186,10 +189,19 @@ fun NotebookScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("做完的 ${done.size}", style = Type.Small.copy(fontWeight = FontWeight.Medium))
                         }
+                        // Clearing cannot be undone, so it takes a second tap to confirm.
+                        var confirmClear by remember { mutableStateOf(false) }
+                        LaunchedEffect(confirmClear) { if (confirmClear) { kotlinx.coroutines.delay(3000); confirmClear = false } }
                         AnimatedVisibility(showDone) {
                             Text(
-                                "清空", style = Type.Small.copy(color = Palette.Danger),
-                                modifier = Modifier.pressable { scope.launch { container.plan.clearDoneTodos() } }.padding(horizontal = 8.dp, vertical = 4.dp),
+                                if (confirmClear) "再点一下清空" else "清空", style = Type.Small.copy(color = Palette.Danger, fontWeight = if (confirmClear) FontWeight.SemiBold else FontWeight.Normal),
+                                modifier = Modifier
+                                    .pressable {
+                                        if (confirmClear) { confirmClear = false; scope.launch { container.plan.clearDoneTodos() } } else confirmClear = true
+                                    }
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (confirmClear) Palette.Danger.copy(alpha = 0.1f) else Color.Transparent)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }
                     }

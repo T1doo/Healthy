@@ -1,7 +1,6 @@
 package com.familyhealth.app.ui.habits
 
 import android.app.Activity
-import android.app.TimePickerDialog
 import android.content.Intent
 import android.media.Ringtone
 import android.media.RingtoneManager
@@ -98,7 +97,7 @@ fun HabitEditorScreen(container: AppContainer, habitId: String, onBack: () -> Un
     LaunchedEffect(habitId) {
         loaded = if (isNew) Habit(
             id = "c" + System.currentTimeMillis().toString(36),
-            name = "", icon = "star", color = Category.Med.name, times = "09:00",
+            name = "", icon = "star", color = Category.Med.name, times = "", remind = com.familyhealth.app.data.Remind.OFF,
         ) else container.plan.habit(habitId)
     }
     val start = loaded ?: run {
@@ -127,21 +126,6 @@ fun HabitEditorScreen(container: AppContainer, habitId: String, onBack: () -> Un
             if (h.ringtone == null) "默认闹铃"
             else RingtoneManager.getRingtone(context, Uri.parse(h.ringtone)).getTitle(context)
         }.getOrDefault("默认闹铃")
-    }
-
-    fun addTime() {
-        val last = h.timeList.lastOrNull() ?: LocalTime.of(8, 0)
-        val suggest = last.plusHours(3)
-        TimePickerDialog(context, { _, hh, mm ->
-            val t = LocalTime.of(hh, mm)
-            h = h.copy(times = (h.timeList + t).distinct().sorted().joinToString(",") { it.toString() })
-        }, suggest.hour, suggest.minute, true).show()
-    }
-    fun editTime(old: LocalTime) {
-        TimePickerDialog(context, { _, hh, mm ->
-            val t = LocalTime.of(hh, mm)
-            h = h.copy(times = (h.timeList - old + t).distinct().sorted().joinToString(",") { it.toString() })
-        }, old.hour, old.minute, true).show()
     }
 
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {

@@ -299,7 +299,7 @@ object BuiltIns {
         "dinner" to "晚饭吃了什么？",
         Habits.GUT to "今天顺畅吗？",
         "mood" to "今天心情怎么样？",
-        "sleep" to "今天过得怎么样？",
+        "sleep" to "该睡啦，放下手机早点休息",
         "fruit" to "吃了哪些水果蔬菜？",
         "weight" to "今天多少斤？",
         "med" to "吃了什么药？",
@@ -323,7 +323,9 @@ object BuiltIns {
                     item.id in Habits.meals -> Detail.MEAL
                     else -> Detail.NONE
                 },
-                times = settings.timeOf(item).toString(),
+                // No preset reminder times: each person sets their own from the bell.
+                times = "",
+                remind = Remind.OFF,
                 prompt = prompts[item.id].orEmpty(),
                 builtIn = true,
                 enabled = item.groupId in settings.enabledGroups,
@@ -334,7 +336,8 @@ object BuiltIns {
         val water = Habit(
             id = Habits.WATER, name = "喝水", icon = "drop", color = Category.Water.name,
             detail = Detail.WATER, builtIn = true, enabled = settings.waterEnabled, sort = 0, updatedAt = 0,
-            every = 90, fromMin = 510, toMin = 1260,
+            // Reminders start off; turning them on suggests every 1.5 hours from 8:30 to 21:00.
+            remind = Remind.OFF, every = 90, fromMin = 510, toMin = 1260,
         )
         return listOf(water) + list
     }

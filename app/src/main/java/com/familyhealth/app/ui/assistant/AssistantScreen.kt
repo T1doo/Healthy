@@ -758,7 +758,7 @@ private fun BriefRow(
     emoji: String, title: String, sub: String, on: Boolean, at: java.time.LocalTime,
     onToggle: (Boolean) -> Unit, onTime: (java.time.LocalTime) -> Unit,
 ) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val clock = com.familyhealth.app.ui.components.rememberClockPicker()
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(emoji, fontSize = 24.sp)
         Spacer(Modifier.width(12.dp))
@@ -772,7 +772,7 @@ private fun BriefRow(
             color = if (on) Palette.Ink else Palette.Faint,
             modifier = Modifier
                 .pressable {
-                    android.app.TimePickerDialog(ctx, { _, h, m -> onTime(java.time.LocalTime.of(h, m)) }, at.hour, at.minute, true).show()
+                    clock(at, title) { onTime(it) }
                 }
                 .clip(RoundedCornerShape(10.dp))
                 .background(Palette.Bg)

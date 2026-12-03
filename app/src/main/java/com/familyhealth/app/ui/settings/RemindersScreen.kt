@@ -1,6 +1,5 @@
 package com.familyhealth.app.ui.settings
 
-import android.app.TimePickerDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -70,6 +69,7 @@ fun RemindersScreen(container: AppContainer, onBack: () -> Unit, onOpenPermissio
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var editing by remember { mutableStateOf<Habit?>(null) }
+    val clock = com.familyhealth.app.ui.components.rememberClockPicker()
 
     fun replan() = container.scope.launch { Reminders.rescheduleAll(context.applicationContext) }
     fun saveHabit(h: Habit) = scope.launch { container.plan.saveHabit(h); Reminders.rescheduleAll(context.applicationContext) }
@@ -130,9 +130,9 @@ fun RemindersScreen(container: AppContainer, onBack: () -> Unit, onOpenPermissio
                         AnimatedVisibility(settings.quietOn, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("从", style = Type.Small)
-                                QuietTime(settings.quietFrom) { m -> scope.launch { container.settings.setQuiet(true, m, settings.quietTo); replan() } }
+                                QuietTime(settings.quietFrom, "免打扰从几点开始") { m -> scope.launch { container.settings.setQuiet(true, m, settings.quietTo); replan() } }
                                 Text("到第二天", style = Type.Small)
-                                QuietTime(settings.quietTo) { m -> scope.launch { container.settings.setQuiet(true, settings.quietFrom, m); replan() } }
+                                QuietTime(settings.quietTo, "免打扰到几点结束") { m -> scope.launch { container.settings.setQuiet(true, settings.quietFrom, m); replan() } }
                             }
                         }
                     }
@@ -149,10 +149,15 @@ fun RemindersScreen(container: AppContainer, onBack: () -> Unit, onOpenPermissio
                             h,
                             onOpen = { editing = h },
                             onToggle = { on ->
-                                saveHabit(
-                                    if (!on) h.copy(remind = Remind.OFF)
-                                    else h.copy(remind = settings.defaultRemind, times = if (!h.usesInterval && h.timeList.isEmpty()) "09:00" else h.times),
-                                )
+                                when {
+                                    !on -> saveHabit(h.copy(remind = Remind.OFF))
+                                    // Nothing is preset: turning on an item without a time asks for one.
+                                    !h.usesInterval && h.timeList.isEmpty() ->
+                                        clock(java.time.LocalTime.now().plusHours(1).withMinute(0), "${h.name} · 提醒时间") { t ->
+                                            saveHabit(h.copy(remind = settings.defaultRemind, times = t.toString()))
+                                        }
+                                    else -> saveHabit(h.copy(remind = settings.defaultRemind))
+                                }
                             },
                         )
                     }
@@ -203,13 +208,13 @@ private fun Label(text: String, index: Int) {
 }
 
 @Composable
-private fun QuietTime(minute: Int, onPick: (Int) -> Unit) {
-    val context = LocalContext.current
+private fun QuietTime(minute: Int, title: String = "免打扰时间", onPick: (Int) -> Unit) {
+    val clock = com.familyhealth.app.ui.components.rememberClockPicker(Category.Sleep.color)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.height(34.dp)
             .pressable {
-                TimePickerDialog(context, { _, h, m -> onPick(h * 60 + m) }, minute / 60, minute % 60, true).show()
+                clock(java.time.LocalTime.of(minute / 60, minute % 60), title) { t -> onPick(t.hour * 60 + t.minute) }
             }
             .clip(RoundedCornerShape(17.dp)).background(Category.Sleep.tint).padding(horizontal = 14.dp),
     ) { Text(minuteText(minute), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Category.Sleep.ink) }

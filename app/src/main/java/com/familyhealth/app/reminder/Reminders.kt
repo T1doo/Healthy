@@ -269,6 +269,8 @@ object Reminders {
             .setContentIntent(open)
             .setAutoCancel(true)
         alert.doneLabel?.let { builder.addAction(0, it, actionIntent(context, alert.key, ACTION_DONE)) }
+        // Busy right now (lying down, hands full): bring it back a little later.
+        if (!alert.key.startsWith("test")) builder.addAction(0, "${SNOOZE_MINUTES}分钟后提醒", actionIntent(context, alert.key, ACTION_SNOOZE))
         NotificationManagerCompat.from(context).notify(id, builder.build())
     }
 
