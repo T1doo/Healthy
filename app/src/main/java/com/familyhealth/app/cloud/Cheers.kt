@@ -86,7 +86,12 @@ suspend fun Cloud.sendCheer(check: SharedCheck, kind: String, meta: JSONObject =
         .put("family_id", f.id).put("from_user", uid).put("to_user", check.userId)
         .put("day", check.day.toString()).put("habit_id", check.habitId).put("kind", kind)
         .put("meta", JSONObject(meta.toString()).put("name", check.name))
-    rest("POST", "/rest/v1/cheers", row.toString(), prefer = "resolution=ignore-duplicates")
+    try {
+        rest("POST", "/rest/v1/cheers", row.toString())
+    } catch (e: CloudException) {
+        // 409: this like or 加油 is already there (a double tap or another phone), which is fine.
+        if (e.code != 409) throw e
+    }
 }
 
 /** Takes back my like or 加油 on a check-in. */
