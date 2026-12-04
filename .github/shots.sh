@@ -34,6 +34,31 @@ adb shell am start -W -n $PKG/.MainActivity
 sleep 9
 adb shell input swipe 540 1800 540 700 400
 shot 30-today-scrolled 4
+# 豚豚 AI: 说一句就记 on 今天, the photo's nutrition card, and a 主动关心 notification.
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open saydemo
+shot 40-say-on-today 9
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open tuntundemo
+sleep 9
+adb shell input swipe 540 600 540 1500 400
+sleep 1
+adb shell input swipe 540 600 540 1300 400
+shot 41-tuntun-nutrition 3
+adb shell input swipe 540 600 540 1200 400
+shot 42-tuntun-earlier 3
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open caredemo
+sleep 8
+adb shell cmd statusbar expand-notifications
+shot 43-care-notification 3
+adb shell cmd statusbar collapse
+shot 44-care-in-chat 2
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open memorydemo
+sleep 9
+adb shell input swipe 540 1900 540 600 400
+shot 45-memory-habits 3
 
 # 豚豚's 21:00 每日小结 card on its own.
 adb shell am force-stop $PKG

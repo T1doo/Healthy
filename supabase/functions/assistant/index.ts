@@ -11,8 +11,11 @@
 //   AI_DAILY_LIMIT  optional, requests per user per day (default 80)
 //   AI_VISION    "true" when AI_MODEL can read images; then photos the app sends go to the model.
 //                Otherwise 豚豚 is told it cannot see the photo and asks what was eaten.
+//                (deepseek-flash on api.deepseek.com reads images, so with DeepSeek only AI_VISION=true is needed.)
+//   AI_VISION_MODEL  optional: a separate model just for messages with a photo. When set, photos always go
+//                to it; AI_VISION_PROVIDER / AI_VISION_BASE_URL / AI_VISION_API_KEY default to the main ones.
 //
-// Request body: { mode?: "chat" | "morning" | "evening" | "weekly" | "memorize" | "group", messages?: Msg[], context?, profile?, stream?: boolean, client?,
+// Request body: { mode?: "chat" | "morning" | "evening" | "weekly" | "care" | "memorize" | "group", messages?: Msg[], context?, profile?, stream?: boolean, client?,
 //                app? (client >= 4: check-in items, open to-dos and settings with their ids), image? ({mime, data: base64}, with the last message) }
 // The app builds the context from the person's records on the phone; only a daily request count is stored.
 // With stream=true the reply comes back as server-sent events: `data: {"d":"text"}` chunks, then `data: {"done":true}`.
@@ -97,8 +100,14 @@ const APP_RULES = `
 - family_message 发到家庭群：text（只在用户明确要发给家人时；app.in_family 为 false 时告诉用户先加入家庭）
 可以一次给多个动作。用户只是聊天或提问时不要附 actions。日期用 context.now 推算（"明天"等）。
 用户会在 App 里点「确认」后才生效，也能点「修改」先改、做完后能「撤销」，所以回答里说"帮你准备好了，点确认就好"之类，不要说已经做好了。
+例外（app.auto_log 为 true 时）：checkin、water、note 这三种简单记录会直接记上，用户能撤销。这时回答里直接说"记下啦"，一两句就好，不要说点确认。
 
-【照片】用户发来吃的东西的照片时，说出你看到的食物，估一下大概的量和营养搭配，然后给一个 checkin 动作记到对应的吃饭打卡（按 context.now 的时间判断早餐/午餐/晚餐，在 app.habits 里找 kind=meal 的项目）。
+【说一句就记】用户随口说的就是要记的事，比如"中午吃了米饭青菜"→ 午饭的 checkin（foods）；"喝了一杯水"→ water（一杯按 app.settings.cup_ml）；"心情不错"→ 心情 checkin；"今天脚踝有点肿"→ note（tag 身体）。说过去的时间（"早上""昨天"）就按那天和那一顿记。不确定是哪一顿、多少量时按常理估，不要反问。
+
+【照片】用户发来吃的东西的照片时，先用一两句说出你看到的菜和整体印象，再附上两个动作：
+1. nutrition 营养卡（只给用户看，不会改数据）：foods（[{"name":"米饭","amount":"一小碗","kcal":180}]，每样估个大概），kcal（合计整数），balance（{"staple":0-3,"protein":0-3,"veg":0-3}，分别是主食、蛋白质、蔬菜的量，0=没有，2=刚好，3=偏多），tip（一句具体可行的建议，不超过 30 字，结合用户的记忆，比如骨折恢复要多补钙和蛋白质）
+2. checkin 记到对应的吃饭打卡（按 context.now 的时间判断早餐/午餐/晚餐，在 app.habits 里找 kind=meal 的项目），foods 写菜名
+看不清或不是食物就直说，不要硬编。热量只是估算，不要说得太精确。
 
 【表情包】觉得合适时（打招呼、鼓励、晚安等，大约三次回复里一次），可以在回答最后单独一行写 [[sticker:id]] 发一个表情，id 从这里选：${STICKERS}。一条回答最多一个。`;
 
@@ -107,6 +116,7 @@ const NO_VISION = `\n\n（用户刚发了一张照片，但你现在的模型看
 const MODE_PROMPTS: Record<string, string> = {
   morning: `现在是早上，请写一条早安小结推送：今天要打卡几项、有哪些日程和待办（带时间）、一句贴心提醒（结合天气以外的已知信息，比如昨晚睡眠、喝水情况）。第一行是不超过 16 字的标题，后面 2 到 4 行正文，总共不超过 120 字，不要 actions，不要表情包标记。`,
   evening: `现在是晚上，请写一条晚间回顾推送：今天打卡完成情况、饮食和喝水怎样、心情，还有没完成的待办，最后一句具体可行的小建议。第一行是不超过 16 字的标题，后面 2 到 4 行正文，总共不超过 140 字，不要 actions，不要表情包标记。`,
+  care: `你要主动给用户发一条关心的通知。下面"原因"是手机发现的情况。用一两句话温柔地关心一下，具体、不说教、不吓人，给一个马上能做的小建议；可以结合你对用户的记忆。第一行是不超过 14 字的标题，第二行是正文，正文不超过 50 字，不要 actions，不要表情包标记。`,
   weekly: `请根据最近 7 天的记录写一份本周健康周报，分四小段：睡眠、饮食和喝水、打卡和待办、心情；每段 1 到 2 句，用具体数字说话，指出一个做得好的地方和一个可以改进的地方。最后给下周一个小目标。总共不超过 300 字，不要 actions，不要表情包标记。`,
 };
 
@@ -117,7 +127,8 @@ const GROUP_RULES = `
 
 const MEMORIZE = `你是「豚豚」，在整理你自己关于这位用户的记忆。记忆是一篇写给你自己看的笔记，用来在以后的对话里更懂这位用户、给出更贴心的建议。
 你会拿到今天的日期、现在的记忆全文、用户最近亲手写进记忆的句子，以及最近的对话。请判断对话里有没有值得长期记住的新信息：身体和健康状况、用药、饮食偏好和忌口、作息、运动、目标、家人、性格和说话偏好、对豚豚的要求等。
-如果有，就把它融入记忆：补充新的、修正过时或矛盾的、删掉用户说不要记的；保持简洁，相关内容放在一起，可以用几行小标题分段（不要用 Markdown 符号），用"你"称呼用户，总长不超过 1200 字。
+如果有，就把它融入记忆：补充新的、修正过时或矛盾的、删掉用户说不要记的；保持简洁，相关内容放在一起，可以用几行小标题分段（不要用 Markdown 符号），用"你"称呼用户，总长不超过 2500 字。
+记忆按这几块写，每块一个小标题单独一行，没有内容的块不写：身体和康复、饮食、作息、运动、心情和性格、家人、喜好和对豚豚的要求。
 同一件事只写一处，新说法替换旧说法；会变的事带上时间（比如"12 月起…""最近（11 月）…"）；用户说的优先于你从记录里推测的，推测的写成"看起来…"。
 用户亲手写的句子要原样保留，除非用户在对话里明确要改或删。用户说"别记/忘掉"的事删掉，以后也不再记。
 不要记一次性的小事（比如"今天中午吃了面条"），不要记豚豚自己的话，不要猜测。用户说"记住…"时一定要记。没有值得记的就不要改。
@@ -149,12 +160,12 @@ async function memorize(body: MemorizeBody, provider: string, base: string, key:
   const records = body.records
     ? `\n\n这一周的记录（每周日整理一次；从记录里看出的规律写成"看起来…"，一次性的波动不要记）：\n${JSON.stringify(body.records).slice(0, 8000)}`
     : "";
-  const current = String(body.memory ?? "").slice(0, 4000) || "（还没有）";
+  const current = String(body.memory ?? "").slice(0, 6000) || "（还没有）";
   const manual = String(body.manual ?? "").slice(0, 1500) || "（没有）";
   const prompt = `今天：${String(body.today ?? new Date().toISOString().slice(0, 10))}\n\n现在的记忆：\n${current}\n\n用户亲手写的句子：\n${manual}\n\n最近的对话：\n${talk || "（这周没聊天）"}${records}`;
   let res: Response;
   try {
-    res = await upstream(provider, base, key, model, MEMORIZE, [{ role: "user", content: prompt }], false);
+    res = await upstream(provider, base, key, model, MEMORIZE, [{ role: "user", content: prompt }], false, 3200);
   } catch {
     return json(502, { error: "upstream" });
   }
@@ -162,7 +173,7 @@ async function memorize(body: MemorizeBody, provider: string, base: string, key:
   const text = textOf(provider, await res.json());
   try {
     const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    const memory = String(o.memory ?? "").trim().slice(0, 3000);
+    const memory = String(o.memory ?? "").trim().slice(0, 4000);
     if (!o.changed || !memory) return json(200, { changed: false });
     return json(200, { changed: true, memory, summary: String(o.summary ?? "").trim().slice(0, 40) });
   } catch {
@@ -226,13 +237,13 @@ function extraBody(root: string): Record<string, unknown> {
   return root.includes("deepseek.com") ? { thinking: { type: "disabled" } } : {};
 }
 
-function upstream(provider: string, base: string, key: string, model: string, system: string, history: Msg[], stream: boolean) {
+function upstream(provider: string, base: string, key: string, model: string, system: string, history: Msg[], stream: boolean, maxTokens = 1200) {
   const root = base.replace(/\/$/, "");
   if (provider === "anthropic") {
     return fetch(`${root}/v1/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: 900, system, messages: history, stream }),
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: history, stream }),
     });
   }
   return fetch(`${root}/chat/completions`, {
@@ -240,7 +251,7 @@ function upstream(provider: string, base: string, key: string, model: string, sy
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       ...extraBody(root),
-      model, temperature: 0.7, max_tokens: 900, stream, messages: [{ role: "system", content: system }, ...history],
+      model, temperature: 0.7, max_tokens: maxTokens, stream, messages: [{ role: "system", content: system }, ...history],
     }),
   });
 }
@@ -304,23 +315,40 @@ async function handle(req: Request): Promise<Response> {
     .map((m) => ({ role: m.role, content: (m.content as string).slice(0, 2000) }));
   // Anthropic needs the conversation to start with the user.
   while (history.length && history[0].role !== "user") history.shift();
-  if (mode !== "chat") history = [{ role: "user", content: MODE_PROMPTS[mode] }];
+  if (mode !== "chat") {
+    const reason = mode === "care" ? `\n原因：${String((body as { reason?: string }).reason ?? "").slice(0, 200)}` : "";
+    history = [{ role: "user", content: MODE_PROMPTS[mode] + reason }];
+  }
   if (history.length === 0) return json(400, { error: "empty" });
 
-  const profile = body.profile ? `\n\n你对这位用户的记忆：${JSON.stringify(body.profile).slice(0, 4000)}` : "";
+  const profile = body.profile ? `\n\n你对这位用户的记忆：${JSON.stringify(body.profile).slice(0, 9000)}` : "";
+  // Older conversations the phone found related to this question, so 豚豚 remembers past talks.
+  const recall = mode === "chat" && Array.isArray((body as { recall?: unknown }).recall) && (body as { recall: unknown[] }).recall.length
+    ? `\n\n以前聊过的相关内容（带日期，需要时可以提起，比如"你上次说…"）：\n${(body as { recall: unknown[] }).recall.map((r) => String(r).slice(0, 300)).join("\n").slice(0, 3000)}`
+    : "";
   const client = body.client ?? 0;
   const rules = mode !== "chat" ? "" : client >= 4 ? APP_RULES : client >= 3 ? CHAT_RULES : "\n回答一般不超过 200 字。";
   const app = mode === "chat" && client >= 4 && body.app ? `\n\nApp 里的数据（app）：${JSON.stringify(body.app).slice(0, 8000)}` : "";
   // A photo (≈ up to 1.5 MB of base64) goes to the model only when it can read images.
   const image = mode === "chat" && body.image?.data && body.image.data.length < 2_000_000 ? body.image : null;
-  const vision = (Deno.env.get("AI_VISION") ?? "").toLowerCase() === "true";
-  if (image && vision) history = withImage(provider, history, image);
-  const system = `${PERSONA}${rules}${profile}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}${app}${image && !vision ? NO_VISION : ""}`;
+  // A separate photo model, if configured, answers messages that carry a photo.
+  const visionModel = Deno.env.get("AI_VISION_MODEL");
+  const vision = !!visionModel || (Deno.env.get("AI_VISION") ?? "").toLowerCase() === "true";
+  const use = image && visionModel
+    ? {
+      provider: (Deno.env.get("AI_VISION_PROVIDER") ?? provider).toLowerCase(),
+      base: Deno.env.get("AI_VISION_BASE_URL") ?? base,
+      key: Deno.env.get("AI_VISION_API_KEY") ?? key,
+      model: visionModel,
+    }
+    : { provider, base, key, model };
+  if (image && vision) history = withImage(use.provider, history, image);
+  const system = `${PERSONA}${rules}${profile}${recall}\n\n用户记录：${JSON.stringify(body.context ?? {}).slice(0, 16000)}${app}${image && !vision ? NO_VISION : ""}`;
 
   const stream = mode === "chat" && body.stream === true;
   let res: Response;
   try {
-    res = await upstream(provider, base, key, model, system, history, stream);
+    res = await upstream(use.provider, use.base, use.key, use.model, system, history, stream);
   } catch {
     return json(502, { error: "upstream", message: "AI 暂时连不上，稍后再试" });
   }
@@ -330,7 +358,7 @@ async function handle(req: Request): Promise<Response> {
   }
 
   if (!stream) {
-    const reply = textOf(provider, await res.json()).trim();
+    const reply = textOf(use.provider, await res.json()).trim();
     if (!reply) return json(502, { error: "upstream", message: "豚豚没想好怎么回答，再问一次吧" });
     return json(200, { reply });
   }
@@ -353,7 +381,7 @@ async function handle(req: Request): Promise<Response> {
             if (!line.startsWith("data:")) continue;
             const data = line.slice(5).trim();
             if (data === "[DONE]") continue;
-            const d = deltaOf(provider, data);
+            const d = deltaOf(use.provider, data);
             if (d) controller.enqueue(enc.encode(`data: ${JSON.stringify({ d })}\n\n`));
           }
         }

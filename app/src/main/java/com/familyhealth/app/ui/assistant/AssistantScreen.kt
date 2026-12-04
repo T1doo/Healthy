@@ -177,15 +177,12 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit, quick: String? 
             var actions = JSONArray()
             if (topic == null && session != null) {
                 answer = try {
-                    val history = JSONArray((past.map { it.role to ChatPhoto.strip(it.content) } + ("user" to q)).map { (r, t) -> JSONObject().put("role", r).put("content", t) })
-                    val body = JSONObject().put("messages", history).put("context", fresh.context()).put("profile", Memories.forPrompt(container))
-                        .put("app", Action.appState(container))
-                    photo?.let { body.put("image", JSONObject().put("mime", "image/jpeg").put("data", ChatPhoto.base64(it))) }
                     partial = ""
-                    val raw = container.cloud.streamAssistant(body) { d -> partial = (partial ?: "") + d }
-                    val parsed = Reply.parse(raw)
-                    actions = parsed.actions
-                    parsed.text + (parsed.sticker?.let { "\n[[sticker:$it]]" } ?: "")
+                    val a = com.familyhealth.app.ai.Ask.ai(container, q, photo, fresh, past) { d -> partial = (partial ?: "") + d }
+                    actions = a.actions
+                    // Simple records are written straight away; their cards show 已记下 with 撤销.
+                    com.familyhealth.app.ai.Ask.autoRun(container, context, actions)
+                    a.text
                 } catch (e: CloudException) {
                     when (e.code) {
                         503 -> local()
@@ -297,6 +294,12 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit, quick: String? 
         else ActionEditSheet(a, onDismiss = { editing = null }) { values ->
             editing = null
             container.scope.launch {
+                // Already written (豚豚 records simple things straight away): take it back, then write the corrected one.
+                val cur = runCatching { JSONArray((container.db.sync().message(m.uid) ?: m).actions).getJSONObject(i) }.getOrNull()
+                if (cur?.optString("state") == Action.DONE) {
+                    cur.optJSONObject("undo")?.let { u -> runCatching { Action.undo(container, context, u) } }
+                    update(m, i) { it.put("state", Action.PENDING).remove("undo") }
+                }
                 update(m, i) { o -> values.forEach { (k, v) -> Action.setField(o, k, v) } }
                 // Confirm right away with the changes: that is what 修改 then 保存 means.
                 container.db.sync().message(m.uid)?.let { confirm(it, i) }
@@ -330,7 +333,7 @@ fun AssistantScreen(container: AppContainer, onBack: () -> Unit, quick: String? 
                         Tuntun(if (busy) Pose.Think else Pose.Hello, 140.dp)
                         Text("我是豚豚，你的健康小助手", style = Type.Section)
                         Spacer(Modifier.size(4.dp))
-                        Text("可以问我问题，也可以让我帮你记待办、加打卡", style = Type.Small, textAlign = TextAlign.Center)
+                        Text("可以问我问题；说一句「喝了一杯水」，我就帮你记上", style = Type.Small, textAlign = TextAlign.Center)
                     }
                 }
                 insights?.let { i -> item(key = "greeting") { TuntunBubble(container, i.greeting()) } }
@@ -500,6 +503,7 @@ private fun ActionCards(
 
 @Composable
 private fun ActionCard(a: JSONObject, onConfirm: () -> Unit, onEdit: () -> Unit, onDismiss: () -> Unit, onUndo: () -> Unit) {
+    if (a.optString("type") == Action.NUTRITION) { NutritionCard(a); return }
     val look = Action.look(a)
     val state = a.optString("state", Action.PENDING)
     val faded = state == Action.DISMISSED || state == Action.UNDONE
@@ -530,7 +534,7 @@ private fun ActionCard(a: JSONObject, onConfirm: () -> Unit, onEdit: () -> Unit,
                 if (look.detail.isNotEmpty()) Text(look.detail, fontSize = 12.sp, color = Palette.Faint, maxLines = 2)
             }
             when (state) {
-                Action.DONE -> Text("✓ 好了", fontSize = 13.sp, color = ChatGreen, fontWeight = FontWeight.SemiBold)
+                Action.DONE -> Text(if (a.optBoolean("auto")) "✓ 已记下" else "✓ 好了", fontSize = 13.sp, color = ChatGreen, fontWeight = FontWeight.SemiBold)
                 Action.DISMISSED -> Text("不要了", fontSize = 13.sp, color = Palette.Faint)
                 Action.UNDONE -> Text("已撤销", fontSize = 13.sp, color = Palette.Faint)
                 else -> Box(
@@ -547,7 +551,16 @@ private fun ActionCard(a: JSONObject, onConfirm: () -> Unit, onEdit: () -> Unit,
                 if (canEdit) CardButton("修改", Modifier.weight(1f), fill = Palette.Bg, ink = Palette.Ink, onClick = onEdit)
                 CardButton("确认", Modifier.weight(1f), fill = look.category.color, ink = Color.White, onClick = onConfirm)
             }
-            Action.DONE -> if (a.has("undo")) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+            Action.DONE -> if (a.has("undo")) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                // Written straight away by 豚豚: it can still be corrected.
+                if (a.optBoolean("auto") && canEdit) Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.pressable(onClick = onEdit).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    SvgIcon(IconPaths.NOTE, Palette.Faint, size = 13.dp, stroke = 2.2f)
+                    Spacer(Modifier.width(4.dp))
+                    Text("修改", fontSize = 12.sp, color = Palette.Ink)
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.pressable(onClick = onUndo).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 5.dp),
@@ -727,7 +740,7 @@ private fun Typing() {
 private fun BriefingSheet(onDismiss: () -> Unit, onSave: (Briefing.Config) -> Unit) {
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Palette.Bg) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("豚豚的小结", style = Type.Section)
+            Text("豚豚的小结和关心", style = Type.Section)
             Spacer(Modifier.height(4.dp))
             Text("豚豚会在设定的时间发通知，告诉你今天的安排、完成情况，每周日再写一份周报。小结也会出现在这里的聊天里。", style = Type.Small)
             Spacer(Modifier.height(16.dp))
@@ -749,6 +762,36 @@ internal fun BriefingSettings(onSave: (Briefing.Config) -> Unit) {
             BriefRow("🌙", "晚间回顾", "今天的完成情况和小建议", c.eveningOn, c.evening, { update(c.copy(eveningOn = it)) }) { update(c.copy(evening = it)) }
             Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Palette.Track))
             BriefRow("📋", "每周周报", "每周日，睡眠饮食打卡心情", c.weeklyOn, c.weekly, { update(c.copy(weeklyOn = it)) }) { update(c.copy(weekly = it)) }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    CareSetting()
+}
+
+/** 主动关心 on or off. */
+@Composable
+internal fun CareSetting() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var on by remember { mutableStateOf(com.familyhealth.app.reminder.Care.isOn(ctx)) }
+    Card {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text("💗", fontSize = 24.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("主动关心", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+                Text("喝水太少、睡得太晚、没吃午饭、心情连着低落时，豚豚轻轻说一句。一天最多 2 条，免打扰时不发", style = Type.Small)
+            }
+            Spacer(Modifier.width(10.dp))
+            androidx.compose.material3.Switch(
+                checked = on,
+                onCheckedChange = {
+                    on = it
+                    com.familyhealth.app.reminder.Care.setOn(ctx, it)
+                    scope.launch { Reminders.rescheduleAll(ctx.applicationContext) }
+                },
+                colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Palette.SwitchOn, checkedThumbColor = Color.White),
+            )
         }
     }
 }
