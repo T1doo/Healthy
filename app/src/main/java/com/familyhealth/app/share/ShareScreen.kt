@@ -50,11 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.draw
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -130,10 +129,22 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
     val qrOn = withQr && inFamily
     val link = if (qrOn) ShareLink.url(token) else null
 
-    val layer = rememberGraphicsLayer()
-    // The poster is recorded into the layer only while a share is being prepared, so the page
-    // itself draws like any other screen.
+    // The poster is recorded as a Picture only while a share is being prepared, then played back
+    // into a plain software bitmap. No hardware layer is read back, which some GPUs choke on.
+    val grab = remember { PosterGrab() }
     var capturing by remember { mutableStateOf(false) }
+
+    suspend fun grabBitmap(): Bitmap? {
+        grab.picture = null
+        capturing = true
+        try {
+            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        } finally { capturing = false }
+        val p = grab.picture ?: return null
+        return Bitmap.createBitmap(p.width, p.height, Bitmap.Config.ARGB_8888).also {
+            android.graphics.Canvas(it).apply { drawColor(android.graphics.Color.WHITE); drawPicture(p) }
+        }
+    }
 
     suspend fun posterUri(): Uri? {
         val s = spec ?: return null
@@ -148,13 +159,7 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
                 return null
             }
         }
-        capturing = true
-        androidx.compose.runtime.withFrameNanos { }
-        androidx.compose.runtime.withFrameNanos { }
-        val image = try { layer.toImageBitmap() } finally { capturing = false }
-        val bmp = image.asAndroidBitmap().let {
-            if (Build.VERSION.SDK_INT >= 26 && it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
-        }
+        val bmp = grabBitmap() ?: return null
         return withContext(Dispatchers.IO) { writePoster(context, bmp) }
     }
 
@@ -162,13 +167,7 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
     if (demo) LaunchedEffect(spec) {
         val s = spec ?: return@LaunchedEffect
         kotlinx.coroutines.delay(3000)
-        capturing = true
-        androidx.compose.runtime.withFrameNanos { }
-        androidx.compose.runtime.withFrameNanos { }
-        val image = try { layer.toImageBitmap() } finally { capturing = false }
-        val bmp = image.asAndroidBitmap().let {
-            if (Build.VERSION.SDK_INT >= 26 && it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
-        }
+        val bmp = grabBitmap() ?: return@LaunchedEffect
         withContext(Dispatchers.IO) {
             val name = when (s) { is DaySpec -> "day"; is StreakSpec -> "streak"; is WeekSpec -> "week" }
             File(context.getExternalFilesDir(null), "poster-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -221,7 +220,15 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
                             val outH = with(screen) { OUT_H.toDp() }
                             Box(
                                 Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(outW, outH)
-                                    .drawWithContent { layer.record { this@drawWithContent.drawContent() } },
+                                    .drawWithCache {
+                                        onDrawWithContent {
+                                            val pic = android.graphics.Picture()
+                                            val c = androidx.compose.ui.graphics.Canvas(pic.beginRecording(size.width.toInt(), size.height.toInt()))
+                                            draw(this, layoutDirection, c, size) { this@onDrawWithContent.drawContent() }
+                                            pic.endRecording()
+                                            grab.picture = pic
+                                        }
+                                    },
                             ) {
                                 CompositionLocalProvider(LocalDensity provides Density(EXPORT_DENSITY, 1f)) { Poster(s, link) }
                             }
@@ -363,6 +370,8 @@ private fun MyLinks(container: AppContainer) {
 }
 
 /* ------------------------------------------------------------------ files and intents */
+
+private class PosterGrab { var picture: android.graphics.Picture? = null }
 
 private fun writePoster(context: Context, bmp: Bitmap): Uri {
     val dir = File(context.cacheDir, "posters").apply { mkdirs() }

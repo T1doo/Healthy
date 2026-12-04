@@ -46,6 +46,7 @@ jobs:
             bash .github/motion.sh
             bash .github/flow.sh
             bash .github/release-smoke.sh
+            bash .github/posters.sh
       - name: Turn the recordings into GIFs
         if: always()
         run: |
