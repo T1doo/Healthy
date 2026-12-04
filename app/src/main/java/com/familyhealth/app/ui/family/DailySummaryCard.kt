@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -35,11 +35,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.familyhealth.app.R
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import com.familyhealth.app.ui.components.Pose
+import com.familyhealth.app.ui.components.Tuntun
 import com.familyhealth.app.cloud.Family
 import com.familyhealth.app.data.Category
 import com.familyhealth.app.ui.theme.Palette
@@ -70,104 +77,186 @@ data class SummaryMember(val uid: String, val name: String, val done: Int, val t
 
 data class SummaryChip(val text: String, val state: String, val kind: String)
 
-private val Night = Brush.linearGradient(listOf(Color(0xFF2E3A66), Color(0xFF5B4E8C)))
-private val Ring = Color(0xFF34C759)
-private const val WEEK = "一二三四五六日"
 
-/** 每日小结: a night-sky header with 豚豚, one row per family member, then 豚豚's words. */
+// Same starry-night palette as the weekly share poster, so the two feel like one family.
+private val NightSky = Brush.verticalGradient(listOf(Color(0xFF232A5C), Color(0xFF2C2F66), Color(0xFF3A3172)))
+private val Lilac = Color(0xFFB9B0F0)
+private val Mist = Color(0xFFC9C3F2)
+private val Dim = Color(0xFF9F98D6)
+private val Gold = Color(0xFFFFD58A)
+private val GoldRing = listOf(Color(0xFFFFD58A), Color(0xFFFF9C6B))
+private val LilacRing = listOf(Color(0xFFB9B0F0), Color(0xFF7E70DE))
+private const val WEEK = "一二三四五六日"
+private val stars = listOf(18 to 14, 96 to 30, 150 to 10, 60 to 64, 128 to 84, 14 to 92, 176 to 54, 220 to 20)
+
+/** 每日小结 in the family chat: a starry-night card with everyone's ring, their day in little 豚豚 pills, then 豚豚's words. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DailySummaryCard(summary: DailySummary, words: String, family: Family, onLongPress: () -> Unit = {}) {
-    val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-    Column(
+    val shape = RoundedCornerShape(topStart = 6.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 22.dp)
+    val shared = summary.members.filter { it.total > 0 }
+    val full = shared.filter { it.done >= it.total }
+    val title = when {
+        shared.isEmpty() -> "今天大家\n都辛苦啦"
+        full.size == shared.size && shared.size > 1 -> "今天全家\n都完成啦"
+        full.size == 1 -> "${nameOf(full[0], family)}今天\n全部完成啦"
+        full.size > 1 -> "${full.size} 位家人\n今天全部完成"
+        else -> "今天大家\n都很努力"
+    }
+    Box(
         Modifier
             .fillMaxWidth()
-            .shadow(1.dp, shape)
+            .shadow(6.dp, shape, ambientColor = Color(0xFF2C2F66), spotColor = Color(0xFF2C2F66))
             .clip(shape)
-            .background(Color.White)
+            .background(NightSky)
             .pointerInput(words) { detectTapGestures(onLongPress = { onLongPress() }) },
     ) {
-        Box(Modifier.fillMaxWidth().height(70.dp).background(Night)) {
-            Column(Modifier.padding(start = 14.dp, top = 13.dp)) {
-                Text("今天的家庭小结", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(2.dp))
-                summary.day?.let { d ->
-                    Text("${d.monthValue}月${d.dayOfMonth}日 星期${WEEK[d.dayOfWeek.value - 1]}", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+        Canvas(Modifier.matchParentSize()) {
+            val glow = Offset(size.width - 58.dp.toPx(), 62.dp.toPx())
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF6A5BB0), Color(0x006A5BB0)), Offset(size.width * 0.85f, 0f), size.width * 0.8f), size.width * 0.8f, Offset(size.width * 0.85f, 0f))
+            drawCircle(Brush.radialGradient(listOf(Color(0x66FFECB4), Color(0x00FFECB4)), glow, 56.dp.toPx()), 56.dp.toPx(), glow)
+            stars.forEachIndexed { i, (x, y) ->
+                drawCircle(Color.White.copy(alpha = if (i % 3 == 0) 0.35f else 0.7f), (if (i == 4) 1.5f else 1f).dp.toPx(), Offset(x.dp.toPx(), y.dp.toPx()))
+            }
+        }
+        Tuntun(Pose.Goodnight, 104.dp, Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = 8.dp))
+        Column(Modifier.fillMaxWidth()) {
+            Text("DAILY · 每日小结", fontSize = 9.5.sp, letterSpacing = 2.5.sp, color = Lilac, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 16.dp))
+            Text(
+                title, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 28.sp, color = Color.White,
+                modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 110.dp),
+            )
+            summary.day?.let { d ->
+                Text(
+                    "${d.monthValue}月${d.dayOfMonth}日 星期${WEEK[d.dayOfWeek.value - 1]}", fontSize = 11.5.sp, color = Mist, letterSpacing = 0.5.sp,
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Column(
+                Modifier.padding(horizontal = 10.dp).fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            ) {
+                summary.members.forEachIndexed { i, m ->
+                    if (i > 0) Box(Modifier.padding(vertical = 10.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+                    MemberLine(m, family, i)
                 }
             }
-            Image(
-                painterResource(R.drawable.tuntun_goodnight), contentDescription = null,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp).size(76.dp).offset(y = 8.dp),
+            if (words.isNotBlank()) {
+                Row(
+                    Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color.White.copy(alpha = 0.1f))
+                        .padding(start = 6.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                ) {
+                    Tuntun(Pose.Bust, 34.dp, Modifier.align(Alignment.Bottom), still = true)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = Gold, fontWeight = FontWeight.Bold))
+                            append("豚豚：")
+                            pop()
+                            append(words)
+                        },
+                        color = Color(0xFFECE9FF), fontSize = 14.sp, lineHeight = 22.sp,
+                    )
+                }
+            }
+            Text(
+                "只统计大家设为「家人可见」的打卡", fontSize = 10.5.sp, color = Dim,
+                modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 13.dp),
             )
         }
-        summary.members.forEachIndexed { i, m ->
-            if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Palette.Hairline))
-            MemberLine(m, family, i)
-        }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(Palette.Hairline))
-        if (words.isNotBlank()) Text(
-            words, color = Palette.Ink, fontSize = 15.sp, lineHeight = 23.sp,
-            modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 11.dp),
-        )
-        Text(
-            "只统计大家设为「家人可见」的打卡", style = Type.Tiny, color = Palette.Faint,
-            modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 11.dp),
-        )
     }
 }
+
+private fun nameOf(m: SummaryMember, family: Family) = family.member(m.uid)?.name ?: m.name
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MemberLine(m: SummaryMember, family: Family, index: Int) {
     val member = family.member(m.uid)
     val name = member?.name ?: m.name
-    val target = if (m.total > 0) m.done.toFloat() / m.total else 0f
+    val ratio = if (m.total > 0) m.done.toFloat() / m.total else 0f
+    val isFull = m.total > 0 && m.done >= m.total
     val sweep = remember(m.uid) { Animatable(0f) }
-    LaunchedEffect(target) { sweep.animateTo(target, tween(700, delayMillis = 120 * index, easing = FastOutSlowInEasing)) }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)) {
+    LaunchedEffect(ratio) { sweep.animateTo(ratio, tween(800, delayMillis = 150 + 140 * index, easing = FastOutSlowInEasing)) }
+    Row(verticalAlignment = Alignment.Top) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(46.dp)) {
+            val colors = if (isFull) GoldRing else LilacRing
             Canvas(Modifier.fillMaxSize()) {
-                val w = 3.5.dp.toPx()
-                drawArc(Palette.Track, 0f, 360f, false, style = Stroke(w))
-                if (sweep.value > 0f) drawArc(Ring, -90f, 360f * sweep.value, false, style = Stroke(w, cap = StrokeCap.Round))
+                val w = 4.dp.toPx()
+                val d = size.minDimension - w
+                val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
+                drawArc(Color.White.copy(alpha = 0.1f), 0f, 360f, false, tl, Size(d, d), style = Stroke(w))
+                if (sweep.value > 0f) rotate(-90f) {
+                    drawArc(Brush.sweepGradient(listOf(colors[0], colors[1], colors[1]), center), 0f, 360f * sweep.value, false, tl, Size(d, d), style = Stroke(w, cap = StrokeCap.Round))
+                }
             }
-            Avatar(name, m.uid, 33.dp, member?.color.orEmpty())
+            Avatar(name, m.uid, 34.dp, member?.color.orEmpty())
+            if (isFull) Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(GoldRing)).border(1.5.dp, Color(0xFF2C2F66), CircleShape),
+            ) { Text("✓", fontSize = 9.sp, color = Color(0xFF5A2606), fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 2.dp)) {
+                Text(name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (m.total > 0) {
                     Spacer(Modifier.width(6.dp))
-                    Text("完成 ${m.done}/${m.total}", fontSize = 11.sp, color = Palette.Faint)
+                    Text("${m.done}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = if (isFull) Gold else Color.White)
+                    Text(" / ${m.total} 项", fontSize = 11.sp, color = Lilac, modifier = Modifier.padding(bottom = 1.dp))
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (m.chips.isEmpty()) Pill("今天还没有分享打卡", Palette.Track, Palette.Muted)
-                m.chips.forEach { c ->
-                    val cat = when (c.kind) {
-                        "sleep", "wake" -> Category.Sleep
-                        "meal" -> Category.Meal
-                        "water" -> Category.Water
-                        "mood" -> Category.Mood
-                        else -> Category.Fruit
-                    }
-                    when (c.state) {
-                        "ok" -> Pill("✓ " + c.text, cat.tint, cat.ink)
-                        "todo" -> Pill(c.text, Palette.Field, Palette.Muted)
-                        else -> Pill(c.text, cat.tint, cat.ink)
-                    }
-                }
+            Spacer(Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (m.chips.isEmpty()) Text(
+                    "今天还没有分享打卡", fontSize = 11.5.sp, color = Dim,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.05f)).padding(horizontal = 9.dp, vertical = 5.dp),
+                )
+                m.chips.forEach { PosePill(it) }
             }
         }
     }
 }
 
-@Composable
-private fun Pill(text: String, bg: Color, fg: Color) {
-    Text(
-        text, color = fg, fontSize = 11.sp, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 7.dp, vertical = 3.dp),
-    )
+private fun poseOf(c: SummaryChip): Pose = when {
+    c.kind == "wake" -> Pose.Wakeup
+    c.kind == "sleep" -> Pose.Sleep
+    c.kind == "meal" -> Pose.Eat
+    c.kind == "water" -> Pose.Drink
+    c.kind == "mood" -> Pose.Love
+    "康复" in c.text || "训练" in c.text -> Pose.Rehab
+    "药" in c.text -> Pose.Medicine
+    "刷牙" in c.text || "洗漱" in c.text || "洗脸" in c.text -> Pose.Brush
+    else -> Pose.Exercise
 }
+
+/** One fact of someone's day, led by a tiny 豚豚 doing that thing. Done ones glow, missed ones stay dim. */
+@Composable
+private fun PosePill(c: SummaryChip) {
+    val ok = c.state == "ok"
+    val todo = c.state == "todo"
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (ok) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f))
+            .then(if (ok) Modifier.border(1.dp, Gold.copy(alpha = 0.35f), RoundedCornerShape(12.dp)) else Modifier)
+            .padding(start = 3.dp, end = 9.dp, top = 2.dp, bottom = 2.dp),
+    ) {
+        Tuntun(poseOf(c), 22.dp, still = true, modifier = Modifier.alpha(if (todo) 0.55f else 1f))
+        Spacer(Modifier.width(3.dp))
+        Text(
+            c.text, fontSize = 11.5.sp, maxLines = 1,
+            color = when { ok -> Color.White; todo -> Dim; else -> Mist },
+            fontWeight = if (ok) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
+}
+
