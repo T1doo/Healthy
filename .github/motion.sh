@@ -95,4 +95,12 @@ PY
 done
 cut 5-calendar
 
+# 6. Cheering 妈妈's check-in: 点赞, 加油, then a sticker.
+restart cheersheetdemo
+rec
+tap "点赞"; sleep 1.4
+tap "加油"; sleep 1.4
+tap "抱抱"; sleep 1.6
+cut 6-cheer
+
 ls -la shots/motion

@@ -31,6 +31,10 @@ import com.familyhealth.app.ui.components.pressable
 import com.familyhealth.app.ui.theme.Palette
 import com.familyhealth.app.ui.theme.Type
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 /** A small "how is everyone doing today" card for the 今天 page; nothing shows outside a family. */
@@ -49,6 +53,10 @@ fun FamilyPulse(container: AppContainer, onOpen: () -> Unit, modifier: Modifier 
     val others = family.members.filter { it.userId != me }
     if (others.isEmpty()) return
     val byUser = rows.filter { it.detail != Detail.WATER }.groupBy { it.userId }
+    val board = rememberCheerBoard(container, family, LocalDate.now())
+    var cheering by remember { mutableStateOf<SharedCheck?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Card(modifier.pressable(pressedScale = 0.98f, onClick = onOpen)) {
         Column(Modifier.padding(16.dp)) {
@@ -63,10 +71,25 @@ fun FamilyPulse(container: AppContainer, onOpen: () -> Unit, modifier: Modifier 
                 others.take(6).forEach { m ->
                     val list = byUser[m.userId].orEmpty()
                     val done = list.count { it.done }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(contentAlignment = Alignment.Center) {
-                            ProgressRing(if (list.isEmpty()) 0f else done.toFloat() / list.size, memberCategory(m.userId, m.color).color, 48.dp)
-                            Avatar(m.name, m.userId, 36.dp, m.color)
+                    // Tapping someone cheers their latest finished check-in (or their first one).
+                    val target = list.lastOrNull { it.done } ?: list.firstOrNull()
+                    val got = list.sumOf { board.on(it.key).size }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = if (target != null) Modifier.pressable(pressedScale = 0.9f) { cheering = target } else Modifier,
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            Box(contentAlignment = Alignment.Center) {
+                                ProgressRing(if (list.isEmpty()) 0f else done.toFloat() / list.size, memberCategory(m.userId, m.color).color, 48.dp)
+                                Avatar(m.name, m.userId, 36.dp, m.color)
+                            }
+                            if (got > 0) {
+                                Text(
+                                    "❤️$got", fontSize = 9.sp,
+                                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                                        .background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 3.dp),
+                                )
+                            }
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(m.name, style = Type.Tiny.copy(color = Palette.Ink), maxLines = 1)
@@ -74,6 +97,28 @@ fun FamilyPulse(container: AppContainer, onOpen: () -> Unit, modifier: Modifier 
                     }
                 }
             }
+            if (byUser.keys.any { it != me }) {
+                Spacer(Modifier.height(10.dp))
+                Text("点家人头像，给TA点赞加油", style = Type.Tiny.copy(color = Palette.Faint))
+            }
         }
+    }
+
+    val open = cheering
+    val owner = open?.let { family.member(it.userId) }
+    if (open != null && owner != null) {
+        CheerSheet(
+            check = open, owner = owner, family = family, cheers = board.on(open.key), me = me.orEmpty(),
+            onToggle = { kind, meta ->
+                scope.launch {
+                    board.toggle(open, kind, meta)?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+                }
+                if (kind == com.familyhealth.app.cloud.Cheer.STICKER) {
+                    android.widget.Toast.makeText(context, "贴纸送给${owner.name}啦", android.widget.Toast.LENGTH_SHORT).show()
+                    cheering = null
+                }
+            },
+            onDismiss = { cheering = null },
+        )
     }
 }

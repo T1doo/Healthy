@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         com.familyhealth.app.ui.family.ChatWatch.foreground = true
         com.familyhealth.app.ui.family.ChatWatch.clearNotification(this)
+        com.familyhealth.app.ui.family.CheerWatch.clearNotification(this)
     }
 
     override fun onStop() {
@@ -274,6 +275,8 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
             }
             if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
                 // Debug builds only: sample chats for the screenshot run.
+                composable("cheerdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.CheerPreview() } }
+                composable("cheersheetdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.CheerSheetPreview() } }
                 composable("chatdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) } }
                 composable("tuntundemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = false) {} } }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }

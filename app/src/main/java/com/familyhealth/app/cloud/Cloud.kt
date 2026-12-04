@@ -388,7 +388,7 @@ class Cloud(context: Context) {
     /* ---------- realtime ---------- */
 
     /**
-     * Emits whenever the family's chat changes (new message, recall, like), using Supabase
+     * Emits the table name whenever the family's chat or cheers change (new message, recall, like, cheer), using Supabase
      * Realtime over a websocket. Reconnects with backoff; callers keep a slow poll as a safety net.
      */
     fun chatChanges(familyId: String): kotlinx.coroutines.flow.Flow<String> = kotlinx.coroutines.flow.callbackFlow {
@@ -408,6 +408,7 @@ class Cloud(context: Context) {
                         val changes = JSONArray()
                             .put(JSONObject().put("event", "*").put("schema", "public").put("table", "messages").put("filter", "family_id=eq.$familyId"))
                             .put(JSONObject().put("event", "*").put("schema", "public").put("table", "likes"))
+                            .put(JSONObject().put("event", "*").put("schema", "public").put("table", "cheers").put("filter", "family_id=eq.$familyId"))
                         val join = JSONObject()
                             .put("topic", "realtime:family-$familyId").put("event", "phx_join").put("ref", (++ref).toString())
                             .put("payload", JSONObject().put("config", JSONObject().put("postgres_changes", changes)).put("access_token", token))

@@ -36,6 +36,7 @@ class HealthyApp : Application(), coil.ImageLoaderFactory {
         com.familyhealth.app.cloud.CloudSync(this, container, container.scope).start()
         container.personalSync.start()
         com.familyhealth.app.ui.family.ChatWatch.start(this, container)
+        com.familyhealth.app.ui.family.CheerWatch.start(this, container)
     }
 }
 

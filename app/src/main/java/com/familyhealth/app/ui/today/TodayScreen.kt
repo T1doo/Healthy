@@ -195,6 +195,11 @@ fun TodayScreen(
             item(key = "header") {
                 Header(container, today, greeting(now), settings.name, Modifier.appear(0), onOpenMe, onOpenAssistant)
             }
+            if (inFamily) {
+                item(key = "cheers") {
+                    com.familyhealth.app.ui.family.CheersInbox(container, Modifier.animateItem())
+                }
+            }
             item(key = "summary") {
                 SummaryCard(
                     segments = tasks.map { it.habit.category.color to it.done } +
