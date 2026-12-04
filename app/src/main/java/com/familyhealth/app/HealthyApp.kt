@@ -49,8 +49,16 @@ class AppContainer(context: Context) {
     /** Keeps this phone's records in step with the cloud copy of the signed-in account. */
     val personalSync = com.familyhealth.app.cloud.PersonalSync(context, this)
 
-    /** For work that should outlive a screen, like saving after a notification tap. */
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * For work that should outlive a screen, like saving after a notification tap.
+     * A failure in one background job (a lost network, a bad cloud row) is logged instead of closing the app.
+     */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + backgroundErrors)
+}
+
+/** Logs an uncaught failure in a background coroutine; the app keeps running. */
+val backgroundErrors = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+    android.util.Log.w("Healthy", "background job failed", e)
 }
 
 val Context.container: AppContainer
