@@ -283,6 +283,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 composable("chatdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) } }
                 composable("tuntundemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = false) {} } }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
+                composable("posterfull/{kind}") { back -> com.familyhealth.app.share.PosterFull(container, back.arguments?.getString("kind") ?: "day") }
                 pushed("posterdemo/{kind}") { back -> com.familyhealth.app.share.ShareScreen(container, back.arguments?.getString("kind") ?: "day", onBack = { nav.popBackStack() }, demo = true) }
                 pushed("viewdemo/{kind}") { back -> com.familyhealth.app.share.ShareViewScreen(container, "demo", { nav.popBackStack() }, {}, {}, demo = back.arguments?.getString("kind")) }
             }

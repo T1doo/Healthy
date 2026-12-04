@@ -259,7 +259,7 @@ class PosterMaker(private val c: AppContainer) {
         val pose = poseFor(it)
         val c = it.category
         return when {
-            it.isWater -> Tile(pose, c, litres(it.value ?: it.count), "喝水 · 目标 ${litres(it.target)}", (it.count.toFloat() / it.target).coerceIn(0f, 1f))
+            it.isWater -> Tile(pose, c, "喝水 ${litres(it.value ?: it.count)}", "目标 ${litres(it.target)}", (it.count.toFloat() / it.target).coerceIn(0f, 1f))
             it.detail == Detail.MOOD -> Tile(pose, c, if (it.value != null) "心情 ${Habits.moodLabel(it.value)}" else "心情", if (it.value != null) "${it.value} 分" else "还没记录", it.value?.let { v -> (v / 100f).coerceIn(0f, 1f) })
             (it.habitId == "wake" || it.name == "起床") && it.firstAt != null -> Tile(pose, c, hm(it.firstAt), it.name, null)
             it.target > 1 -> Tile(pose, c, "${it.name} ${it.count.coerceAtMost(it.target)}/${it.target}", it.note.ifBlank { if (it.done) "全部完成" else "还差 ${it.target - it.count} 次" }, it.count.toFloat().coerceAtMost(it.target.toFloat()) / it.target)

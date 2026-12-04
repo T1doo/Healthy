@@ -154,19 +154,6 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
         return withContext(Dispatchers.IO) { writePoster(context, bmp) }
     }
 
-    // Screenshot run: also write the full-size poster, so CI can show it at 1125 × 2001.
-    if (demo) LaunchedEffect(spec, link) {
-        val s = spec ?: return@LaunchedEffect
-        kotlinx.coroutines.delay(2500)
-        val bmp = layer.toImageBitmap().asAndroidBitmap().let {
-            if (Build.VERSION.SDK_INT >= 26 && it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
-        }
-        withContext(Dispatchers.IO) {
-            val name = when (s) { is DaySpec -> "day"; is StreakSpec -> "streak"; is WeekSpec -> "week" }
-            File(context.getExternalFilesDir(null), "poster-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
-    }
-
     fun run(action: suspend (Uri) -> Unit) {
         if (busy) return
         busy = true
@@ -259,6 +246,22 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
         ModalBottomSheet(onDismissRequest = { showMine = false }, containerColor = Palette.Bg) {
             MyLinks(container)
         }
+    }
+}
+
+/** Debug screenshot page: one poster filling the screen width, without the share controls. */
+@Composable
+fun PosterFull(container: AppContainer, kind: String) {
+    val i = remember { ShareDemo.inputs() }
+    val m = remember { PosterMaker(container) }
+    val spec = when (kind) {
+        "streak" -> m.streak(i, m.streakChoices(i, true).first { it.id == "rehab" }, true)
+        "week" -> m.week(i, i.today, true)
+        else -> m.day(i, i.today, true, true)
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.TopCenter) {
+        val d = with(LocalDensity.current) { maxWidth.toPx() } / 375f
+        CompositionLocalProvider(LocalDensity provides Density(d, 1f)) { Poster(spec, ShareLink.url("DemoDemoDemoDemo12")) }
     }
 }
 
