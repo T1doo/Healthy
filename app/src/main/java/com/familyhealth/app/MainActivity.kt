@@ -56,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import com.familyhealth.app.ui.components.Motion
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -221,10 +223,22 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
             navController = nav,
             startDestination = "today",
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            enterTransition = { fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.985f) },
-            exitTransition = { fadeOut(tween(140)) },
-            popEnterTransition = { fadeIn(tween(220)) },
-            popExitTransition = { fadeOut(tween(140)) },
+            // Tabs slide toward the side of the tab you picked. Opening a page drifts the one
+            // below a little to the left (parallax); 豚豚's chat grows out of its own button instead.
+            enterTransition = { tabStep()?.let { slideInHorizontally(tween(320, easing = Motion.Emphasized)) { w -> it * w / 7 } + fadeIn(tween(220, 40)) } ?: fadeIn(tween(220)) },
+            exitTransition = {
+                tabStep()?.let { slideOutHorizontally(tween(320, easing = Motion.Emphasized)) { w -> -it * w / 7 } + fadeOut(tween(150)) }
+                    ?: if (targetState.isAssistant()) fadeOut(tween(200)) else underExit()
+            },
+            // Going back to 今天 from another tab counts as a "pop" for the navigator, so tabs are checked here too.
+            popEnterTransition = {
+                tabStep()?.let { slideInHorizontally(tween(320, easing = Motion.Emphasized)) { w -> it * w / 7 } + fadeIn(tween(220, 40)) }
+                    ?: if (initialState.isAssistant()) fadeIn(tween(200)) else underPopEnter()
+            },
+            popExitTransition = {
+                tabStep()?.let { slideOutHorizontally(tween(320, easing = Motion.Emphasized)) { w -> -it * w / 7 } + fadeOut(tween(150)) }
+                    ?: fadeOut(tween(150))
+            },
         ) {
             composable("today") {
                 TodayScreen(
@@ -396,17 +410,41 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
     }
 }
 
-/** A page that slides in from the right over the tabs. */
+/**
+ * A page that slides in from the right over the tabs, the page below drifting left behind it.
+ * Going back runs the same motion in reverse; with gesture navigation on Android 14+ it
+ * follows the finger (predictive back), so you can peek at the page below and let go.
+ */
 private fun androidx.navigation.NavGraphBuilder.pushed(
     route: String,
     content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit,
 ) = composable(
     route,
-    enterTransition = { slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn() },
-    exitTransition = { slideOutHorizontally(tween(260)) { -it / 4 } + fadeOut(tween(200)) },
-    popEnterTransition = { slideInHorizontally(tween(260)) { -it / 4 } + fadeIn(tween(200)) },
-    popExitTransition = { slideOutHorizontally(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium)) { it } + fadeOut() },
-) { back -> content(back) }
+    enterTransition = { slideInHorizontally(tween(360, easing = Motion.Emphasized)) { it } },
+    exitTransition = { if (targetState.isAssistant()) fadeOut(tween(200)) else underExit() },
+    popEnterTransition = { if (initialState.isAssistant()) fadeIn(tween(200)) else underPopEnter() },
+    popExitTransition = { slideOutHorizontally(tween(320, easing = Motion.Follow)) { it } },
+) { back ->
+    // An opaque page with a soft left edge, so it reads as a sheet of paper sliding over the one below.
+    Box(Modifier.fillMaxSize().shadow(18.dp, RectangleShape, clip = false).background(Palette.Bg)) { content(back) }
+}
+
+private val tabRoutes = tabs.map { it.route }
+
+private fun androidx.navigation.NavBackStackEntry.isAssistant() = destination.route?.startsWith("assistant") == true
+
+/** The page underneath when another slides in over it: it drifts a quarter to the left. */
+private fun underExit() = slideOutHorizontally(tween(360, easing = Motion.Emphasized)) { -it / 4 }
+
+/** ...and drifts back when the page on top is closed, at the same pace as the one leaving. */
+private fun underPopEnter() = slideInHorizontally(tween(320, easing = Motion.Follow)) { -it / 4 }
+
+/** +1 when moving to a tab further right, -1 further left, null when this is not a tab switch. */
+private fun androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.tabStep(): Int? {
+    val from = tabRoutes.indexOf(initialState.destination.route)
+    val to = tabRoutes.indexOf(targetState.destination.route)
+    return if (from >= 0 && to >= 0 && from != to) (if (to > from) 1 else -1) else null
+}
 
 private fun NavController.navigateTab(route: String) {
     navigate(route) {
@@ -430,14 +468,17 @@ private fun BottomBar(
     Box(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter).background(Color.White.copy(alpha = 0.97f))) {
             HorizontalDivider(color = Palette.Hairline, thickness = 0.5.dp)
-            Row(
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().height(height),
-            ) {
-                tabs.take(2).forEach { TabItem(it, it.route == route, onSelect) }
-                Spacer(Modifier.weight(1f))
-                tabs.drop(2).forEach { TabItem(it, it.route == route, onSelect, badge = if (it.route == "family") unread else 0) }
+            Box(Modifier.fillMaxWidth().height(height)) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    tabs.take(2).forEach { TabItem(it, it.route == route, onSelect) }
+                    Spacer(Modifier.weight(1f))
+                    tabs.drop(2).forEach { TabItem(it, it.route == route, onSelect, badge = if (it.route == "family") unread else 0) }
+                }
+                TabIndicator(tabRoutes.indexOf(route), Modifier.align(Alignment.BottomStart).padding(bottom = 4.dp))
             }
             Spacer(Modifier.navigationBarsPadding())
         }
@@ -455,7 +496,6 @@ private fun BottomBar(
 private fun androidx.compose.foundation.layout.RowScope.TabItem(tab: Tab, selected: Boolean, onSelect: (String) -> Unit, badge: Int = 0) {
     val color by animateColorAsState(if (selected) Palette.Ink else Palette.Faint, label = "tab")
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lift")
-    val pill by animateDpAsState(if (selected) 18.dp else 0.dp, spring(dampingRatio = 0.6f), label = "pill")
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.weight(1f).pressable(pressedScale = 0.88f) { onSelect(tab.route) }.padding(vertical = 6.dp),
@@ -482,7 +522,37 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(tab: Tab, select
         }
         Spacer(Modifier.height(2.dp))
         Text(tab.label, color = color, fontSize = 11.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-        Spacer(Modifier.height(2.dp))
-        Box(Modifier.width(pill).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Ink))
+        Spacer(Modifier.height(5.dp))
+    }
+}
+
+/**
+ * One small bar under the selected tab that travels to the next one. Its front edge leads and
+ * its back edge catches up, so it stretches like a drop of ink on the way and settles round.
+ */
+@Composable
+private fun TabIndicator(index: Int, modifier: Modifier) {
+    // Five equal slots: two tabs, 豚豚 in the middle, two tabs.
+    val slot = if (index < 0) -1 else if (index < 2) index else index + 1
+    val front = remember { androidx.compose.animation.core.Animatable(slot.coerceAtLeast(0).toFloat()) }
+    val back = remember { androidx.compose.animation.core.Animatable(slot.coerceAtLeast(0).toFloat()) }
+    val shown by animateFloatAsState(if (slot >= 0) 1f else 0f, tween(180), label = "indicatorAlpha")
+    LaunchedEffect(slot) {
+        if (slot < 0) return@LaunchedEffect
+        val to = slot.toFloat()
+        launch { front.animateTo(to, spring(dampingRatio = 0.72f, stiffness = 900f)) }
+        launch { back.animateTo(to, spring(dampingRatio = 0.85f, stiffness = 260f)) }
+    }
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(3.dp)) {
+        val slotW = size.width / 5f
+        val half = 9.dp.toPx()
+        val a = slotW * (minOf(front.value, back.value) + 0.5f) - half
+        val b = slotW * (maxOf(front.value, back.value) + 0.5f) + half
+        drawRoundRect(
+            Palette.Ink.copy(alpha = shown),
+            topLeft = androidx.compose.ui.geometry.Offset(a, 0f),
+            size = androidx.compose.ui.geometry.Size(b - a, size.height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2),
+        )
     }
 }

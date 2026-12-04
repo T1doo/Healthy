@@ -37,7 +37,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 makes Compose noticeably smoother (smaller, optimised code paths).
+            // The app's own classes are kept whole; see proguard-rules.pro.
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keystorePath != null) {
                 signingConfigs.getByName("release")
             } else {
@@ -85,4 +88,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
+    // Installs the baseline profiles shipped with Compose on first launch, so scrolling and
+    // animations are smooth from the start instead of after the phone has warmed the app up.
+    implementation(libs.androidx.profileinstaller)
 }

@@ -331,23 +331,26 @@ private fun Dial(
             .size(dialSize)
             .semantics { contentDescription = "时间表盘，" + friendly(hour, minute) }
             .pointerInput(mode, half) {
-                fun valueAt(pos: Offset): Int {
+                fun degAt(pos: Offset): Float {
                     val c = Offset(size.width / 2f, size.height / 2f)
-                    val deg = ((Math.toDegrees(atan2((pos.x - c.x).toDouble(), -(pos.y - c.y).toDouble())) + 360) % 360).toFloat()
-                    return if (mode == Mode.Hour) ((deg / 30f).roundToInt() % 12) + if (half) 12 else 0
-                    else (deg / 6f).roundToInt() % 60
+                    return ((Math.toDegrees(atan2((pos.x - c.x).toDouble(), -(pos.y - c.y).toDouble())) + 360) % 360).toFloat()
                 }
+                fun valueAt(deg: Float): Int =
+                    if (mode == Mode.Hour) ((deg / 30f).roundToInt() % 12) + if (half) 12 else 0
+                    else (deg / 6f).roundToInt() % 60
+                var lastValue = 0
                 fun follow(pos: Offset) {
-                    val v = valueAt(pos)
+                    val deg = degAt(pos)
+                    val v = valueAt(deg)
+                    lastValue = v
                     if (mode == Mode.Hour) {
                         if (v != curHour) { setHour(v); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                     } else if (v != curMinute) {
                         setMinute(v)
                         if (v % 5 == 0) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
-                    // While dragging, the hand follows the finger exactly.
-                    val snapped = if (mode == Mode.Hour) (v % 12) * 30f else v * 6f
-                    var diff = (snapped - angle.value) % 360f
+                    // While dragging, the hand sits right under the finger; the number snaps.
+                    var diff = (deg - angle.value) % 360f
                     if (diff > 180f) diff -= 360f
                     if (diff < -180f) diff += 360f
                     dialScope.launch { angle.snapTo(angle.value + diff) }
@@ -367,6 +370,14 @@ private fun Dial(
                         follow(ch.position)
                     }
                     dragging = false
+                    // Let go: the hand settles onto the number it chose.
+                    run {
+                        val snapped = if (mode == Mode.Hour) (lastValue % 12) * 30f else lastValue * 6f
+                        var diff = (snapped - angle.value) % 360f
+                        if (diff > 180f) diff -= 360f
+                        if (diff < -180f) diff += 360f
+                        dialScope.launch { angle.animateTo(angle.value + diff, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)) }
+                    }
                     if (mode == Mode.Hour) hourDone()
                     if (!moved) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }

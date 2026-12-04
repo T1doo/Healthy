@@ -7,6 +7,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
@@ -193,7 +195,12 @@ fun CalendarScreen(
         item(key = "day") {
             AnimatedContent(
                 selected,
-                transitionSpec = { (fadeIn(tween(220)) + slideInVertically { it / 12 }) togetherWith fadeOut(tween(100)) },
+                // A later day slides in from the right, an earlier one from the left.
+                transitionSpec = {
+                    val dir = if (targetState.isAfter(initialState)) 1 else -1
+                    (fadeIn(tween(220, 60)) + slideInHorizontally(tween(320, easing = com.familyhealth.app.ui.components.Motion.Emphasized)) { dir * it / 8 }) togetherWith
+                        (fadeOut(tween(120)) + slideOutHorizontally(tween(320, easing = com.familyhealth.app.ui.components.Motion.Emphasized)) { -dir * it / 8 })
+                },
                 label = "day",
             ) { d ->
                 DayDetail(
