@@ -28,7 +28,7 @@ object Ask {
         val body = JSONObject().put("messages", history).put("context", insights.context())
             .put("profile", Memories.forPrompt(c))
             .put("app", Action.appState(c))
-        runCatching { LongMemory.recall(c, question, skipRecent = past.size) }.getOrNull()
+        runCatching { LongMemory.recall(c, question, skipRecent = past.size + 1) }.getOrNull()
             ?.takeIf { it.length() > 0 }?.let { body.put("recall", it) }
         photo?.let { body.put("image", JSONObject().put("mime", "image/jpeg").put("data", ChatPhoto.base64(it))) }
         val raw = c.cloud.streamAssistant(body, onDelta)
