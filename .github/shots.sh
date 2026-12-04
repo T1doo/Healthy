@@ -29,7 +29,7 @@ for r in today calendar notes family settings settings/reminders settings/tuntun
 done
 
 # Share posters with sample records, the full-size poster files, and what family sees after scanning.
-for r in posterfull/day posterfull/streak posterfull/week posterdemo/day posterdemo/streak viewdemo/day viewdemo/week viewdemo/streak viewdemo/none; do
+for r in posterfull/day posterfull/streak posterfull/week viewdemo/day viewdemo/week viewdemo/streak viewdemo/none posterdemo/day posterdemo/streak posterdemo/week; do
   adb shell am force-stop $PKG
   adb shell am start -W -n $PKG/.MainActivity --es open "$r"
   shot "$i-${r//\//-}" 10

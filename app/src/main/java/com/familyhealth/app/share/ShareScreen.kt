@@ -134,6 +134,9 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
     val link = if (qrOn) ShareLink.url(token) else null
 
     val layer = rememberGraphicsLayer()
+    // The poster is recorded into the layer only while a share is being prepared, so the page
+    // itself draws like any other screen.
+    var capturing by remember { mutableStateOf(false) }
 
     suspend fun posterUri(): Uri? {
         val s = spec ?: return null
@@ -148,7 +151,11 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
                 return null
             }
         }
-        val bmp = layer.toImageBitmap().asAndroidBitmap().let {
+        capturing = true
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        val image = try { layer.toImageBitmap() } finally { capturing = false }
+        val bmp = image.asAndroidBitmap().let {
             if (Build.VERSION.SDK_INT >= 26 && it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
         }
         return withContext(Dispatchers.IO) { writePoster(context, bmp) }
@@ -204,7 +211,7 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
                                             p.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
                                         }
                                     }
-                                    .then(if (shown === spec) Modifier.drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) } else Modifier),
+                                    .then(if (capturing && shown === spec) Modifier.drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) } else Modifier),
                             ) {
                                 CompositionLocalProvider(LocalDensity provides Density(EXPORT_DENSITY, 1f)) { Poster(shown, link) }
                             }
