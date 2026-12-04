@@ -54,15 +54,19 @@ tap "已完成：洗漱"; sleep 1.2
 tap "打卡：洗漱"; sleep 1.6
 cut 2-checkin
 
-# 3. Open the check-in list, then swipe back from the left edge slowly, like a finger would.
+# 3. Open the check-in list, then drag back from the left edge step by step, like a slow finger:
+# first a peek that is let go of halfway (the page springs back), then all the way.
+drag() {  # drag from x=2 to $1, then back to $2, then lift
+  adb shell input motionevent DOWN 2 1300
+  for x in $(seq 40 40 "$1"); do adb shell input motionevent MOVE "$x" 1300; done
+  if [ "$2" -lt "$1" ]; then for x in $(seq "$1" -60 "$2"); do adb shell input motionevent MOVE "$x" 1300; done; fi
+  adb shell input motionevent UP "$2" 1300
+}
 restart
 rec
 tap "管理"; sleep 1.6
-adb shell input swipe 1 1300 520 1300 900; sleep 1.6
-tap "管理"; sleep 1.6
-# A peek: drag part way and let go… then really go back.
-adb shell input swipe 1 1300 300 1300 700; sleep 1.2
-adb shell input swipe 1 1300 700 1300 500; sleep 1.6
+drag 420 20; sleep 1.4
+drag 760 760; sleep 1.6
 cut 3-swipe-back
 
 # 4. 豚豚 grows out of its button, then closes back into it.
