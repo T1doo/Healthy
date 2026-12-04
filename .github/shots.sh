@@ -35,6 +35,8 @@ for r in posterfull/day posterfull/streak posterfull/week viewdemo/day viewdemo/
   shot "$i-${r//\//-}" 10
   i=$((i+1))
 done
+mkdir -p shots/posters
+for k in day streak week; do adb pull "/sdcard/Android/data/$PKG/files/poster-$k.png" "shots/posters/$k.png" || true; done
 
 # Scroll the Today page and tap 豚豚 on it.
 adb shell am force-stop $PKG

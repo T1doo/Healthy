@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,14 +53,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,7 +80,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 /** Export size: 375 × 667 dp at 3×. */
 private const val EXPORT_DENSITY = 3f
@@ -161,6 +158,23 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
         return withContext(Dispatchers.IO) { writePoster(context, bmp) }
     }
 
+    // Screenshot run: go through the real capture once and keep the file, so CI shows the export.
+    if (demo) LaunchedEffect(spec) {
+        val s = spec ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(3000)
+        capturing = true
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        val image = try { layer.toImageBitmap() } finally { capturing = false }
+        val bmp = image.asAndroidBitmap().let {
+            if (Build.VERSION.SDK_INT >= 26 && it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it
+        }
+        withContext(Dispatchers.IO) {
+            val name = when (s) { is DaySpec -> "day"; is StreakSpec -> "streak"; is WeekSpec -> "week" }
+            File(context.getExternalFilesDir(null), "poster-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     fun run(action: suspend (Uri) -> Unit) {
         if (busy) return
         busy = true
@@ -193,28 +207,28 @@ fun ShareScreen(container: AppContainer, startKind: String, onBack: () -> Unit, 
                     }
                 }
             }
-            // The poster itself, laid out at export size and shown scaled down.
+            // The poster drawn at the preview's own size. Only while a share is being made is it
+            // laid out once more at full export size (hidden under a cover) and recorded.
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val w = minOf(maxWidth - 40.dp, 300.dp)
                 val h = w * (OUT_H.toFloat() / OUT_W)
+                val screen = LocalDensity.current
                 Box(Modifier.size(w, h).shadow(18.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(Color.White)) {
                     val s = spec
                     if (s != null) {
-                        val px = with(LocalDensity.current) { w.toPx() }
-                        val scale = px / OUT_W
-                        Crossfade(s, label = "poster") { shown ->
+                        if (capturing) {
+                            val outW = with(screen) { OUT_W.toDp() }
+                            val outH = with(screen) { OUT_H.toDp() }
                             Box(
-                                Modifier
-                                    .layout { m, _ ->
-                                        val p = m.measure(Constraints.fixed(OUT_W, OUT_H))
-                                        layout((OUT_W * scale).roundToInt(), (OUT_H * scale).roundToInt()) {
-                                            p.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
-                                        }
-                                    }
-                                    .then(if (capturing && shown === spec) Modifier.drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) } else Modifier),
+                                Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(outW, outH)
+                                    .drawWithContent { layer.record { this@drawWithContent.drawContent() } },
                             ) {
-                                CompositionLocalProvider(LocalDensity provides Density(EXPORT_DENSITY, 1f)) { Poster(shown, link) }
+                                CompositionLocalProvider(LocalDensity provides Density(EXPORT_DENSITY, 1f)) { Poster(s, link) }
                             }
+                        }
+                        val d = with(screen) { w.toPx() } / 375f
+                        Crossfade(s, label = "poster", modifier = Modifier.fillMaxSize().background(Color.White)) { shown ->
+                            CompositionLocalProvider(LocalDensity provides Density(d, 1f)) { Poster(shown, link) }
                         }
                     }
                 }
