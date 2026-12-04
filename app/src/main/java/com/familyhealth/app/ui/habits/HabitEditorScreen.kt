@@ -251,8 +251,27 @@ fun HabitEditorScreen(container: AppContainer, habitId: String, onBack: () -> Un
                 Text("打卡时会出现这个问题，回答会记在日历里", style = Type.Tiny)
             }
 
+            Section("谁能看到", 7) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("家人可见", style = Type.Body.copy(fontSize = 15.sp))
+                        Text(
+                            if (h.familyVisible) "家人能在群空间看到它，还能给你点赞加油" else "只有你自己能看到，家人看不到也不能点赞",
+                            style = Type.Tiny,
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = h.familyVisible,
+                        onCheckedChange = { h = h.copy(familyVisible = it) },
+                        colors = androidx.compose.material3.SwitchDefaults.colors(
+                            checkedTrackColor = Palette.SwitchOn, checkedThumbColor = Color.White, uncheckedBorderColor = Palette.Off,
+                        ),
+                    )
+                }
+            }
+
             if (!h.builtIn || h.detail == Detail.NONE || h.detail == Detail.MOOD || h.detail == Detail.MEAL) {
-                Section("记录方式", 7) {
+                Section("记录方式", 8) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(Detail.NONE to "打卡 + 一句话", Detail.MOOD to "心情滑块", Detail.MEAL to "饮食记录").forEach { (d, label) ->
                             Chip(label, h.detail == d, cat.color) { h = h.copy(detail = d) }
