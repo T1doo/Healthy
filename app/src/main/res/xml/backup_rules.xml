@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone backups (Android 11 and older) keep records and settings but never the sign-in tokens. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="cloud.xml" />
+</full-backup-content>
