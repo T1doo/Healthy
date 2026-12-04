@@ -121,8 +121,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        openRoute.value = intent.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
+        openRoute.value = routeOf(intent)
     }
+
+    /** A notification's page, or a family poster's link (tuntun://share/<token>). */
+    private fun routeOf(intent: android.content.Intent?): String? =
+        com.familyhealth.app.share.ShareLink.tokenFrom(intent?.data)?.let { "view/$it" }
+            ?: intent?.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -132,7 +137,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val container = (application as HealthyApp).container
-        openRoute.value = intent?.getStringExtra(com.familyhealth.app.reminder.Briefing.EXTRA_OPEN)
+        openRoute.value = routeOf(intent)
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle(null)
             val habits by container.plan.allHabits.collectAsStateWithLifecycle(null)
@@ -247,6 +252,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     onOpenWater = { nav.navigate("water") },
                     onOpenMe = { nav.navigate("settings") },
                     onOpenAssistant = { openTuntun() },
+                    onShare = { nav.navigate("share/$it") { launchSingleTop = true } },
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
@@ -305,6 +311,9 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.AssistantScreen(container, onBack = {}) }
                 }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
+                composable("posterfull/{kind}") { back -> com.familyhealth.app.share.PosterFull(container, back.arguments?.getString("kind") ?: "day") }
+                pushed("posterdemo/{kind}") { back -> com.familyhealth.app.share.ShareScreen(container, back.arguments?.getString("kind") ?: "day", onBack = { nav.popBackStack() }, demo = true) }
+                pushed("viewdemo/{kind}") { back -> com.familyhealth.app.share.ShareViewScreen(container, "demo", { nav.popBackStack() }, {}, {}, demo = back.arguments?.getString("kind")) }
             }
             pushed("login") {
                 com.familyhealth.app.ui.account.LoginScreen(
@@ -362,6 +371,17 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     onOpenPermissions = { nav.navigate("settings/permissions") },
                 )
                 else com.familyhealth.app.ui.settings.SettingsPage(container, page, onBack = { nav.popBackStack() })
+            }
+            pushed("share/{kind}") { back ->
+                com.familyhealth.app.share.ShareScreen(container, back.arguments?.getString("kind") ?: "day", onBack = { nav.popBackStack() })
+            }
+            pushed("view/{token}") { back ->
+                com.familyhealth.app.share.ShareViewScreen(
+                    container, back.arguments?.getString("token").orEmpty(),
+                    onBack = { if (!nav.popBackStack()) nav.navigateTab("today") },
+                    onLogin = { nav.navigate("login") },
+                    onOpenFamily = { nav.navigateTab("family") },
+                )
             }
             pushed("guide") {
                 com.familyhealth.app.ui.guide.GuideScreen(onDone = {

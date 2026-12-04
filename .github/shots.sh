@@ -28,6 +28,14 @@ for r in today calendar notes family settings settings/reminders settings/tuntun
   i=$((i+1))
 done
 
+# Share posters with sample records, the full-size poster files, and what family sees after scanning.
+for r in posterfull/day posterfull/streak posterfull/week viewdemo/day viewdemo/week viewdemo/streak viewdemo/none; do
+  adb shell am force-stop $PKG
+  adb shell am start -W -n $PKG/.MainActivity --es open "$r"
+  shot "$i-${r//\//-}" 10
+  i=$((i+1))
+done
+
 # Scroll the Today page and tap 豚豚 on it.
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity

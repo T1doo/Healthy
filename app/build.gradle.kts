@@ -86,6 +86,8 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.okhttp)
+    // QR codes on share posters (encoder only).
+    implementation("com.google.zxing:core:3.5.3")
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     // Installs the baseline profiles shipped with Compose on first launch, so scrolling and

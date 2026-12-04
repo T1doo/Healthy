@@ -112,6 +112,7 @@ fun TodayScreen(
     contentPadding: PaddingValues,
     onOpenWater: () -> Unit,
     onOpenMe: () -> Unit,
+    onShare: (kind: String) -> Unit = {},
     onOpenAssistant: () -> Unit,
     onOpenHabits: () -> Unit,
     onAdd: (kind: String?, date: LocalDate) -> Unit,
@@ -209,6 +210,7 @@ fun TodayScreen(
                     done = done, total = total, streak = streak,
                     categories = (tasks.map { it.habit.category } + if (water != null) listOf(Category.Water) else emptyList()).distinct(),
                     modifier = Modifier.appear(1),
+                    onShare = onShare,
                 )
             }
             if (water != null) {
@@ -671,6 +673,7 @@ private fun SummaryCard(
     streak: Int,
     categories: List<Category>,
     modifier: Modifier,
+    onShare: (String) -> Unit = {},
 ) {
     val allDone = total > 0 && done >= total
     // 豚豚 peeks up from the card's bottom edge, and pops up to cheer once everything is done.
@@ -701,6 +704,7 @@ private fun SummaryCard(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
+                                .pressable(pressedScale = 0.92f) { onShare("streak") }
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(Palette.StreakTint)
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
@@ -708,6 +712,9 @@ private fun SummaryCard(
                             SvgIcon(IconPaths.FLAME, Palette.Streak, size = 13.dp)
                             Spacer(Modifier.width(4.dp))
                             Text("连续打卡 $streak 天", color = Palette.StreakInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            if (streak in shareMilestones) {
+                                Text(" · 分享", color = Palette.Streak, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                     androidx.compose.foundation.layout.FlowRow(
@@ -724,6 +731,7 @@ private fun SummaryCard(
                     }
                 }
             }
+            ShareChip(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp)) { onShare("day") }
             androidx.compose.animation.Crossfade(allDone, label = "mascot", modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)) { cheer ->
                 if (cheer) com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Cheer, 86.dp, Modifier.offset(y = 4.dp))
                 else com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Peek, 72.dp, Modifier.offset(y = 8.dp), still = true)
@@ -731,6 +739,29 @@ private fun SummaryCard(
         }
     }
 }
+
+/** Streak lengths worth a "share it" nudge on the streak chip. */
+private val shareMilestones = setOf(3, 7, 14, 21, 30, 50, 100, 200, 365)
+
+/** Small "分享" pill in the summary card's corner; opens the poster page. */
+@Composable
+private fun ShareChip(modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .semantics { contentDescription = "分享海报"; role = Role.Button }
+            .pressable(pressedScale = 0.9f, onClick = onClick)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Palette.Field)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+    ) {
+        SvgIcon(SHARE_ICON, Palette.Muted, size = 13.dp, stroke = 2.2f)
+        Spacer(Modifier.width(3.dp))
+        Text("分享", fontSize = 12.sp, color = Palette.Muted, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private const val SHARE_ICON = "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6"
 
 private fun categoryName(c: Category) = when (c) {
     Category.Sleep -> "作息"
