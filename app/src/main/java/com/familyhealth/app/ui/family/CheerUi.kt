@@ -3,6 +3,7 @@ package com.familyhealth.app.ui.family
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -12,6 +13,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -159,7 +164,7 @@ fun CheerCounts(cheers: List<Cheer>, modifier: Modifier = Modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         if (likes > 0) CountChip("❤️", likes, Category.Mood.tint, Category.Mood.ink)
         if (pushes > 0) CountChip("💪", pushes, Palette.StreakTint, Palette.StreakInk)
-        if (stickers > 0) CountChip("🐹", stickers, Category.Fruit.tint, Category.Fruit.ink)
+        if (stickers > 0) CountChip("🎁", stickers, Category.Fruit.tint, Category.Fruit.ink)
     }
 }
 
@@ -218,28 +223,7 @@ fun CheerSheetBody(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding().verticalScroll(rememberScrollState()),
     ) {
-        Card {
-            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(owner.name, owner.userId, 44.dp, owner.color)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(if (mine) "我的「${check.name}」" else "${owner.name}的「${check.name}」", style = Type.Label)
-                    Text(
-                        when {
-                            mine && cheers.isEmpty() -> "家人还没来鼓励，完成更多打卡吧"
-                            mine -> "收到 ${cheers.size} 个鼓励"
-                            check.done -> "已经完成啦，夸夸${owner.name}"
-                            else -> "还没完成，给${owner.name}打打气"
-                        },
-                        style = Type.Small,
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.tint),
-                ) { SvgIcon(com.familyhealth.app.data.IconPaths.byKey(check.icon), c.color, size = 20.dp) }
-            }
-        }
+        SheetHero(check, owner, cheers, mine, c)
 
         if (!mine) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -317,6 +301,94 @@ fun CheerSheetBody(
     }
 }
 
+/** Top of the cheer sheet, in the poster look: warm rays, 3D 豚豚 and the check-in as a headline. */
+@Composable
+private fun SheetHero(check: SharedCheck, owner: Member, cheers: List<Cheer>, mine: Boolean, c: Category) {
+    val pose = when {
+        mine -> com.familyhealth.app.ui.components.Pose.Love
+        check.done -> com.familyhealth.app.ui.components.Pose.Cheer
+        else -> com.familyhealth.app.ui.components.Pose.Hello
+    }
+    val rays = androidx.compose.animation.core.rememberInfiniteTransition(label = "rays")
+    val turn by rays.animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(40_000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "turn",
+    )
+    Box(
+        Modifier.fillMaxWidth()
+            .shadow(10.dp, RoundedCornerShape(26.dp), ambientColor = Color(0x33FF8A3D), spotColor = Color(0x33FF8A3D))
+            .clip(RoundedCornerShape(26.dp)).background(Peach),
+    ) {
+        // Slowly turning sun rays behind 豚豚, like an award.
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            val cx = size.width - 72.dp.toPx(); val cy = size.height / 2
+            val r = size.maxDimension
+            for (k in 0 until 14) {
+                val a = Math.toRadians((turn + k * 360f / 14).toDouble())
+                val b = Math.toRadians((turn + k * 360f / 14 + 9f).toDouble())
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(cx, cy)
+                    lineTo(cx + (r * kotlin.math.cos(a)).toFloat(), cy + (r * kotlin.math.sin(a)).toFloat())
+                    lineTo(cx + (r * kotlin.math.cos(b)).toFloat(), cy + (r * kotlin.math.sin(b)).toFloat())
+                    close()
+                }
+                drawPath(path, Color.White.copy(alpha = 0.22f))
+            }
+            drawCircle(
+                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(cx, cy), radius = 80.dp.toPx()),
+                radius = 80.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy),
+            )
+        }
+        Row(Modifier.padding(start = 18.dp, top = 16.dp, bottom = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow(if (mine) "MY CHEERS" else "CHEER UP", if (mine) "收到的鼓励" else "为家人加油", Color(0xFFD9692E))
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(owner.name, owner.userId, 26.dp, owner.color)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (mine) "我的打卡" else "${owner.name}的打卡", fontSize = 13.sp, color = CocoaSoft, fontWeight = FontWeight.Medium)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    check.name, fontFamily = HeadlineFont, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp,
+                    color = Cocoa, maxLines = 2,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.9f)).padding(horizontal = 9.dp, vertical = 3.dp),
+                    ) {
+                        SvgIcon(com.familyhealth.app.data.IconPaths.byKey(check.icon), c.color, size = 13.dp)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            when {
+                                check.done && check.target > 1 -> "完成 ${check.count}/${check.target}"
+                                check.done -> "已完成"
+                                else -> "进行中 ${check.count}/${check.target}"
+                            },
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink,
+                        )
+                    }
+                    if (cheers.isNotEmpty()) TallyChip("💝", "${cheers.size} 个鼓励")
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    when {
+                        mine && cheers.isEmpty() -> "家人还没来，先给自己一个赞"
+                        mine -> "大家都在为你骄傲"
+                        check.done -> "已经做完啦，夸夸${owner.name}"
+                        else -> "还没做完，给${owner.name}打打气"
+                    },
+                    fontSize = 12.sp, color = CocoaSoft,
+                )
+            }
+            com.familyhealth.app.ui.components.Tuntun(pose, 118.dp)
+        }
+    }
+}
+
 @Composable
 private fun BigCheerButton(emoji: String, label: String, on: Boolean, cat: Category, modifier: Modifier, onClick: () -> Unit) {
     val view = LocalView.current
@@ -331,7 +403,11 @@ private fun BigCheerButton(emoji: String, label: String, on: Boolean, cat: Categ
                 scope.launch { pop.snapTo(0.6f); pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow)) }
                 onClick()
             }
-            .clip(RoundedCornerShape(20.dp)).background(bg).padding(vertical = 14.dp),
+            .shadow(if (on) 8.dp else 2.dp, RoundedCornerShape(22.dp), ambientColor = cat.color.copy(alpha = 0.3f), spotColor = cat.color.copy(alpha = 0.3f))
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.verticalGradient(listOf(Color.White, bg)))
+            .border(1.5.dp, if (on) cat.color.copy(alpha = 0.35f) else Color.Transparent, RoundedCornerShape(22.dp))
+            .padding(vertical = 16.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             FloatUp(on, emoji)
@@ -384,46 +460,156 @@ fun CheersInbox(container: AppContainer, modifier: Modifier = Modifier) {
     }
 }
 
+/* ---------- the poster look: soft gradients, 3D 豚豚, letter-spaced eyebrow, serif headline ---------- */
+
+private val Peach = Brush.verticalGradient(listOf(Color(0xFFFFF4E8), Color(0xFFFFE3D3), Color(0xFFFFD6CF)))
+private val Blush = Color(0xFFE2557A)
+private val Cocoa = Color(0xFF4A2E22)
+private val CocoaSoft = Color(0xFF8A6656)
+private val HeadlineFont = FontFamily.Serif
+private val ThanksBrush = Brush.horizontalGradient(listOf(Color(0xFFFF8A8A), Color(0xFFFF6F91)))
+
+@Composable
+private fun Eyebrow(latin: String, zh: String, color: Color) {
+    Text(
+        "$latin  ·  $zh", fontSize = 10.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold, color = color,
+        maxLines = 1,
+    )
+}
+
+/** Hearts and sparkles drifting slowly around 豚豚. */
+@Composable
+private fun Sparkles(modifier: Modifier) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "sparkles")
+    val p by t.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(3200, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "p",
+    )
+    Box(modifier) {
+        listOf(
+            Triple("💗", 0.08f to 0.30f, 0f), Triple("✨", 0.82f to 0.12f, 0.33f),
+            Triple("💛", 0.88f to 0.62f, 0.66f), Triple("✦", 0.02f to 0.70f, 0.5f),
+        ).forEach { (glyph, pos, lag) ->
+            val q = (p + lag) % 1f
+            val wave = kotlin.math.sin(q * 2 * Math.PI).toFloat()
+            Text(
+                glyph, fontSize = if (glyph == "✦") 12.sp else 14.sp, color = Color(0xFFFFB547),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .graphicsLayer {
+                        translationX = pos.first * 104.dp.toPx()
+                        translationY = pos.second * 104.dp.toPx() - wave * 6.dp.toPx()
+                        alpha = 0.55f + 0.45f * kotlin.math.abs(wave)
+                        scaleX = 0.85f + 0.2f * kotlin.math.abs(wave); scaleY = scaleX
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TallyChip(emoji: String, text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.85f))
+            .padding(horizontal = 9.dp, vertical = 3.dp),
+    ) {
+        Text(emoji, fontSize = 11.sp)
+        Spacer(Modifier.width(3.dp))
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Cocoa)
+    }
+}
+
+private fun ago(t: java.time.Instant): String {
+    val m = java.time.Duration.between(t, java.time.Instant.now()).toMinutes()
+    return when {
+        m < 1 -> "刚刚"
+        m < 60 -> "$m 分钟前"
+        m < 24 * 60 -> "${m / 60} 小时前"
+        else -> "昨天"
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CheersInboxCard(family: Family, unseen: List<Cheer>, onThanks: (List<String>) -> Unit, onDismiss: () -> Unit) {
     val people = unseen.map { it.fromUser }.distinct().mapNotNull { family.member(it)?.name }
-    val sticker = unseen.lastOrNull { it.kind == Cheer.STICKER }
-    Card {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("家人给你鼓励啦", style = Type.Label)
+    val likes = unseen.count { it.kind == Cheer.LIKE }
+    val pushes = unseen.count { it.kind == Cheer.CHEER }
+    val stickers = unseen.count { it.kind == Cheer.STICKER }
+    val who = when {
+        people.isEmpty() -> "家人"
+        people.size <= 2 -> people.joinToString("和")
+        else -> "${people.take(2).joinToString("、")}等 ${people.size} 人"
+    }
+    Box(
+        Modifier.fillMaxWidth()
+            .shadow(10.dp, RoundedCornerShape(26.dp), ambientColor = Color(0x33FF7A6B), spotColor = Color(0x33FF7A6B))
+            .clip(RoundedCornerShape(26.dp)).background(Peach),
+    ) {
+        // A soft glow behind 豚豚.
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp).size(150.dp)
+                .background(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f), Color.Transparent)), CircleShape),
+        )
+        Column(Modifier.padding(18.dp)) {
+            Row {
+                Column(Modifier.weight(1f).padding(top = 2.dp)) {
+                    Eyebrow("FAMILY LOVE", "家人的鼓励", Blush.copy(alpha = 0.85f))
                     Spacer(Modifier.height(8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        unseen.takeLast(3).reversed().forEach { x ->
-                            val who = family.member(x.fromUser)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Avatar(who?.name ?: "家人", x.fromUser, 24.dp, who?.color.orEmpty())
-                                Spacer(Modifier.width(8.dp))
-                                Text(x.sentence(who?.name ?: "家人"), style = Type.Small.copy(color = Palette.Ink), maxLines = 2)
-                            }
-                        }
-                        if (unseen.size > 3) Text("还有 ${unseen.size - 3} 个鼓励", style = Type.Tiny)
+                    Text(
+                        "${who}\n给你加油啦！", fontFamily = HeadlineFont, fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp, lineHeight = 30.sp, color = Cocoa,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (likes > 0) TallyChip("❤️", "$likes 个赞")
+                        if (pushes > 0) TallyChip("💪", "$pushes 声加油")
+                        if (stickers > 0) TallyChip("🎁", "$stickers 张贴纸")
                     }
                 }
-                if (sticker != null) {
-                    Spacer(Modifier.width(8.dp))
-                    AssetStickerImage(sticker.meta.optString("pack"), sticker.meta.optString("id"), 76.dp)
+                Box(Modifier.size(118.dp), contentAlignment = Alignment.BottomCenter) {
+                    Sparkles(Modifier.matchParentSize())
+                    com.familyhealth.app.ui.components.Tuntun(com.familyhealth.app.ui.components.Pose.Love, 104.dp)
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.78f)).padding(12.dp),
+            ) {
+                unseen.takeLast(3).reversed().forEach { x ->
+                    val m = family.member(x.fromUser)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(m?.name ?: "家人", x.fromUser, 30.dp, m?.color.orEmpty())
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(x.sentence(m?.name ?: "家人"), fontSize = 14.sp, color = Cocoa, maxLines = 2)
+                            Text(ago(x.createdAt), fontSize = 11.sp, color = CocoaSoft)
+                        }
+                        if (x.kind == Cheer.STICKER) {
+                            Spacer(Modifier.width(6.dp))
+                            AssetStickerImage(x.meta.optString("pack"), x.meta.optString("id"), 46.dp)
+                        }
+                    }
+                }
+                if (unseen.size > 3) Text("还有 ${unseen.size - 3} 个鼓励", fontSize = 12.sp, color = CocoaSoft)
+            }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "收下", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted,
+                    "收下", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = CocoaSoft,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.weight(1f).pressable(pressedScale = 0.95f, onClick = onDismiss)
-                        .clip(RoundedCornerShape(14.dp)).background(Palette.Field).padding(vertical = 10.dp),
+                        .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.7f)).padding(vertical = 11.dp),
                 )
                 Text(
-                    "回个谢谢 🥰", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                    "回个谢谢 🥰", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.weight(1f).pressable(pressedScale = 0.95f) { onThanks(people) }
-                        .clip(RoundedCornerShape(14.dp)).background(Palette.SwitchOn).padding(vertical = 10.dp),
+                    modifier = Modifier.weight(1.4f).pressable(pressedScale = 0.95f) { onThanks(people) }
+                        .shadow(6.dp, RoundedCornerShape(50), ambientColor = Color(0x55FF6F91), spotColor = Color(0x55FF6F91))
+                        .clip(RoundedCornerShape(50)).background(ThanksBrush).padding(vertical = 11.dp),
                 )
             }
         }
