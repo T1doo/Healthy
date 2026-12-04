@@ -141,7 +141,7 @@ private fun DayPoster(s: DaySpec, link: String?) {
 @Composable
 private fun TileView(t: Tile, modifier: Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color.White).padding(start = 6.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+        modifier.height(62.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(start = 6.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(t.category.tint), contentAlignment = Alignment.BottomCenter) {
@@ -320,7 +320,7 @@ private fun WeekPoster(s: WeekSpec, link: String?) {
         Mascot(Pose.Goodnight, 150.dp, Modifier.align(Alignment.TopEnd).offset((-4).dp, 30.dp))
 
         Column(
-            Modifier.offset(y = 170.dp).padding(horizontal = 18.dp).fillMaxWidth()
+            Modifier.offset(y = 164.dp).padding(horizontal = 18.dp).fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
                 .background(Color.White.copy(alpha = 0.08f))
                 .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
@@ -331,8 +331,8 @@ private fun WeekPoster(s: WeekSpec, link: String?) {
                 Text("平均 ${s.avg}%", fontSize = 11.sp, color = Color(0xFFB9B0F0))
             }
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
-                    Ring(s.avg / 100f, listOf(Color(0xFFFFD58A), Color(0xFFFF9C6B)), 9.dp, Color(0xFF2F3169), Modifier.fillMaxSize())
+                Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                    Ring(s.avg / 100f, listOf(Color(0xFFFFD58A), Color(0xFFFF9C6B)), 8.dp, Color(0xFF2F3169), Modifier.fillMaxSize())
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text("${s.avg}", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                         Text("%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(bottom = 4.dp))
@@ -354,7 +354,7 @@ private fun WeekPoster(s: WeekSpec, link: String?) {
                     }
                 }
             }
-            Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 s.days.forEachIndexed { i, d ->
                     val isEnd = i == s.days.lastIndex
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -377,7 +377,7 @@ private fun WeekPoster(s: WeekSpec, link: String?) {
                     }
                 }
             }
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 s.stats.forEach { (v, label) ->
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 9.dp)) {
                         Text(v, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
@@ -385,7 +385,7 @@ private fun WeekPoster(s: WeekSpec, link: String?) {
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Quote(s.quote, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.1f))), Color(0xFFECE9FF), Color(0xFFFFD58A))
         }
         Footer(link, "看我这一周的详细记录", Color(0xFF38306F))

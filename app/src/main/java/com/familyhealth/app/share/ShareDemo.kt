@@ -34,7 +34,7 @@ object ShareDemo {
             val d = today.minusDays(back.toLong())
             val ds = d.toString()
             // A good month: a couple of off days long ago, and a busy Sunday last week.
-            val lazy = back == 3
+            val lazy = back == 25
             val missLunch = back % 5 == 2
             checks += CheckIn(date = ds, itemId = "wake", createdAt = at(d, 7, 10 + (back * 7) % 25))
             repeat(if (lazy) 1 else 2) { checks += CheckIn(date = ds, itemId = "wash", createdAt = at(d, 7 + it * 14, 30)) }

@@ -350,11 +350,11 @@ class PosterMaker(private val c: AppContainer) {
         val weakest = days.flatMap { it.items }.groupBy { it.name }.filter { it.value.size >= 3 }
             .minByOrNull { e -> e.value.count { it.done }.toFloat() / e.value.size }
             ?.takeIf { e -> e.value.count { it.done } < e.value.size }?.key
-        val fullNames = days.filter { it.full }.map { "周" + "一二三四五六日"[it.date.dayOfWeek.value - 1] }
+        val fullNames = days.filter { it.full }.map { if (it.date == LocalDate.now()) "今天" else "周" + "一二三四五六日"[it.date.dayOfWeek.value - 1] }
         val quote = buildString {
             when {
                 full >= 5 -> append("这周有 $full 天全部完成，太厉害啦！")
-                full >= 1 -> append("${fullNames.joinToString("和")}全部完成！")
+                full >= 1 -> append("${fullNames.joinToString("、")}全部完成！")
                 avg >= 60 -> append("这周完成得不错，")
                 else -> append("这周有点忙也没关系，")
             }
