@@ -112,13 +112,13 @@ fun TodayScreen(
     contentPadding: PaddingValues,
     onOpenWater: () -> Unit,
     onOpenMe: () -> Unit,
+    onShare: (kind: String) -> Unit = {},
     onOpenAssistant: () -> Unit,
     onOpenHabits: () -> Unit,
     onAdd: (kind: String?, date: LocalDate) -> Unit,
     onEditEntry: (Entry) -> Unit,
     onOpenFamily: () -> Unit = {},
     onOpenTodos: () -> Unit = {},
-    onShare: (kind: String) -> Unit = {},
 ) {
     val now by rememberNow()
     val today = now.toLocalDate()

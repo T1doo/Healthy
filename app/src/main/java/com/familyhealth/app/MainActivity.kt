@@ -251,12 +251,12 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     onOpenWater = { nav.navigate("water") },
                     onOpenMe = { nav.navigate("settings") },
                     onOpenAssistant = { openTuntun() },
+                    onShare = { nav.navigate("share/$it") { launchSingleTop = true } },
                     onOpenHabits = { nav.navigate("habits") },
                     onAdd = ::openAdd,
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                     onOpenFamily = { nav.navigateTab("family") },
                     onOpenTodos = { nav.navigateTab("notes") },
-                    onShare = { nav.navigate("share/$it") { launchSingleTop = true } },
                 )
             }
             composable("calendar") {
@@ -282,9 +282,9 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 // Debug builds only: sample chats for the screenshot run.
                 composable("chatdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) } }
                 composable("tuntundemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = false) {} } }
+                composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
                 pushed("posterdemo/{kind}") { back -> com.familyhealth.app.share.ShareScreen(container, back.arguments?.getString("kind") ?: "day", onBack = { nav.popBackStack() }, demo = true) }
                 pushed("viewdemo/{kind}") { back -> com.familyhealth.app.share.ShareViewScreen(container, "demo", { nav.popBackStack() }, {}, {}, demo = back.arguments?.getString("kind")) }
-                composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
             }
             pushed("login") {
                 com.familyhealth.app.ui.account.LoginScreen(
