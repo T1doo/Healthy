@@ -25,6 +25,32 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+// Every call to the AI provider in this file goes through this fetch. It gives up when the provider has
+// not started answering within AI_TIMEOUT_MS (default 45 s), or goes quiet that long in the middle of a
+// streamed answer, so a stuck provider never leaves the phone spinning until its own timeout. Giving up
+// also stops the provider's answer when the phone has gone away, so it is not paid for in full.
+const UPSTREAM_TIMEOUT_MS = Number(Deno.env.get("AI_TIMEOUT_MS") ?? "45000") || 45000;
+const fetch = async (input: string, init: RequestInit = {}): Promise<Response> => {
+  const ctrl = new AbortController();
+  let timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await globalThis.fetch(input, { ...init, signal: ctrl.signal });
+  } catch (e) {
+    clearTimeout(timer);
+    throw e;
+  }
+  clearTimeout(timer);
+  if (!res.body) return res;
+  const rearm = () => { clearTimeout(timer); timer = setTimeout(() => ctrl.abort(), UPSTREAM_TIMEOUT_MS); };
+  const watched = res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    start: rearm,
+    transform(chunk, out) { rearm(); out.enqueue(chunk); },
+    flush() { clearTimeout(timer); },
+  }));
+  return new Response(watched, { status: res.status, statusText: res.statusText, headers: res.headers });
+};
+
 const STICKERS = "morning 早上好, hello 你好呀, love 爱你哦, great 真棒, cheer 加油, water 喝水啦, eat 吃饭了吗, medicine 记得吃药, brush 刷牙啦, walk 动起来, remind 到点啦, ok 收到, think 让我想想, miss 想你了, sleepy 困了, night 晚安";
 
 const PERSONA = `你是「豚豚」，一只头顶小嫩芽的水豚，是「豚豚」健康打卡 App 里的健康小助手。
@@ -246,7 +272,18 @@ function textOf(provider: string, data: any): string {
   return String(data?.choices?.[0]?.message?.content ?? "");
 }
 
+// Anything unexpected (a provider that times out mid-answer, a malformed reply) becomes a friendly
+// error the app can show, instead of a bare 500.
 Deno.serve(async (req: Request) => {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error("assistant failed", e);
+    return json(502, { error: "upstream", message: "豚豚暂时连不上，稍后再试" });
+  }
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method !== "POST") return json(405, { error: "method" });
   const key = Deno.env.get("AI_API_KEY");
   const model = Deno.env.get("AI_MODEL");
@@ -356,7 +393,7 @@ Deno.serve(async (req: Request) => {
     },
   });
   return new Response(out, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
-});
+}
 
 type GroupBody = { question?: string; reply_to?: number; tz?: string };
 

@@ -23,8 +23,11 @@ import java.net.URLEncoder
  */
 class PersonalSync(context: Context, private val c: AppContainer) {
     private val prefs = context.getSharedPreferences("personal_sync", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
     private val lock = Mutex()
     private var pending: Job? = null
+    /** Cloud rows applied by the current run. */
+    private var pulled = 0
 
     enum class State { Idle, Syncing, Done, Failed }
     data class Status(val state: State, val lastOk: Long, val message: String? = null)
@@ -65,14 +68,22 @@ class PersonalSync(context: Context, private val c: AppContainer) {
 
     suspend fun run(): Boolean = lock.withLock {
         val uid = c.cloud.userId ?: return@withLock false
-        // A different account than last time on this phone starts from a clean cursor.
-        if (prefs.getString("owner", null) != uid) {
+        // A different account than last time on this phone starts from a clean cursor. When another
+        // account's records are still on the phone (it was signed out without the wipe, for example
+        // after its login expired), they are removed first, so they never upload into this account
+        // or show up as this person's. Records made before the very first sign-in are kept and uploaded.
+        val owner = prefs.getString("owner", null)
+        if (owner != uid) {
+            if (owner != null) clearLocal()
             prefs.edit().clear().putString("owner", uid).apply()
         }
         _status.value = _status.value.copy(state = State.Syncing)
         return@withLock try {
+            pulled = 0
             pull(uid)
             push()
+            // Items or to-dos changed on another phone: plan their reminders here too.
+            if (pulled > 0) com.familyhealth.app.reminder.Reminders.rescheduleAll(appContext)
             val now = System.currentTimeMillis()
             prefs.edit().putLong("last_ok", now).apply()
             _status.value = Status(State.Done, now)
@@ -90,13 +101,18 @@ class PersonalSync(context: Context, private val c: AppContainer) {
     suspend fun signOutAndWipe(): Boolean {
         if (!run()) return false
         lock.withLock {
-            val d = c.db
-            d.checkIns().clear(); d.entries().clear(); d.habits().clear()
-            d.sync().clearChat(); d.sync().clearMemories(); d.sync().clearTombstones()
+            clearLocal()
             prefs.edit().clear().apply()
-            c.plan.seedIfEmpty(c.settings.current())
         }
         return true
+    }
+
+    /** Removes the signed-in person's records from this phone (the cloud copy stays). */
+    private suspend fun clearLocal() {
+        val d = c.db
+        d.checkIns().clear(); d.entries().clear(); d.habits().clear()
+        d.sync().clearChat(); d.sync().clearMemories(); d.sync().clearTombstones()
+        c.plan.seedIfEmpty(c.settings.current())
     }
 
     /* ---------- upload ---------- */
@@ -177,6 +193,10 @@ class PersonalSync(context: Context, private val c: AppContainer) {
                 val filter = if (since != null) "&updated_at=gte.${URLEncoder.encode(since, "UTF-8")}" else ""
                 val arr = JSONArray(c.cloud.rest("GET", "/rest/v1/$table?user_id=eq.$uid$filter&order=updated_at&limit=500"))
                 for (i in 0 until arr.length()) apply(table, arr.getJSONObject(i))
+                // Rows exactly at the cursor were applied last time already (gte above).
+                if (table != "sync_assistant" && table != "sync_memories") {
+                    pulled += (0 until arr.length()).count { arr.getJSONObject(it).optString("updated_at") != since }
+                }
                 if (arr.length() > 0) prefs.edit().putString("cursor_$table", arr.getJSONObject(arr.length() - 1).getString("updated_at")).apply()
                 if (arr.length() < 500) break
             }
