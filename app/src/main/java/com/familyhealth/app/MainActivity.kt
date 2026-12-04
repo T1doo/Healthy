@@ -275,6 +275,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
             if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
                 // Debug builds only: sample chats for the screenshot run.
                 composable("chatdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) } }
+                composable("summarydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.SummaryPreview() } }
                 composable("tuntundemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = false) {} } }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
             }
