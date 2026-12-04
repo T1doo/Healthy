@@ -86,6 +86,12 @@ import com.familyhealth.app.ui.theme.Palette
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 
 /* ---------- icons ---------- */
 
@@ -126,16 +132,34 @@ fun View.tick() {
     )
 }
 
-/** Fades and floats a block in, one after another by [index]. */
+/** Shared easing curves, so every screen moves with the same feel. */
+object Motion {
+    /** Quick start, long soft landing: page and tab transitions. */
+    val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+    /** Nearly straight, easing only at the end. Back transitions follow the finger with this. */
+    val Follow = CubicBezierEasing(0.2f, 0.2f, 0.2f, 1f)
+}
+
+/**
+ * Fades and floats a block in, one after another by [index]. It plays once: a block that
+ * scrolls away and back, or a tab you return to, is simply there.
+ */
 fun Modifier.appear(index: Int = 0): Modifier = composed {
-    val progress = remember { Animatable(0f) }
+    var played by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (played) 1f else 0f) }
     LaunchedEffect(Unit) {
-        delay(index * 55L)
-        progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow))
+        if (played) return@LaunchedEffect
+        delay(index * 45L)
+        progress.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+        played = true
     }
     graphicsLayer {
-        alpha = progress.value.coerceIn(0f, 1f)
-        translationY = (1f - progress.value) * 48f
+        val p = progress.value
+        alpha = p.coerceIn(0f, 1f)
+        translationY = (1f - p) * 36.dp.toPx()
+        val s = 0.97f + 0.03f * p
+        scaleX = s; scaleY = s
     }
 }
 
@@ -175,54 +199,90 @@ fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
 /** Round check button: outline when open, fills with the habit color and pops a tick when done. */
 @Composable
 fun CheckCircle(done: Boolean, color: Color, highlight: Boolean, onClick: () -> Unit, label: String) {
-    val bg by animateColorAsState(if (done) color else Color.White, tween(220), label = "bg")
-    val border by animateColorAsState(if (done) color else if (highlight) Palette.Ink else Palette.Off, tween(220), label = "border")
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val ring by pulse.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
-        label = "ring",
-    )
+    val bg by animateColorAsState(if (done) color else Color.White, tween(200), label = "bg")
+    val border by animateColorAsState(if (done) color else if (highlight) Palette.Ink else Palette.Off, tween(200), label = "border")
+    // A burst of dots and a ring when it gets ticked (not when it starts out done).
+    val burst = remember { Animatable(1f) }
+    var was by remember { mutableStateOf(done) }
+    LaunchedEffect(done) {
+        if (done && !was) {
+            burst.snapTo(0f)
+            burst.animateTo(1f, tween(620, easing = LinearOutSlowInEasing))
+        }
+        was = done
+    }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)) {
-        if (highlight && !done) {
-            Box(
-                Modifier
-                    .size(32.dp)
-                    .graphicsLayer {
-                        val s = 1f + ring * 0.45f
-                        scaleX = s; scaleY = s; alpha = (1f - ring) * 0.35f
-                    }
-                    .border(2.dp, Palette.Ink, CircleShape),
-            )
+        if (highlight && !done) PulseRing()
+        Canvas(Modifier.size(44.dp)) {
+            val p = burst.value
+            if (p >= 1f) return@Canvas
+            val r0 = 16.dp.toPx()
+            drawCircle(color.copy(alpha = (1f - p) * 0.45f), radius = r0 + 9.dp.toPx() * p, style = Stroke(2.dp.toPx() * (1f - p) + 0.5f))
+            for (i in 0 until 8) {
+                val a = i * (PI / 4).toFloat() + 0.3f
+                val d = r0 + 12.dp.toPx() * p
+                drawCircle(
+                    color.copy(alpha = (1f - p)),
+                    radius = 2.2.dp.toPx() * (1f - p * 0.6f),
+                    center = Offset(center.x + d * kotlin.math.cos(a), center.y + d * sin(a)),
+                )
+            }
         }
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(32.dp)
-                .pressable(pressedScale = 0.85f, role = Role.Checkbox, onClick = onClick)
+                .semantics { contentDescription = (if (done) "已完成：" else "打卡：") + label }
+                .pressable(pressedScale = 0.82f, role = Role.Checkbox, onClick = onClick)
+                .graphicsLayer {
+                    // A little overshoot as it fills.
+                    val p = burst.value
+                    val s = if (p < 1f) 1f + 0.16f * sin(p * PI.toFloat()) * (1f - p) else 1f
+                    scaleX = s; scaleY = s
+                }
                 .clip(CircleShape)
                 .background(bg)
                 .border(2.dp, border, CircleShape),
         ) {
             AnimatedVisibility(
                 visible = done,
-                enter = scaleIn(spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium)) + fadeIn(),
+                enter = scaleIn(spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium), initialScale = 0.3f) + fadeIn(tween(90)),
                 exit = scaleOut(tween(120)) + fadeOut(tween(120)),
             ) { SvgIcon(IconPaths.CHECK, Color.White, size = 18.dp, stroke = 3.2f) }
         }
     }
 }
 
+/** Soft ring that keeps growing out of the next item to do. Only runs while it is shown. */
+@Composable
+private fun PulseRing() {
+    val ring by rememberInfiniteTransition(label = "pulse").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
+        label = "ring",
+    )
+    Box(
+        Modifier
+            .size(32.dp)
+            .graphicsLayer {
+                val s = 1f + ring * 0.45f
+                scaleX = s; scaleY = s; alpha = (1f - ring) * 0.35f
+            }
+            .border(2.dp, Palette.Ink, CircleShape),
+    )
+}
+
 /** Ring made of one colored segment per item; each segment draws itself in when done. */
 @Composable
 fun SegmentRing(segments: List<Pair<Color, Boolean>>, modifier: Modifier = Modifier, strokeWidth: Dp = 10.dp) {
+    // States, not values: the ring redraws while it animates without recomposing the card.
     val progress = segments.mapIndexed { i, (_, done) ->
         key(i) {
             animateFloatAsState(
                 targetValue = if (done) 1f else 0f,
                 animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessVeryLow),
                 label = "seg$i",
-            ).value
+            )
         }
     }
     Canvas(modifier) {
@@ -234,7 +294,7 @@ fun SegmentRing(segments: List<Pair<Color, Boolean>>, modifier: Modifier = Modif
         val per = 360f / segments.size
         val gap = if (segments.size > 1) 9f else 0f
         segments.forEachIndexed { i, (color, _) ->
-            val p = progress[i]
+            val p = progress[i].value
             if (p > 0.001f) {
                 drawArc(
                     color = color,
@@ -431,7 +491,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         val x by animateDpAsState(w * selected, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow), label = "thumb")
         Box(
             Modifier
-                .offset(x = x)
+                .offset { IntOffset(x.roundToPx(), 0) }
                 .width(w)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(10.dp))

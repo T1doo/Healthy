@@ -56,6 +56,11 @@ import com.familyhealth.app.ui.components.pressable
 import com.familyhealth.app.ui.theme.Palette
 import com.familyhealth.app.ui.theme.Type
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 
 /** The 家庭 tab: sign in, make or join a family, then chat and the shared day. */
 @Composable
@@ -296,8 +301,18 @@ private fun FamilyHome(container: AppContainer, family: Family, contentPadding: 
             Spacer(Modifier.width(8.dp))
             com.familyhealth.app.ui.settings.SettingsButton(container, com.familyhealth.app.ui.settings.LocalOpenSettings.current)
         }
-        TabSwitch(tab) { tab = it }
-        AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "familyTab", modifier = Modifier.weight(1f)) { t ->
+        // Swipe sideways between the chat and the shared space; the underline follows the finger.
+        val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = tab) { 2 }
+        val tabScope = androidx.compose.runtime.rememberCoroutineScope()
+        LaunchedEffect(pager.settledPage) { tab = pager.settledPage }
+        LaunchedEffect(tab) { if (pager.currentPage != tab && !pager.isScrollInProgress) pager.animateScrollToPage(tab) }
+        TabSwitch(pager) { tabScope.launch { pager.animateScrollToPage(it, animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)) } }
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pager,
+            beyondViewportPageCount = 1,
+            key = { it },
+            modifier = Modifier.weight(1f),
+        ) { t ->
             if (t == 0) ChatPane(container, family, contentPadding, jumpTo = jumpTo, onJumped = { jumpTo = null })
             else SpacePane(container, family, contentPadding)
         }
@@ -306,23 +321,52 @@ private fun FamilyHome(container: AppContainer, family: Family, contentPadding: 
     if (searching) ChatSearch(container, family, onPick = { searching = false; tab = 0; jumpTo = it.id }) { searching = false }
 }
 
-/** Two big text tabs with a sliding underline. */
+/** Two big text tabs with an underline that tracks the pager as you swipe. */
 @Composable
-private fun TabSwitch(selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-        listOf("家庭群", "群空间").forEachIndexed { i, label ->
-            val on = i == selected
-            val width by androidx.compose.animation.core.animateDpAsState(if (on) 18.dp else 0.dp, label = "tabLine")
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.pressable(pressedScale = 0.92f) { onSelect(i) }) {
-                Text(
-                    label,
-                    fontSize = if (on) 17.sp else 15.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                    color = if (on) Palette.Ink else Palette.Faint,
-                )
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.width(width).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Ink))
+private fun TabSwitch(pager: androidx.compose.foundation.pager.PagerState, onSelect: (Int) -> Unit) {
+    val labels = listOf("家庭群", "群空间")
+    val centers = remember { androidx.compose.runtime.mutableStateListOf(0f, 0f) }
+    Box(Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            labels.forEachIndexed { i, label ->
+                // 0 when this tab is fully selected, 1 when the pager is a whole page away.
+                val away = { kotlin.math.abs(pager.currentPage + pager.currentPageOffsetFraction - i).coerceIn(0f, 1f) }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .onGloballyPositioned { centers[i] = it.positionInParent().x + it.size.width / 2f }
+                        .pressable(pressedScale = 0.92f) { onSelect(i) },
+                ) {
+                    Text(
+                        label,
+                        fontSize = 17.sp,
+                        fontWeight = if (pager.targetPage == i) FontWeight.Bold else FontWeight.Normal,
+                        color = Palette.Ink,
+                        modifier = Modifier.graphicsLayer {
+                            val a = away()
+                            val s = 1f - 0.12f * a
+                            scaleX = s; scaleY = s
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                            alpha = 1f - 0.5f * a
+                        },
+                    )
+                    Spacer(Modifier.height(7.dp))
+                }
             }
+        }
+        // The underline slides between the two labels with the page, stretching on the way.
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            val pos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, labels.size - 1f)
+            val i = pos.toInt().coerceAtMost(labels.size - 2)
+            val f = pos - i
+            val cx = centers[i] + (centers[i + 1] - centers[i]) * f
+            val w = 18.dp.toPx() + 22.dp.toPx() * kotlin.math.sin(f * Math.PI).toFloat()
+            drawRoundRect(
+                Palette.Ink,
+                topLeft = androidx.compose.ui.geometry.Offset(cx - w / 2, size.height - 3.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(w, 3.dp.toPx()),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+            )
         }
     }
 }
