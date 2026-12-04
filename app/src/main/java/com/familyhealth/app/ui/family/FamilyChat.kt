@@ -752,9 +752,17 @@ private fun PhotoViewer(request: ImageRequest, onClose: () -> Unit) {
 @Composable
 private fun TuntunMessage(m: Message, family: Family, sticker: @Composable (org.json.JSONObject, () -> Unit) -> Unit, onLongPress: () -> Unit = {}) {
     val asker = family.member(m.userId)?.name
+    val summary = remember(m.id, m.meta) { DailySummary.from(m.meta) }
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
         com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
         Spacer(Modifier.width(8.dp))
+        if (summary != null) {
+            Column(Modifier.widthIn(max = 300.dp)) {
+                Text("豚豚 · 每日小结", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+                DailySummaryCard(summary, m.body, family, onLongPress)
+            }
+            return@Row
+        }
         Column(Modifier.widthIn(max = 270.dp)) {
             Text(if (asker != null) "豚豚 · 回复$asker" else "豚豚", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
             val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
@@ -812,6 +820,7 @@ internal fun ChatPreview(container: AppContainer) {
         msg(8, "dad", Message.VOICE, "[语音]", org.json.JSONObject().put("sec", 9)),
         msg(9, "mom", Message.TEXT, "@豚豚 这周谁喝水最少呀"),
         msg(10, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water")),
+        msg(11, "me", Message.AI, "妈妈今天太棒啦！康复训练两次都做完了，三餐也按时吃，再多喝两杯水就满分了 💪 我今天有点忙，午饭好像漏掉了，明天记得按时吃饭哦。爸爸今天也辛苦啦～大家早点休息，晚安 🌙", org.json.JSONObject().put("bot", "tuntun").put("summary", demoSummary())),
     )
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         LazyColumn(
@@ -838,4 +847,28 @@ internal fun ChatPreview(container: AppContainer) {
             onSticker = {}, onMore = {}, onSend = {}, onTuntun = {},
         )
     }
+}
+
+/** The sample 每日小结 card for the debug screenshot, shaped like the server's meta.summary. */
+private fun demoSummary(): org.json.JSONObject {
+    fun chip(text: String, state: String, kind: String) = org.json.JSONObject().put("text", text).put("state", state).put("kind", kind)
+    fun member(uid: String, name: String, done: Int, total: Int, vararg chips: org.json.JSONObject) = org.json.JSONObject()
+        .put("uid", uid).put("name", name).put("done", done).put("total", total).put("chips", org.json.JSONArray(chips.toList()))
+    return org.json.JSONObject().put("day", java.time.LocalDate.now().toString()).put(
+        "members",
+        org.json.JSONArray(
+            listOf(
+                member(
+                    "mom", "妈妈", 6, 7,
+                    chip("昨晚 22:30 睡", "info", "sleep"), chip("7:20 起床", "ok", "wake"), chip("三餐 3/3", "ok", "meal"),
+                    chip("喝水 1.4/1.6L", "todo", "water"), chip("开心", "info", "mood"), chip("康复训练 2/2", "ok", "other"),
+                ),
+                member(
+                    "me", "我", 3, 6,
+                    chip("8:05 起床", "ok", "wake"), chip("三餐 2/3", "todo", "meal"), chip("喝水 0.8/1.6L", "todo", "water"), chip("运动", "todo", "other"),
+                ),
+                member("dad", "爸爸", 0, 0),
+            ),
+        ),
+    )
 }

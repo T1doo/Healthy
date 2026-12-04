@@ -34,7 +34,14 @@ data class Session(val userId: String, val access: String, val refresh: String, 
 
 data class Member(val userId: String, val name: String, val role: String, val color: String, val avatar: String = "")
 
-data class Family(val id: String, val name: String, val inviteCode: String, val members: List<Member>) {
+data class Family(
+    val id: String,
+    val name: String,
+    val inviteCode: String,
+    val members: List<Member>,
+    /** 豚豚 posts 每日小结 into the chat at 21:00. */
+    val dailySummary: Boolean = true,
+) {
     fun member(id: String): Member? = members.firstOrNull { it.userId == id }
 }
 
@@ -241,7 +248,10 @@ class Cloud(context: Context) {
         val mine = JSONArray(request("GET", "/rest/v1/family_members?user_id=eq.$uid&select=family_id"))
         val familyId = mine.optJSONObject(0)?.optString("family_id")
         if (familyId.isNullOrEmpty()) { _family.value = FamilyState.None; return }
-        val f = JSONArray(request("GET", "/rest/v1/families?id=eq.$familyId&select=id,name,invite_code")).optJSONObject(0)
+        // Falls back to the old columns while the daily_summary column is not on the server yet.
+        val f = runCatching { JSONArray(request("GET", "/rest/v1/families?id=eq.$familyId&select=id,name,invite_code,daily_summary")) }
+            .getOrElse { JSONArray(request("GET", "/rest/v1/families?id=eq.$familyId&select=id,name,invite_code")) }
+            .optJSONObject(0)
             ?: run { _family.value = FamilyState.None; return }
         val rows = JSONArray(request("GET", "/rest/v1/family_members?family_id=eq.$familyId&select=user_id,role,joined_at&order=joined_at"))
         val ids = (0 until rows.length()).map { rows.getJSONObject(it).getString("user_id") }
@@ -260,7 +270,9 @@ class Cloud(context: Context) {
             )
         }
         com.familyhealth.app.ui.components.Avatars.putAll(members.associate { it.userId to it.avatar })
-        _family.value = FamilyState.In(Family(f.getString("id"), f.getString("name"), f.getString("invite_code"), members))
+        _family.value = FamilyState.In(
+            Family(f.getString("id"), f.getString("name"), f.getString("invite_code"), members, f.optBoolean("daily_summary", true)),
+        )
     }
 
     suspend fun createFamily(name: String) {
@@ -270,6 +282,13 @@ class Cloud(context: Context) {
 
     suspend fun joinFamily(code: String) {
         request("POST", "/rest/v1/rpc/join_family", JSONObject().put("code", code.trim().uppercase()).toString())
+        refreshFamily()
+    }
+
+    /** Turns 豚豚's 21:00 每日小结 on or off for the whole family; any member may. */
+    suspend fun setDailySummary(on: Boolean) {
+        val f = familyNow ?: return
+        request("PATCH", "/rest/v1/families?id=eq.${f.id}", JSONObject().put("daily_summary", on).toString())
         refreshFamily()
     }
 
