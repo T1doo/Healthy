@@ -116,6 +116,7 @@ object Reminders {
             }
         }
         Briefing.nextRuns(context, now).forEach { (key, at) -> scheduleAt(context, key, at); planned += key }
+        Care.nextRuns(context, now).forEach { (key, at) -> scheduleAt(context, key, at); planned += key }
         prefs.edit().putStringSet("keys", planned).apply()
     }
 
@@ -336,6 +337,12 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val key = intent.getStringExtra(Reminders.EXTRA_KEY) ?: return
         runAsync {
+            if (key.startsWith(Care.KEY_PREFIX)) {
+                Care.Slot.entries.firstOrNull { Care.KEY_PREFIX + it.name == key }?.let { Care.run(context, it) }
+                Care.nextRuns(context, LocalDateTime.now().plusMinutes(1)).firstOrNull { it.first == key }
+                    ?.let { (k, at) -> Reminders.scheduleAt(context, k, at) }
+                return@runAsync
+            }
             if (key.startsWith("brief:")) {
                 Briefing.show(context, key)
                 Briefing.nextRuns(context, LocalDateTime.now().plusMinutes(1)).firstOrNull { it.first == key }

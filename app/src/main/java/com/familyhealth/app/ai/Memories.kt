@@ -15,7 +15,7 @@ import org.json.JSONObject
 object Memories {
     const val NOTES = "notes"
     const val LOG = "log"
-    const val MAX_CHARS = 1200
+    const val MAX_CHARS = 2500
     private const val KEEP_LOG = 100
 
     /** Who made a change. */
@@ -66,7 +66,10 @@ object Memories {
     /** What goes to the model with every question. */
     suspend fun forPrompt(c: AppContainer): JSONObject {
         val t = text(c)
-        return if (t.isBlank()) JSONObject() else JSONObject().put("豚豚的记忆", t)
+        val o = if (t.isBlank()) JSONObject() else JSONObject().put("豚豚的记忆", t)
+        // Habits over the last months, worked out on the phone (记得更久).
+        runCatching { LongMemory.forPrompt(c) }.getOrNull()?.takeIf { it.length() > 0 }?.let { o.put("这几个月的习惯", it) }
+        return o
     }
 
     /** One change 豚豚 made, for the note under an answer and its undo. */

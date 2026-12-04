@@ -251,6 +251,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     onEditEntry = { add = AddRequest(it.localDate ?: LocalDate.now(), it.kind, it) },
                     onOpenFamily = { nav.navigateTab("family") },
                     onOpenTodos = { nav.navigateTab("notes") },
+                    onOpenTuntun = { openTuntun(it) },
                 )
             }
             composable("calendar") {
@@ -276,6 +277,29 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 // Debug builds only: sample chats for the screenshot run.
                 composable("chatdemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) } }
                 composable("tuntundemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = false) {} } }
+                composable("saydemo") {
+                    val demo = com.familyhealth.app.data.AssistantMessage(
+                        role = "assistant", content = "记下啦！米饭配青菜很清爽，要是再加点鸡蛋或豆腐，蛋白质就更够了 👍",
+                        actions = org.json.JSONArray().put(
+                            org.json.JSONObject().put("type", "checkin").put("habit_id", "lunch").put("name", "午饭").put("category", "meal")
+                                .put("foods", org.json.JSONArray().put("米饭").put("青菜")).put("state", "done").put("auto", true)
+                                .put("undo", org.json.JSONObject().put("kind", "none")),
+                        ).put(
+                            org.json.JSONObject().put("type", "water").put("ml", 250).put("state", "done").put("auto", true)
+                                .put("undo", org.json.JSONObject().put("kind", "none")),
+                        ).toString(),
+                    )
+                    androidx.compose.runtime.CompositionLocalProvider(com.familyhealth.app.ui.today.LocalSayPreview provides demo) {
+                        TodayScreen(container, padding, onOpenWater = {}, onOpenMe = {}, onOpenAssistant = {}, onOpenHabits = {}, onAdd = { _, _ -> }, onEditEntry = {})
+                    }
+                }
+                composable("caredemo") {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    LaunchedEffect(Unit) {
+                        com.familyhealth.app.reminder.Care.notify(ctx, com.familyhealth.app.reminder.Care.Slot.Water, "今天喝水有点少", "到下午三点半才喝了 400 ml，离 1500 ml 还差不少。先倒一杯温水放手边吧 💧")
+                    }
+                    Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.AssistantScreen(container, onBack = {}) }
+                }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
             }
             pushed("login") {

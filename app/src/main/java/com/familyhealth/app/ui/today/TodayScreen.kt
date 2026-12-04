@@ -118,6 +118,7 @@ fun TodayScreen(
     onEditEntry: (Entry) -> Unit,
     onOpenFamily: () -> Unit = {},
     onOpenTodos: () -> Unit = {},
+    onOpenTuntun: (quick: String?) -> Unit = { onOpenAssistant() },
 ) {
     val now by rememberNow()
     val today = now.toLocalDate()
@@ -195,6 +196,7 @@ fun TodayScreen(
             item(key = "header") {
                 Header(container, today, greeting(now), settings.name, Modifier.appear(0), onOpenMe, onOpenAssistant)
             }
+            item(key = "say") { SayBar(container, onOpenTuntun, Modifier.appear(1)) }
             item(key = "summary") {
                 SummaryCard(
                     segments = tasks.map { it.habit.category.color to it.done } +
