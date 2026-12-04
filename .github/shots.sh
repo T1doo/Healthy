@@ -28,6 +28,16 @@ for r in today calendar notes family settings settings/reminders settings/tuntun
   i=$((i+1))
 done
 
+# Share posters with sample records, the full-size poster files, and what family sees after scanning.
+for r in posterdemo/day posterdemo/streak posterdemo/week viewdemo/day viewdemo/week viewdemo/streak viewdemo/none; do
+  adb shell am force-stop $PKG
+  adb shell am start -W -n $PKG/.MainActivity --es open "$r"
+  shot "$i-${r//\//-}" 10
+  i=$((i+1))
+done
+mkdir -p shots/posters
+for k in day streak week; do adb pull "/sdcard/Android/data/$PKG/files/poster-$k.png" "shots/posters/$k.png" || true; done
+
 # Scroll the Today page and tap 豚豚 on it.
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity

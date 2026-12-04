@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>豚豚 · 家人的健康打卡</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,"PingFang SC","MiSans","HarmonyOS Sans SC","Noto Sans SC",sans-serif;color:#1d1a17;
+  background:linear-gradient(170deg,#F6FBEF 0%,#E3F2D6 50%,#CFE8C2 100%);min-height:100%;display:flex;flex-direction:column;align-items:center;padding:28px 22px 32px;text-align:center}
+.hero{width:170px;height:170px;margin-top:12px;filter:drop-shadow(0 14px 16px rgba(60,90,40,.25))}
+h1{font-size:22px;margin-top:6px;font-family:"Songti SC","Noto Serif SC",serif}
+.sub{font-size:14px;color:#4E6B44;margin-top:8px;line-height:21px}
+.lock{margin-top:18px;background:rgba(255,255,255,.75);border:1px solid #fff;border-radius:16px;padding:14px 16px;font-size:13px;color:#6B6B70;line-height:20px;max-width:340px;width:100%}
+.btn{display:block;margin-top:16px;width:100%;max-width:340px;background:#111;color:#fff;border-radius:26px;padding:14px;font-size:16px;font-weight:600;text-decoration:none}
+.btn2{display:block;margin-top:10px;width:100%;max-width:340px;background:#fff;color:#111;border-radius:26px;padding:13px;font-size:15px;text-decoration:none}
+.foot{margin-top:auto;padding-top:28px;font-size:12px;color:#7E9873}
+.foot b{color:#B07A45}
+/* WeChat cannot open other apps from a page: point at its menu instead. */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;color:#fff;text-align:right;padding:14px 22px}
+.mask.on{display:block}
+.mask .arrow{font-size:46px;line-height:46px;margin-right:2px}
+.mask p{font-size:17px;line-height:28px;margin-top:6px}
+.mask p b{color:#FFD58A}
+.mask small{display:block;margin-top:18px;font-size:14px;opacity:.8}
+.bad{display:none}
+</style>
+</head>
+<body>
+  <img class="hero" src="../img/hello.webp" alt="豚豚">
+  <h1>家人给你分享了健康打卡</h1>
+  <p class="sub">在豚豚 App 里打开，就能看到详细打卡，<br>还能给 TA 点赞加油</p>
+  <div class="lock">🔒 这个网页不显示任何打卡内容。<br>只有同一个家庭的成员，登录豚豚后才能查看。</div>
+  <a class="btn" id="open" href="#">打开豚豚查看</a>
+  <a class="btn2" href="https://github.com/T1doo/Healthy/releases/latest">还没安装？下载豚豚</a>
+  <p class="sub bad" id="bad">这个二维码好像不完整，请让家人重新分享一次。</p>
+  <div class="foot"><b>豚豚</b> · 和家人一起变健康</div>
+
+  <div class="mask" id="mask">
+    <div class="arrow">↗</div>
+    <p>点右上角 <b>···</b><br>选择 <b>「在浏览器打开」</b></p>
+    <small>微信里不能直接打开其他 App，<br>换到浏览器后再点「打开豚豚查看」</small>
+  </div>
+<script>
+(function () {
+  var token = (location.hash || '').replace(/^#/, '');
+  var ok = /^[A-Za-z0-9]{16,64}$/.test(token);
+  var ua = navigator.userAgent || '';
+  var inWeChat = /MicroMessenger/i.test(ua);
+  var inQQ = /\bQQ\//i.test(ua);
+  var open = document.getElementById('open');
+  if (!ok) {
+    open.style.display = 'none';
+    document.getElementById('bad').style.display = 'block';
+    return;
+  }
+  var scheme = 'tuntun://share/' + token;
+  // Chrome-based browsers prefer an intent:// link; other browsers take the scheme directly.
+  var isChrome = /Chrome\//.test(ua) && !/(HeyTapBrowser|MiuiBrowser|VivoBrowser|HuaweiBrowser|UCBrowser|QQBrowser|Quark)/i.test(ua);
+  open.href = isChrome
+    ? 'intent://share/' + token + '#Intent;scheme=tuntun;package=com.familyhealth.app;end'
+    : scheme;
+  open.addEventListener('click', function (e) {
+    if (inWeChat || inQQ) {
+      e.preventDefault();
+      document.getElementById('mask').className = 'mask on';
+    }
+  });
+  if (inWeChat || inQQ) document.getElementById('mask').addEventListener('click', function () { this.className = 'mask'; });
+})();
+</script>
+</body>
+</html>

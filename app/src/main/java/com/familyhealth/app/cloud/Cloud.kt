@@ -560,6 +560,34 @@ class Cloud(context: Context) {
         "Authorization" to "Bearer ${_session.value?.access ?: CloudConfig.ANON_KEY}",
     )
 
+    /* ---------- poster share links ---------- */
+
+    /** Saves a poster's family-only link; only family members can ever read it back. */
+    suspend fun createShareLink(token: String, kind: String, day: LocalDate, days: Int, habitId: String?, title: String) {
+        val f = familyNow ?: throw CloudException("加入家庭后才能附上二维码")
+        val body = JSONObject().put("token", token).put("family_id", f.id).put("kind", kind).put("day", day.toString())
+            .put("days", days).put("habit_id", habitId ?: JSONObject.NULL).put("title", title)
+        request("POST", "/rest/v1/share_links", body.toString(), prefer = "return=minimal")
+    }
+
+    /** The link when the caller may see it (someone in the same family, not withdrawn), else null. */
+    suspend fun shareLink(token: String): JSONObject? =
+        JSONArray(request("GET", "/rest/v1/share_links?token=eq.$token&revoked=is.false&select=*")).optJSONObject(0)
+
+    suspend fun myShareLinks(): JSONArray {
+        val uid = userId ?: return JSONArray()
+        return JSONArray(request("GET", "/rest/v1/share_links?user_id=eq.$uid&revoked=is.false&order=created_at.desc&limit=50"))
+    }
+
+    suspend fun revokeShareLink(token: String) {
+        request("PATCH", "/rest/v1/share_links?token=eq.$token", JSONObject().put("revoked", true).toString(), prefer = "return=minimal")
+    }
+
+    /** One family member's shared check-ins between two days (the row rules only allow family). */
+    suspend fun checkinsOf(userId: String, from: LocalDate, to: LocalDate): List<SharedCheck> = sharedChecks(
+        JSONArray(request("GET", "/rest/v1/shared_checkins?user_id=eq.$userId&day=gte.$from&day=lte.$to&select=user_id,day,habit_id,name,icon,color,count,target,note,detail,value")),
+    )
+
     /* ---------- shared check-ins ---------- */
 
     /** Replaces this person's shared rows for [day] with [rows]. */
