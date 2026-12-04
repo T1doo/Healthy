@@ -849,26 +849,3 @@ internal fun ChatPreview(container: AppContainer) {
     }
 }
 
-/** The sample 每日小结 card for the debug screenshot, shaped like the server's meta.summary. */
-private fun demoSummary(): org.json.JSONObject {
-    fun chip(text: String, state: String, kind: String) = org.json.JSONObject().put("text", text).put("state", state).put("kind", kind)
-    fun member(uid: String, name: String, done: Int, total: Int, vararg chips: org.json.JSONObject) = org.json.JSONObject()
-        .put("uid", uid).put("name", name).put("done", done).put("total", total).put("chips", org.json.JSONArray(chips.toList()))
-    return org.json.JSONObject().put("day", java.time.LocalDate.now().toString()).put(
-        "members",
-        org.json.JSONArray(
-            listOf(
-                member(
-                    "mom", "妈妈", 6, 7,
-                    chip("昨晚 22:30 睡", "info", "sleep"), chip("7:20 起床", "ok", "wake"), chip("三餐 3/3", "ok", "meal"),
-                    chip("喝水 1.4/1.6L", "todo", "water"), chip("开心", "info", "mood"), chip("康复训练 2/2", "ok", "other"),
-                ),
-                member(
-                    "me", "我", 3, 6,
-                    chip("8:05 起床", "ok", "wake"), chip("三餐 2/3", "todo", "meal"), chip("喝水 0.8/1.6L", "todo", "water"), chip("运动", "todo", "other"),
-                ),
-                member("dad", "爸爸", 0, 0),
-            ),
-        ),
-    )
-}

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -214,7 +216,7 @@ private fun MemberLine(m: SummaryMember, family: Family, index: Int) {
                 }
             }
             Spacer(Modifier.height(6.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (m.chips.isEmpty()) Text(
                     "今天还没有分享打卡", fontSize = 11.5.sp, color = Dim,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.05f)).padding(horizontal = 9.dp, vertical = 5.dp),
@@ -248,15 +250,65 @@ private fun PosePill(c: SummaryChip) {
             .clip(RoundedCornerShape(12.dp))
             .background(if (ok) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f))
             .then(if (ok) Modifier.border(1.dp, Gold.copy(alpha = 0.35f), RoundedCornerShape(12.dp)) else Modifier)
-            .padding(start = 3.dp, end = 9.dp, top = 2.dp, bottom = 2.dp),
+            .padding(start = 2.dp, end = 8.dp, top = 1.dp, bottom = 1.dp),
     ) {
-        Tuntun(poseOf(c), 22.dp, still = true, modifier = Modifier.alpha(if (todo) 0.55f else 1f))
+        Tuntun(poseOf(c), 20.dp, still = true, modifier = Modifier.alpha(if (todo) 0.55f else 1f))
         Spacer(Modifier.width(3.dp))
         Text(
-            c.text, fontSize = 11.5.sp, maxLines = 1,
+            c.text, fontSize = 11.sp, maxLines = 1,
             color = when { ok -> Color.White; todo -> Dim; else -> Mist },
             fontWeight = if (ok) FontWeight.SemiBold else FontWeight.Normal,
         )
     }
 }
 
+
+/** The sample 每日小结 card for the debug screenshot, shaped like the server's meta.summary. */
+internal fun demoSummary(): org.json.JSONObject {
+    fun chip(text: String, state: String, kind: String) = org.json.JSONObject().put("text", text).put("state", state).put("kind", kind)
+    fun member(uid: String, name: String, done: Int, total: Int, vararg chips: org.json.JSONObject) = org.json.JSONObject()
+        .put("uid", uid).put("name", name).put("done", done).put("total", total).put("chips", org.json.JSONArray(chips.toList()))
+    return org.json.JSONObject().put("day", java.time.LocalDate.now().toString()).put(
+        "members",
+        org.json.JSONArray(
+            listOf(
+                member(
+                    "mom", "妈妈", 6, 7,
+                    chip("昨晚 22:30 睡", "info", "sleep"), chip("7:20 起床", "ok", "wake"), chip("三餐 3/3", "ok", "meal"),
+                    chip("喝水 1.4/1.6L", "todo", "water"), chip("开心", "info", "mood"), chip("康复训练 2/2", "ok", "other"),
+                ),
+                member(
+                    "me", "我", 3, 6,
+                    chip("8:05 起床", "ok", "wake"), chip("三餐 2/3", "todo", "meal"), chip("喝水 0.8/1.6L", "todo", "water"), chip("运动", "todo", "other"),
+                ),
+                member("dad", "爸爸", 0, 0),
+            ),
+        ),
+    )
+}
+
+/** Debug screenshot route "summarydemo": the 每日小结 card on its own, as it sits in the chat. */
+@Composable
+internal fun SummaryPreview() {
+    val family = Family(
+        "demo", "我们家", "",
+        listOf(
+            com.familyhealth.app.cloud.Member("me", "我", "owner", ""),
+            com.familyhealth.app.cloud.Member("mom", "妈妈", "member", ""),
+            com.familyhealth.app.cloud.Member("dad", "爸爸", "member", ""),
+        ),
+    )
+    val words = "妈妈今天太棒啦！康复训练两次都做完了，三餐也按时吃，再多喝两杯水就满分了 💪 我今天有点忙，午饭好像漏掉了，明天记得按时吃饭哦。爸爸今天也辛苦啦～大家早点休息，晚安 🌙"
+    Column(
+        Modifier.fillMaxSize().background(Palette.Bg).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(12.dp),
+    ) {
+        Row {
+            com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.widthIn(max = 300.dp)) {
+                Text("豚豚 · 每日小结", style = Type.Tiny, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+                DailySummaryCard(DailySummary.from(JSONObject().put("summary", demoSummary()))!!, words, family)
+            }
+        }
+    }
+}
