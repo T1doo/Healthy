@@ -752,9 +752,17 @@ private fun PhotoViewer(request: ImageRequest, onClose: () -> Unit) {
 @Composable
 private fun TuntunMessage(m: Message, family: Family, sticker: @Composable (org.json.JSONObject, () -> Unit) -> Unit, onLongPress: () -> Unit = {}) {
     val asker = family.member(m.userId)?.name
+    val summary = remember(m.id, m.meta) { DailySummary.from(m.meta) }
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
         com.familyhealth.app.ui.components.TuntunAvatar(34.dp)
         Spacer(Modifier.width(8.dp))
+        if (summary != null) {
+            Column(Modifier.widthIn(max = 300.dp)) {
+                Text("豚豚 · 每日小结", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+                DailySummaryCard(summary, m.body, family, onLongPress)
+            }
+            return@Row
+        }
         Column(Modifier.widthIn(max = 270.dp)) {
             Text(if (asker != null) "豚豚 · 回复$asker" else "豚豚", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
             val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
@@ -812,6 +820,7 @@ internal fun ChatPreview(container: AppContainer) {
         msg(8, "dad", Message.VOICE, "[语音]", org.json.JSONObject().put("sec", 9)),
         msg(9, "mom", Message.TEXT, "@豚豚 这周谁喝水最少呀"),
         msg(10, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water")),
+        msg(11, "me", Message.AI, "妈妈今天太棒啦！康复训练两次都做完了，三餐也按时吃，再多喝两杯水就满分了 💪 我今天有点忙，午饭好像漏掉了，明天记得按时吃饭哦。爸爸今天也辛苦啦～大家早点休息，晚安 🌙", org.json.JSONObject().put("bot", "tuntun").put("summary", demoSummary())),
     )
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         LazyColumn(
@@ -839,3 +848,4 @@ internal fun ChatPreview(container: AppContainer) {
         )
     }
 }
+

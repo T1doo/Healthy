@@ -58,19 +58,20 @@ class CloudSync(private val context: Context, private val c: AppContainer, priva
                     val (tasks, water) = tasksAndWater
                     val (checks, settings) = rest
                     val uid = c.cloud.userId ?: return@collect
-                    val rows = tasks.map { t ->
+                    // Only items the person shares with the family; private ones stay on the phone.
+                    val rows = tasks.filter { it.habit.familyVisible }.map { t ->
                         SharedCheck(
                             uid, day, t.habit.id, t.habit.name, t.habit.icon, t.habit.color,
                             t.count, t.habit.target, answerOf(t).orEmpty(), t.habit.detail,
                             if (t.habit.detail == Detail.MOOD) checks.lastOrNull { it.itemId == t.habit.id && it.value >= 0 }?.value else null,
                         )
                     }.toMutableList()
-                    if (water != null) {
+                    if (water != null && water.familyVisible) {
                         val ml = checks.filter { it.itemId == Habits.WATER }.sumOf { it.value }
                         rows += SharedCheck(uid, day, water.id, water.name, water.icon, water.color, ml, settings.waterGoalMl, "", water.detail)
                     }
                     runCatching { c.cloud.pushCheckins(day, rows) }
-                    postCards(day, tasks)
+                    postCards(day, tasks.filter { it.habit.familyVisible })
                 }
         }
     }

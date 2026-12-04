@@ -59,4 +59,9 @@ adb shell am start -W -n $PKG/.MainActivity --es open memorydemo
 sleep 9
 adb shell input swipe 540 1900 540 600 400
 shot 45-memory-habits 3
+
+# 豚豚's 21:00 每日小结 card on its own.
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open summarydemo
+shot 31-summary-card 10
 adb logcat -d -t 400 > shots/logcat.txt
