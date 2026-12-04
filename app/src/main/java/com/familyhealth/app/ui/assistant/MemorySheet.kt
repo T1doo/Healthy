@@ -123,7 +123,7 @@ fun MemoryContent(container: AppContainer, modifier: Modifier = Modifier) {
                 val t = text.orEmpty()
                 BasicTextField(
                     value = t,
-                    onValueChange = { editing = true; text = it.take(3000) },
+                    onValueChange = { editing = true; text = it.take(4000) },
                     textStyle = TextStyle(fontSize = 15.sp, lineHeight = 24.sp, color = Palette.Ink),
                     cursorBrush = SolidColor(ChatGreen),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
@@ -151,6 +151,7 @@ fun MemoryContent(container: AppContainer, modifier: Modifier = Modifier) {
                 )
             }
         }
+        HabitDigests(container, row)
         if (changes.isNotEmpty()) {
             Text("最近的变化", style = Type.Section, modifier = Modifier.padding(top = 8.dp))
             Card {
@@ -226,4 +227,42 @@ private fun when_(ms: Long): String {
         else -> "${t.monthValue}月${t.dayOfMonth}日"
     }
     return day + " " + t.format(DateTimeFormatter.ofPattern("HH:mm"))
+}
+
+/**
+ * 「记得更久」: the habits 豚豚 sees over months, worked out on the phone from the records. Read-only;
+ * the last 30 days are always fresh, each finished month is kept.
+ */
+@Composable
+private fun HabitDigests(container: AppContainer, rows: List<com.familyhealth.app.data.Memory>?) {
+    val recent by androidx.compose.runtime.produceState<String?>(null, rows?.size) {
+        value = runCatching {
+            com.familyhealth.app.ai.LongMemory.ensureDigests(container)
+            val today = java.time.LocalDate.now()
+            com.familyhealth.app.ai.LongMemory.summarize(container, today.minusDays(29), today)
+        }.getOrNull()
+    }
+    val months = remember(rows) {
+        rows.orEmpty().filter { it.category == com.familyhealth.app.ai.LongMemory.DIGEST }
+            .sortedByDescending { it.uid }.take(6)
+    }
+    if (recent == null && months.isEmpty()) return
+    Text("豚豚看到的习惯", style = Type.Section, modifier = Modifier.padding(top = 8.dp))
+    Card {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+            val list = listOfNotNull(recent?.let { "最近 30 天" to it }) + months.map { m ->
+                val ym = m.uid.substringAfter(":").split("-")
+                "${ym.getOrNull(0)}年${ym.getOrNull(1)?.toIntOrNull() ?: ""}月" to m.text
+            }
+            list.forEachIndexed { i, (label, body) ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Hairline))
+                Column(Modifier.padding(vertical = 10.dp)) {
+                    Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+                    Spacer(Modifier.height(2.dp))
+                    Text(body.replace("；", "\n"), fontSize = 14.sp, lineHeight = 21.sp, color = Palette.Ink.copy(alpha = 0.8f))
+                }
+            }
+        }
+    }
+    Text("豚豚每个月自动总结一次，回答你时会参考，也会翻出以前聊过的相关的话。", style = Type.Small)
 }

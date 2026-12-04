@@ -140,6 +140,9 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
         }
     }
 
+    val board = rememberCheerBoard(container, family, date)
+    var cheering by remember { mutableStateOf<SharedCheck?>(null) }
+
     val members = family.members.sortedBy { if (it.userId == me) 0 else 1 }
     val byUser = rows.orEmpty().groupBy { it.userId }
     val todosByUser = todos.groupBy { it.userId }
@@ -163,8 +166,28 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
                 modifier = Modifier.animateItem(),
                 nudged = m.userId in nudged,
                 onNudge = if (m.userId != me && date == today) { left -> nudge(m, left) } else null,
+                cheersOn = { board.on(it.key) },
+                onCheer = { cheering = it },
             )
         }
+    }
+
+    val open = cheering
+    val owner = open?.let { family.member(it.userId) }
+    if (open != null && owner != null) {
+        CheerSheet(
+            check = open, owner = owner, family = family, cheers = board.on(open.key), me = me,
+            onToggle = { kind, meta ->
+                scope.launch {
+                    board.toggle(open, kind, meta)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                }
+                if (kind == com.familyhealth.app.cloud.Cheer.STICKER) {
+                    Toast.makeText(context, "贴纸送给${owner.name}啦", Toast.LENGTH_SHORT).show()
+                    cheering = null
+                }
+            },
+            onDismiss = { cheering = null },
+        )
     }
 }
 
@@ -300,10 +323,12 @@ internal fun ProgressRing(progress: Float, color: Color, size: androidx.compose.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MemberDay(
+internal fun MemberDay(
     m: Member, rows: List<SharedCheck>, todos: List<SharedTodo>, date: LocalDate, isMe: Boolean, loading: Boolean, modifier: Modifier,
     nudged: Boolean = false,
     onNudge: ((List<String>) -> Unit)? = null,
+    cheersOn: (SharedCheck) -> List<com.familyhealth.app.cloud.Cheer> = { emptyList() },
+    onCheer: ((SharedCheck) -> Unit)? = null,
 ) {
     val water = rows.firstOrNull { it.detail == Detail.WATER }
     val mood = rows.firstOrNull { it.detail == Detail.MOOD }?.value
@@ -357,12 +382,16 @@ private fun MemberDay(
             if (tasks.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    tasks.forEach { TaskPill(it) }
+                    tasks.forEach { t -> TaskPill(t, cheersOn(t), onCheer?.let { f -> { f(t) } }) }
+                }
+                if (!isMe && onCheer != null && !loading) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("点一下打卡，可以给${m.name}点赞、加油或送贴纸", style = Type.Tiny.copy(color = Palette.Faint))
                 }
             }
             if (water != null) {
                 Spacer(Modifier.height(12.dp))
-                WaterLine(water)
+                WaterLine(water, cheersOn(water), onCheer?.let { f -> { f(water) } })
             }
             val left = tasks.filter { !it.done }.map { it.name }
             if (onNudge != null && left.isNotEmpty() && !loading) {
@@ -464,11 +493,12 @@ private fun TodoLine(t: SharedTodo, date: LocalDate) {
 }
 
 @Composable
-private fun TaskPill(t: SharedCheck) {
+private fun TaskPill(t: SharedCheck, cheers: List<com.familyhealth.app.cloud.Cheer> = emptyList(), onClick: (() -> Unit)? = null) {
     val c = runCatching { Category.valueOf(t.color) }.getOrDefault(Category.Med)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .then(if (onClick != null) Modifier.pressable(pressedScale = 0.9f, onClick = onClick) else Modifier)
             .clip(RoundedCornerShape(12.dp))
             .background(if (t.done) c.tint else Palette.Field)
             .padding(horizontal = 9.dp, vertical = 6.dp),
@@ -479,13 +509,20 @@ private fun TaskPill(t: SharedCheck) {
         if (t.target > 1) {
             Text(" ${t.count}/${t.target}", fontSize = 12.sp, color = if (t.done) c.ink else Palette.Faint)
         }
+        if (cheers.isNotEmpty()) {
+            Spacer(Modifier.width(5.dp))
+            CheerCounts(cheers)
+        }
     }
 }
 
 @Composable
-private fun WaterLine(w: SharedCheck) {
+private fun WaterLine(w: SharedCheck, cheers: List<com.familyhealth.app.cloud.Cheer> = emptyList(), onClick: (() -> Unit)? = null) {
     val p by animateFloatAsState((w.count.toFloat() / w.target.coerceAtLeast(1)).coerceIn(0f, 1f), tween(700), label = "water")
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = if (onClick != null) Modifier.pressable(pressedScale = 0.97f, onClick = onClick) else Modifier,
+    ) {
         SvgIcon(IconPaths.DROP, Category.Water.color, size = 16.dp)
         Spacer(Modifier.width(6.dp))
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Category.Water.tint)) {
@@ -493,6 +530,10 @@ private fun WaterLine(w: SharedCheck) {
         }
         Spacer(Modifier.width(8.dp))
         Text("${w.count} / ${w.target} ml", fontSize = 12.sp, color = Category.Water.ink)
+        if (cheers.isNotEmpty()) {
+            Spacer(Modifier.width(6.dp))
+            CheerCounts(cheers)
+        }
     }
 }
 
@@ -505,6 +546,7 @@ fun FamilySheet(container: AppContainer, family: Family, onDismiss: () -> Unit) 
     val me = container.cloud.userId
     var name by remember(family.name) { mutableStateOf(family.name) }
     var share by remember { mutableStateOf(container.cloud.shareCards) }
+    var summary by remember(family.dailySummary) { mutableStateOf(family.dailySummary) }
     var confirmLeave by remember { mutableStateOf(false) }
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -578,6 +620,25 @@ fun FamilySheet(container: AppContainer, family: Family, onDismiss: () -> Unit) 
                         Switch(
                             checked = share,
                             onCheckedChange = { share = it; container.cloud.shareCards = it },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Palette.SwitchOn, checkedThumbColor = Color.White, uncheckedBorderColor = Palette.Off),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("每日小结", style = Type.Body)
+                            Text("每晚 9 点豚豚在群里总结大家的一天，只看家人可见的打卡", style = Type.Tiny)
+                        }
+                        Switch(
+                            checked = summary,
+                            onCheckedChange = { on ->
+                                summary = on
+                                scope.launch {
+                                    if (runCatching { container.cloud.setDailySummary(on) }.isFailure) {
+                                        summary = !on
+                                        Toast.makeText(context, "没改成，检查一下网络", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
                             colors = SwitchDefaults.colors(checkedTrackColor = Palette.SwitchOn, checkedThumbColor = Color.White, uncheckedBorderColor = Palette.Off),
                         )
                     }

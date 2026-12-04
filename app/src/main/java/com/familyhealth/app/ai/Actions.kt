@@ -37,7 +37,9 @@ object Reply {
             val arr = runCatching { JSONArray(body.trim()) }.getOrNull()
             if (arr != null) for (i in 0 until arr.length()) {
                 val a = arr.optJSONObject(i) ?: continue
-                if (Action.kinds.contains(a.optString("type"))) actions.put(a.put("state", Action.PENDING))
+                val type = a.optString("type")
+                if (type == Action.NUTRITION) actions.put(a.put("state", Action.INFO))
+                else if (Action.kinds.contains(type)) actions.put(a.put("state", Action.PENDING))
             }
         }
         val sticker = stickerToken.find(raw)?.groupValues?.get(1)
@@ -66,6 +68,15 @@ object Action {
     const val DONE = "done"
     const val DISMISSED = "dismissed"
     const val UNDONE = "undone"
+    /** A card that only shows something (the photo's nutrition estimate); nothing to confirm. */
+    const val INFO = "info"
+    const val NUTRITION = "nutrition"
+
+    /**
+     * Simple records 豚豚 writes straight away (Tido, 2026-12-04): the card then shows 已记下 with 撤销.
+     * To-dos, reminders, deletions, settings and family messages still wait for 确认.
+     */
+    val AUTO = setOf("checkin", "water", "note")
 
     val kinds = setOf(
         "todo", "todo_update", "todo_delete", "event", "habit", "habit_update", "habit_delete",
@@ -388,6 +399,7 @@ object Action {
                 .put("water_goal_ml", s.waterGoalMl).put("cup_ml", s.cupMl)
                 .put("font", when (s.fontSize) { FontSize.Large -> "large"; FontSize.ExtraLarge -> "xlarge"; else -> "normal" }))
             .put("in_family", c.cloud.family.value is com.familyhealth.app.cloud.FamilyState.In)
+            .put("auto_log", true)
     }
 
     private fun error(msg: String): Nothing = throw IllegalArgumentException(msg)

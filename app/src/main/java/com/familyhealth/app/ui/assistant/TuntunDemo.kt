@@ -42,14 +42,41 @@ internal fun TuntunDemo(container: AppContainer, memory: Boolean, onBack: () -> 
                 AssistantMessage(
                     role = "assistant", createdAt = t + 33_000,
                     actions = JSONArray().put(
-                        JSONObject().put("type", "checkin").put("habit_id", "lunch").put("name", "午餐").put("category", "meal")
-                            .put("foods", JSONArray().put("番茄炒蛋").put("米饭").put("清炒油麦菜")).put("note", "七分饱").put("state", "pending"),
+                        JSONObject().put("type", "nutrition").put("state", "info").put("kcal", 560)
+                            .put("foods", JSONArray()
+                                .put(JSONObject().put("name", "番茄炒蛋").put("amount", "一盘").put("kcal", 220))
+                                .put(JSONObject().put("name", "米饭").put("amount", "一小碗").put("kcal", 230))
+                                .put(JSONObject().put("name", "清炒油麦菜").put("amount", "半盘").put("kcal", 110)))
+                            .put("balance", JSONObject().put("staple", 2).put("protein", 1).put("veg", 2))
+                            .put("tip", "骨头长的时候要多补蛋白质和钙，晚饭加一杯牛奶或一块豆腐吧"),
+                    ).put(
+                        JSONObject().put("type", "checkin").put("habit_id", "lunch").put("name", "午饭").put("category", "meal")
+                            .put("foods", JSONArray().put("番茄炒蛋").put("米饭").put("清炒油麦菜")).put("state", "done").put("auto", true)
+                            .put("undo", JSONObject().put("kind", "none")),
                     ).toString(),
-                    content = "看起来是番茄炒蛋、一碗米饭和清炒油麦菜，荤素搭配挺好的 👍 帮你记到午餐里：",
+                    content = "看起来是番茄炒蛋、一小碗米饭和清炒油麦菜，有菜有蛋，搭配不错 👍 已经记到午饭里啦。",
+                ),
+            )
+            d.putMessage(AssistantMessage(role = "user", content = "刚喝了一杯水，心情还不错", createdAt = t + 45_000))
+            d.putMessage(
+                AssistantMessage(
+                    role = "assistant", createdAt = t + 47_000,
+                    actions = JSONArray()
+                        .put(JSONObject().put("type", "water").put("ml", 250).put("state", "done").put("auto", true).put("undo", JSONObject().put("kind", "none")))
+                        .put(JSONObject().put("type", "checkin").put("habit_id", "mood").put("name", "心情").put("category", "mood").put("value", 80).put("state", "done").put("auto", true).put("undo", JSONObject().put("kind", "none")))
+                        .toString(),
+                    content = "记下啦！今天已经喝了 1000 ml，心情也不错，继续保持 😊",
                 ),
             )
             d.putMessage(AssistantMessage(role = "user", content = "记住我不吃香菜", createdAt = t + 60_000))
             d.putMessage(AssistantMessage(role = "assistant", content = "好嘞，记住啦！以后给你推荐吃的都不放香菜～\n[[sticker:ok]]", createdAt = t + 63_000))
+            d.putMessage(AssistantMessage(role = "assistant", content = "今天喝水有点少\n到下午三点半才喝了 400 ml，离 1500 ml 还差不少。先倒一杯温水放手边吧 💧", createdAt = t + 90_000))
+            // 记得更久: two finished months, as the phone would have summed them up.
+            val ym = java.time.YearMonth.now()
+            d.putMemory(com.familyhealth.app.data.Memory(uid = "digest:${ym.minusMonths(1)}", category = "digest", source = "digest",
+                text = "有记录 28 天；一般 23:10 左右睡（6 天过了 23:30）；7:20 左右起床；喝水平均每天 1180 ml，达标 9 天；心情平均 66%（不错），低落的日子 3 天；记了 71 顿饭，常吃米饭、青菜、鸡蛋、粥、豆腐、鱼，5 天没记早饭。"))
+            d.putMemory(com.familyhealth.app.data.Memory(uid = "digest:${ym.minusMonths(2)}", category = "digest", source = "digest",
+                text = "有记录 12 天；一般 0:05 左右睡（9 天过了 23:30）；喝水平均每天 860 ml，达标 1 天；心情平均 48%（平静），低落的日子 4 天。"))
             val first = """
                 关于你
                 你今年 58 岁，有高血压，每天早上 8 点吃一片降压药。

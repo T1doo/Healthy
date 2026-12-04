@@ -125,7 +125,7 @@ fun SettingsScreen(
         ),
         "豚豚" to listOf(
             Tile("和豚豚聊", IconPaths.SPARK, Category.Fruit) { onOpen("assistant") },
-            Tile("小结周报", IconPaths.SUN, Category.Sun) { onOpen("settings/tuntun") },
+            Tile("小结和关心", IconPaths.SUN, Category.Sun) { onOpen("settings/tuntun") },
             Tile("豚豚记忆", IconPaths.HEART, Category.Mood) { showMemory = true },
             Tile("使用指南", IconPaths.BOOK, Category.Sleep) { onOpen("guide") },
         ),
@@ -349,7 +349,7 @@ fun rememberResumeTick(): Int {
 @Composable
 fun SettingsPage(container: AppContainer, page: String, onBack: () -> Unit) {
     val title = when (page) {
-        "account" -> "账号与家庭"; "tuntun" -> "小结和周报"; "permissions" -> "权限检查"; "about" -> "关于豚豚"; else -> "字体大小"
+        "account" -> "账号与家庭"; "tuntun" -> "小结和关心"; "permissions" -> "权限检查"; "about" -> "关于豚豚"; else -> "字体大小"
     }
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         TopBar(title, onBack)

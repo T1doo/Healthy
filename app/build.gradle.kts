@@ -94,3 +94,8 @@ dependencies {
     // animations are smooth from the start instead of after the phone has warmed the app up.
     implementation(libs.androidx.profileinstaller)
 }
+
+// Room writes its schema file (schemas/…/N.json) from both the debug and the release KSP task.
+// Built together (CI's screenshot job runs assembleDebug assembleRelease), they could run at the same
+// time and one read the file while the other was half way through writing it ("Empty schema file").
+tasks.matching { it.name == "kspReleaseKotlin" }.configureEach { mustRunAfter("kspDebugKotlin") }

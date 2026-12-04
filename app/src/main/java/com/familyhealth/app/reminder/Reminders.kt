@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -80,8 +81,13 @@ object Reminders {
         return context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
     }
 
+    /** One re-plan at a time: two running together could each cancel only half of the old alarms. */
+    private val planLock = kotlinx.coroutines.sync.Mutex()
+
     /** Cancels every reminder made last time and plans them again from the current items. */
-    suspend fun rescheduleAll(context: Context) {
+    suspend fun rescheduleAll(context: Context) = planLock.withLock { replan(context) }
+
+    private suspend fun replan(context: Context) {
         val c = context.container
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getStringSet("keys", emptySet()).orEmpty().forEach { cancel(context, it) }
@@ -116,6 +122,7 @@ object Reminders {
             }
         }
         Briefing.nextRuns(context, now).forEach { (key, at) -> scheduleAt(context, key, at); planned += key }
+        Care.nextRuns(context, now).forEach { (key, at) -> scheduleAt(context, key, at); planned += key }
         prefs.edit().putStringSet("keys", planned).apply()
     }
 
@@ -248,10 +255,11 @@ object Reminders {
     }
 
     fun show(context: Context, alert: Alert) {
+        // Ringing plays its own sound, so it still rings when notifications are switched off.
+        if (alert.ring) { RingService.start(context, alert); return }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        if (alert.ring) { RingService.start(context, alert); return }
 
         val id = alert.key.hashCode()
         val open = PendingIntent.getActivity(
@@ -318,7 +326,7 @@ object Reminders {
     }
 }
 
-private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.familyhealth.app.backgroundErrors)
 
 /** Runs [block] off the main thread while keeping the receiver alive. */
 private fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
@@ -336,6 +344,12 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val key = intent.getStringExtra(Reminders.EXTRA_KEY) ?: return
         runAsync {
+            if (key.startsWith(Care.KEY_PREFIX)) {
+                Care.Slot.entries.firstOrNull { Care.KEY_PREFIX + it.name == key }?.let { Care.run(context, it) }
+                Care.nextRuns(context, LocalDateTime.now().plusMinutes(1)).firstOrNull { it.first == key }
+                    ?.let { (k, at) -> Reminders.scheduleAt(context, k, at) }
+                return@runAsync
+            }
             if (key.startsWith("brief:")) {
                 Briefing.show(context, key)
                 Briefing.nextRuns(context, LocalDateTime.now().plusMinutes(1)).firstOrNull { it.first == key }

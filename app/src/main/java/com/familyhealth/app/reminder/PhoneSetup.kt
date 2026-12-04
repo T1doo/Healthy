@@ -11,9 +11,9 @@ import android.provider.Settings
  * The app no longer asks for autostart or battery exemptions; this only gives an optional tip.
  */
 enum class PhoneBrand(val label: String, val tip: String) {
-    Xiaomi("小米 / 红米", "在「设置 → 应用设置 → 豚豚 → 省电策略」选「无限制」，并在最近任务里把豚豚锁住（下拉卡片出现小锁）。"),
+    Xiaomi("小米 / 红米", "在「设置 → 应用设置 → 应用管理 → 豚豚」打开「自启动」，「省电策略」选「无限制」，并在最近任务里把豚豚锁住（下拉卡片出现小锁）。"),
     Huawei("华为 / 荣耀", "在「设置 → 电池 → 应用启动管理」找到豚豚，改成手动管理并允许后台活动。"),
-    Oppo("OPPO / 一加 / realme", "在「设置 → 电池 → 应用耗电管理 → 豚豚」允许后台运行，并在最近任务里把豚豚锁住。"),
+    Oppo("OPPO / 一加 / realme", "在「设置 → 应用管理 → 豚豚 → 耗电管理」打开「允许自启动」和「允许后台行为」，并在最近任务里把豚豚锁住。"),
     Vivo("vivo / iQOO", "在「i 管家 → 应用管理 → 权限管理 → 豚豚」打开后台高耗电。"),
     Samsung("三星", "在「设置 → 电池 → 后台使用限制」确认豚豚不在「休眠应用」里。"),
     Other("安卓手机", "在系统设置里允许豚豚后台运行，并且不要在最近任务里把它划掉。");

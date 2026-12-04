@@ -119,6 +119,7 @@ fun TodayScreen(
     onEditEntry: (Entry) -> Unit,
     onOpenFamily: () -> Unit = {},
     onOpenTodos: () -> Unit = {},
+    onOpenTuntun: (quick: String?) -> Unit = { onOpenAssistant() },
 ) {
     val now by rememberNow()
     val today = now.toLocalDate()
@@ -195,6 +196,12 @@ fun TodayScreen(
         ) {
             item(key = "header") {
                 Header(container, today, greeting(now), settings.name, Modifier.appear(0), onOpenMe, onOpenAssistant)
+            }
+            item(key = "say") { SayBar(container, onOpenTuntun, Modifier.appear(1)) }
+            if (inFamily) {
+                item(key = "cheers") {
+                    com.familyhealth.app.ui.family.CheersInbox(container, Modifier.animateItem())
+                }
             }
             item(key = "summary") {
                 SummaryCard(
