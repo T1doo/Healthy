@@ -151,6 +151,8 @@ class Cloud(context: Context) {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
+        // Chat's live socket: notice a dead connection (Wi-Fi to 4G, lift, tunnel) within a minute and reconnect.
+        .pingInterval(30, TimeUnit.SECONDS)
         .build()
     private val refreshLock = Mutex()
     private val json = "application/json; charset=utf-8".toMediaType()
@@ -756,9 +758,13 @@ class Cloud(context: Context) {
         val res = try {
             JSONObject(raw("POST", "/auth/v1/token?grant_type=refresh_token", body.toRequestBody(json), null, null))
         } catch (e: CloudException) {
-            // The refresh token was revoked or expired: sign out cleanly.
-            signOut()
-            throw CloudException("登录已过期，请重新登录")
+            // Only a refusal from the server (revoked or expired refresh token) signs out. No network,
+            // a timeout or a server hiccup keeps the session, so the next try simply refreshes again.
+            if (e.code in 400..499) {
+                signOut()
+                throw CloudException("登录已过期，请重新登录")
+            }
+            throw e
         }
         saveSession(res, s.phone)
         _session.value?.access
