@@ -546,6 +546,7 @@ fun FamilySheet(container: AppContainer, family: Family, onDismiss: () -> Unit) 
     val me = container.cloud.userId
     var name by remember(family.name) { mutableStateOf(family.name) }
     var share by remember { mutableStateOf(container.cloud.shareCards) }
+    var summary by remember(family.dailySummary) { mutableStateOf(family.dailySummary) }
     var confirmLeave by remember { mutableStateOf(false) }
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -619,6 +620,25 @@ fun FamilySheet(container: AppContainer, family: Family, onDismiss: () -> Unit) 
                         Switch(
                             checked = share,
                             onCheckedChange = { share = it; container.cloud.shareCards = it },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Palette.SwitchOn, checkedThumbColor = Color.White, uncheckedBorderColor = Palette.Off),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("每日小结", style = Type.Body)
+                            Text("每晚 9 点豚豚在群里总结大家的一天，只看家人可见的打卡", style = Type.Tiny)
+                        }
+                        Switch(
+                            checked = summary,
+                            onCheckedChange = { on ->
+                                summary = on
+                                scope.launch {
+                                    if (runCatching { container.cloud.setDailySummary(on) }.isFailure) {
+                                        summary = !on
+                                        Toast.makeText(context, "没改成，检查一下网络", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
                             colors = SwitchDefaults.colors(checkedTrackColor = Palette.SwitchOn, checkedThumbColor = Color.White, uncheckedBorderColor = Palette.Off),
                         )
                     }
