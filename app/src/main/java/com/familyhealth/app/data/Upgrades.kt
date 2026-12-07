@@ -18,5 +18,17 @@ object Upgrades {
             }
             c.settings.setUpgradedTo(2)
         }
+        if (done < 3) {
+            // 今天 now lists items in the person's own order (long-press to drag). Number them in
+            // the order they showed until now, so nothing jumps around after the update. A fresh
+            // install skips this: its items come from the cloud with their order already.
+            if (done >= 2) {
+                val shown = c.plan.habitList().sortedWith(
+                    compareBy({ com.familyhealth.app.ui.partOf(it.firstTime).ordinal }, { it.firstTime ?: java.time.LocalTime.MAX }, { it.sort }),
+                )
+                c.plan.renumber(shown)
+            }
+            c.settings.setUpgradedTo(3)
+        }
     }
 }

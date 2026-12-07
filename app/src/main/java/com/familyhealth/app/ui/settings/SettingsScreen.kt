@@ -575,6 +575,41 @@ private fun AboutPage() {
             Text("一个陪家人好好吃饭、喝水、睡觉的小助手。\n为妈妈做的，也给每个想照顾好自己和家人的人。", style = Type.Small, textAlign = TextAlign.Center)
         }
     }
+    Spacer(Modifier.height(12.dp))
+    val update by com.familyhealth.app.update.AppUpdate.state.collectAsStateWithLifecycle()
+    Card(Modifier.appear(1)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f) {
+                when (update) {
+                    is com.familyhealth.app.update.AppUpdate.State.Available,
+                    is com.familyhealth.app.update.AppUpdate.State.Downloading,
+                    is com.familyhealth.app.update.AppUpdate.State.Ready -> com.familyhealth.app.update.AppUpdate.showCard()
+                    else -> com.familyhealth.app.update.AppUpdate.checkNow(context)
+                }
+            }.padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("检查更新", style = Type.Label.copy(fontSize = 15.sp))
+                Text(
+                    when (val u = update) {
+                        is com.familyhealth.app.update.AppUpdate.State.Checking -> "正在问豚豚…"
+                        is com.familyhealth.app.update.AppUpdate.State.UpToDate -> "已经是最新版啦"
+                        is com.familyhealth.app.update.AppUpdate.State.Available -> "有新版本 v${u.release.name}，点这里更新"
+                        is com.familyhealth.app.update.AppUpdate.State.Downloading -> "正在下载 ${(u.progress * 100).toInt()}%"
+                        is com.familyhealth.app.update.AppUpdate.State.Ready -> "新版本已下载，点这里安装"
+                        is com.familyhealth.app.update.AppUpdate.State.Failed -> u.message
+                        else -> "当前 v$version"
+                    },
+                    style = Type.Tiny,
+                )
+            }
+            val fresh = update is com.familyhealth.app.update.AppUpdate.State.Available || update is com.familyhealth.app.update.AppUpdate.State.Ready
+            if (fresh) Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.Danger))
+            Spacer(Modifier.width(8.dp))
+            SvgIcon(IconPaths.CHEVRON, Palette.Off, size = 16.dp)
+        }
+    }
 }
 
 fun maskPhone(p: String) = if (p.length == 11) p.take(3) + "****" + p.takeLast(4) else p.ifEmpty { "—" }

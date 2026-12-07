@@ -23,7 +23,8 @@ fun tasksFor(habits: List<Habit>, checks: List<CheckIn>, date: LocalDate): List<
     val byItem = checks.groupBy { it.itemId }
     return habits
         .filter { it.enabled && !it.isWater && it.dueOn(date) }
-        .sortedWith(compareBy({ it.firstTime ?: LocalTime.MAX }, { it.sort }))
+        // By part of the day, then in the order the person arranged (long-press to drag).
+        .sortedWith(compareBy({ partOf(it.firstTime).ordinal }, { it.sort }, { it.createdAt }))
         .map { TaskState(it, byItem[it.id].orEmpty().sortedBy { c -> c.createdAt }) }
 }
 

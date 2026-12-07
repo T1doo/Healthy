@@ -65,7 +65,7 @@ fun HabitListScreen(container: AppContainer, onBack: () -> Unit, onEdit: (String
         ) {
             item {
                 Text(
-                    "点一项可以改名字、时间、重复和提醒方式；打开开关就会出现在“今天”。",
+                    "点一项可以改名字、时间、重复和提醒方式；打开开关就会出现在“今天”。长按上下拖动可以调整顺序。",
                     style = Type.Small, modifier = Modifier.padding(horizontal = 4.dp).appear(0),
                 )
             }
@@ -74,11 +74,17 @@ fun HabitListScreen(container: AppContainer, onBack: () -> Unit, onEdit: (String
                 item(key = title) {
                     Card(Modifier.appear(gi + 1)) {
                         Text(title, style = Type.Small.copy(fontWeight = FontWeight.Medium), modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp))
-                        list.forEachIndexed { i, h ->
-                            if (i > 0) HorizontalDivider(color = Palette.Hairline, thickness = 0.5.dp, modifier = Modifier.padding(start = 66.dp))
+                        // Items being checked in can be long-pressed and dragged into the order 今天 shows.
+                        com.familyhealth.app.ui.components.ReorderColumn(
+                            items = list,
+                            key = { it.id },
+                            enabled = gi == 0,
+                            onReorder = { moved -> scope.launch { container.plan.reorderHabits(moved.map { it.id }) } },
+                        ) { h, lifted ->
+                            if (list.firstOrNull()?.id != h.id && !lifted) HorizontalDivider(color = Palette.Hairline, thickness = 0.5.dp, modifier = Modifier.padding(start = 66.dp))
                             HabitRow(
-                                h,
-                                onClick = { if (h.isWater) onOpenWater() else onEdit(h.id) },
+                                h, lifted,
+                                onClick = { if (!justDropped()) { if (h.isWater) onOpenWater() else onEdit(h.id) } },
                                 onToggle = { scope.launch { container.plan.setHabitEnabled(h.id, it) } },
                             )
                         }
@@ -91,10 +97,10 @@ fun HabitListScreen(container: AppContainer, onBack: () -> Unit, onEdit: (String
 }
 
 @Composable
-private fun HabitRow(h: Habit, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun HabitRow(h: Habit, lifted: Boolean, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(if (lifted) 14.dp else 0.dp)).background(Color.White).pressable(pressedScale = 0.98f, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         IconTile(h.iconPath, h.category.color, h.category.tint, size = 38.dp, iconSize = 19.dp)
         Spacer(Modifier.width(12.dp))

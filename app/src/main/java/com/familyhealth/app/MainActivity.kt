@@ -112,6 +112,10 @@ class MainActivity : ComponentActivity() {
         com.familyhealth.app.ui.family.ChatWatch.foreground = true
         com.familyhealth.app.ui.family.ChatWatch.clearNotification(this)
         com.familyhealth.app.ui.family.CheerWatch.clearNotification(this)
+        // New version? At most every few hours. Debug builds (the screenshot run) never ask.
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            com.familyhealth.app.update.AppUpdate.checkOnLaunch(this)
+        }
     }
 
     override fun onStop() {
@@ -171,6 +175,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
     // First launch: the welcome letter, then the one-time permission page.
     LaunchedEffect(Unit) {
         com.familyhealth.app.data.Upgrades.run(container)
+        com.familyhealth.app.update.AppUpdate.cleanUp(context)
         if (!com.familyhealth.app.ui.guide.Guide.seen(context)) {
             nav.navigate("guide")
             com.familyhealth.app.ui.guide.Guide.markSeen(context)
@@ -310,6 +315,10 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                     }
                     Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.AssistantScreen(container, onBack = {}) }
                 }
+                composable("updatedemo/{stage}") { back ->
+                    LaunchedEffect(Unit) { com.familyhealth.app.update.AppUpdate.demo(back.arguments?.getString("stage") ?: "available") }
+                    TodayScreen(container, padding, onOpenWater = {}, onOpenMe = {}, onOpenAssistant = {}, onOpenHabits = {}, onAdd = { _, _ -> }, onEditEntry = {})
+                }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
                 composable("posterfull/{kind}") { back -> com.familyhealth.app.share.PosterFull(container, back.arguments?.getString("kind") ?: "day") }
                 pushed("posterdemo/{kind}") { back -> com.familyhealth.app.share.ShareScreen(container, back.arguments?.getString("kind") ?: "day", onBack = { nav.popBackStack() }, demo = true) }
@@ -431,6 +440,7 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
             },
             onDismiss = { menu = false },
         )
+        com.familyhealth.app.update.UpdateCard()
     }
     }
 
