@@ -61,13 +61,15 @@ object ChatWatch {
                 kotlinx.coroutines.coroutineScope {
                     launch { c.cloud.chatChanges(fam.id).collect { refresh(context, c) } }
                     launch { while (true) { kotlinx.coroutines.delay(60_000); refresh(context, c) } }
+                    launch { com.familyhealth.app.push.FamilyLink.pokes.collect { refresh(context, c) } }
                 }
             }
         }
     }
 
     private suspend fun refresh(context: Context, c: AppContainer, first: Boolean = false) {
-        if (open) return
+        // The chat on screen shows new messages itself; but "open" stays true when the user leaves the app with the chat showing.
+        if (open && foreground) return
         runCatching { _unread.value = c.cloud.unreadCount() }
         if (first && lastNotified == 0L) {
             // First run on this phone: don't notify about old history, only about what arrives from now on.

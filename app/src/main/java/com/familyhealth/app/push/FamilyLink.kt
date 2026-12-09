@@ -62,15 +62,48 @@ object FamilyLink {
         val inFamily = when (app.container.cloud.family.value) {
             is FamilyState.In -> true.also { prefs(app).edit().putBoolean("in_family", true).apply() }
             FamilyState.None -> false.also { prefs(app).edit().putBoolean("in_family", false).apply() }
-            FamilyState.Unknown -> prefs(app).getBoolean("in_family", false)
+            // Signed out also reads as Unknown: stop then.
+            FamilyState.Unknown -> app.container.cloud.session.value != null && prefs(app).getBoolean("in_family", false)
         }
         val intent = Intent(app, FamilyLinkService::class.java)
         if (enabled(app) && inFamily) {
             // Android 12+ refuses to start a foreground service from the background; the next app open or reboot retries.
             runCatching { ContextCompat.startForegroundService(app, intent) }
+            scheduleWatchdog(app)
         } else {
             app.stopService(intent)
+            cancelWatchdog(app)
         }
+    }
+
+    /** Asks the chat and cheer watchers to look for anything new right now (a safety net if the socket died). */
+    val pokes = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private const val WATCHDOG_MIN = 15L
+
+    private fun watchdogIntent(c: Context) = PendingIntent.getBroadcast(
+        c, NOTIFY_ID, Intent(c, FamilyLinkWatchdog::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /**
+     * Every 15 minutes, even in deep sleep: restarts the service if the phone stopped it (an exact alarm
+     * may start a foreground service from the background) and checks for missed messages.
+     */
+    fun scheduleWatchdog(c: Context) {
+        val am = c.getSystemService(android.app.AlarmManager::class.java) ?: return
+        val at = System.currentTimeMillis() + WATCHDOG_MIN * 60_000
+        runCatching {
+            if (com.familyhealth.app.reminder.Reminders.canScheduleExact(c)) {
+                am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, watchdogIntent(c))
+            } else {
+                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, watchdogIntent(c))
+            }
+        }
+    }
+
+    private fun cancelWatchdog(c: Context) {
+        c.getSystemService(android.app.AlarmManager::class.java)?.cancel(watchdogIntent(c))
     }
 
     fun createChannel(c: Context) {
@@ -152,8 +185,39 @@ object FamilyLink {
         .build()
 }
 
+/** The 15-minute safety net from [FamilyLink.scheduleWatchdog]. */
+class FamilyLinkWatchdog : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        FamilyLink.sync(context)
+        FamilyLink.pokes.tryEmit(Unit)
+        // Give the watchers a moment to fetch and notify before the phone sleeps again.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ pending.finish() }, 8_000)
+    }
+}
+
 class FamilyLinkService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /**
+     * Keeps the CPU from sleeping while the service runs. Without it, with the screen off the socket's
+     * 25-second heartbeat stops firing, the server drops the connection after a minute and messages wait
+     * until something else wakes the phone. The CPU is idle almost all the time, so the cost is small.
+     */
+    private var wake: PowerManager.WakeLock? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        wake = getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tuntun:family-link")
+            ?.apply { setReferenceCounted(false); acquire() }
+    }
+
+    override fun onDestroy() {
+        wake?.takeIf { it.isHeld }?.release()
+        wake = null
+        super.onDestroy()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         FamilyLink.createChannel(this)

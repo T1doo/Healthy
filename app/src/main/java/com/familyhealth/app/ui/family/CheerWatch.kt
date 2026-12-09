@@ -60,6 +60,7 @@ object CheerWatch {
                 kotlinx.coroutines.coroutineScope {
                     launch { c.cloud.chatChanges(fam.id).filter { it == "cheers" }.collect { refresh(context, c) } }
                     launch { while (true) { kotlinx.coroutines.delay(60_000); refresh(context, c) } }
+                    launch { com.familyhealth.app.push.FamilyLink.pokes.collect { refresh(context, c) } }
                 }
             }
         }

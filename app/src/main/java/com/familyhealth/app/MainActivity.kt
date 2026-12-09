@@ -108,8 +108,9 @@ class MainActivity : ComponentActivity() {
     private val openRoute = mutableStateOf<String?>(null)
 
     override fun onStart() {
-        super.onStart()
+        // Before super: the chat reacts to ON_START by marking messages read, which it only does in the foreground.
         com.familyhealth.app.ui.family.ChatWatch.foreground = true
+        super.onStart()
         com.familyhealth.app.ui.family.ChatWatch.clearNotification(this)
         com.familyhealth.app.ui.family.CheerWatch.clearNotification(this)
         // A foreground service may only be started while the app is visible; retry on every open.
@@ -314,7 +315,12 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                 }
                 composable("pushdemo") {
                     val ctx = androidx.compose.ui.platform.LocalContext.current
-                    LaunchedEffect(Unit) { com.familyhealth.app.ui.family.ChatWatch.demoNotify(ctx) }
+                    LaunchedEffect(Unit) {
+                        // Also start the real background service and watchdog, so CI can check they run and survive deep sleep.
+                        runCatching { androidx.core.content.ContextCompat.startForegroundService(ctx, android.content.Intent(ctx, com.familyhealth.app.push.FamilyLinkService::class.java)) }
+                        com.familyhealth.app.push.FamilyLink.scheduleWatchdog(ctx)
+                        com.familyhealth.app.ui.family.ChatWatch.demoNotify(ctx)
+                    }
                     Column(Modifier.fillMaxSize().padding(padding)) {
                         com.familyhealth.app.ui.settings.PushIntroBanner({}, {}, Modifier.padding(16.dp))
                         Box(Modifier.weight(1f)) { com.familyhealth.app.ui.family.ChatPreview(container) }

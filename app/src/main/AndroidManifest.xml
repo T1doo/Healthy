@@ -69,6 +69,10 @@
             android:foregroundServiceType="remoteMessaging" />
 
         <receiver
+            android:name=".push.FamilyLinkWatchdog"
+            android:exported="false" />
+
+        <receiver
             android:name=".reminder.ReminderReceiver"
             android:exported="false" />
 

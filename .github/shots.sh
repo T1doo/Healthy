@@ -81,6 +81,21 @@ shot 48-push-banner 10
 adb shell cmd statusbar expand-notifications
 shot 49-push-notifications 3
 adb shell cmd statusbar collapse
+# Leave the app, force deep sleep, and record whether the service, its wake lock and the watchdog alarm are still there.
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell dumpsys battery unplug
+adb shell dumpsys deviceidle force-idle
+sleep 20
+{
+  echo "== service =="; adb shell dumpsys activity services $PKG/.push.FamilyLinkService | grep -E "ServiceRecord|isForeground|foregroundServiceType|startRequested" 
+  echo "== process =="; adb shell pidof $PKG
+  echo "== wake lock =="; adb shell dumpsys power | grep -i "tuntun:family-link"
+  echo "== watchdog alarm =="; adb shell dumpsys alarm | grep -A2 "FamilyLinkWatchdog\|$PKG" | head -20
+  echo "== crashes =="; adb logcat -d -b crash | tail -40
+} > shots/push-check.txt 2>&1
+adb shell dumpsys deviceidle unforce
+adb shell dumpsys battery reset
 
 # 豚豚's 21:00 每日小结 card on its own.
 adb shell am force-stop $PKG

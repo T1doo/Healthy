@@ -156,6 +156,11 @@ fun ChatPane(
     LaunchedEffect(family.id) {
         cloud.chatChanges(family.id).collect { live = true; poke.trySend(Unit) }
     }
+    // Back in the app with the chat showing: mark what arrived meanwhile as read.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.currentStateFlow.collect { if (it.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) poke.trySend(Unit) }
+    }
 
     LaunchedEffect(family.id) {
         while (true) {
@@ -167,7 +172,8 @@ fun ChatPane(
                 messages.firstOrNull()?.let { markRecalled(cloud.recalledSince(it.id)) }
                 likes = cloud.likes(messages.takeLast(80).map { it.id })
                 val newest = messages.lastOrNull()?.id ?: 0L
-                if (newest > markedRead) {
+                // Left on screen while the app is in the background, the chat must not mark messages read.
+                if (newest > markedRead && ChatWatch.foreground) {
                     cloud.markRead(newest); markedRead = newest
                     ChatWatch.seen(newest)
                 }
