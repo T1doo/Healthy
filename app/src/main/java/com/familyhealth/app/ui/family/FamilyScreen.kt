@@ -301,6 +301,22 @@ private fun FamilyHome(container: AppContainer, family: Family, contentPadding: 
             Spacer(Modifier.width(8.dp))
             com.familyhealth.app.ui.settings.SettingsButton(container, com.familyhealth.app.ui.settings.LocalOpenSettings.current)
         }
+        // Once per phone: offer the settings that keep family messages coming with the screen off.
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var intro by remember {
+            mutableStateOf(!com.familyhealth.app.push.FamilyLink.introDone(ctx) && !com.familyhealth.app.push.FamilyLink.unrestricted(ctx))
+        }
+        var pushSheet by remember { mutableStateOf(false) }
+        androidx.compose.animation.AnimatedVisibility(intro) {
+            com.familyhealth.app.ui.settings.PushIntroBanner(
+                onSetup = { pushSheet = true },
+                onLater = { intro = false; com.familyhealth.app.push.FamilyLink.markIntroDone(ctx) },
+                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+            )
+        }
+        if (pushSheet) com.familyhealth.app.ui.settings.PushSetupSheet {
+            pushSheet = false; intro = false; com.familyhealth.app.push.FamilyLink.markIntroDone(ctx)
+        }
         // Swipe sideways between the chat and the shared space; the underline follows the finger.
         val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = tab) { 2 }
         val tabScope = androidx.compose.runtime.rememberCoroutineScope()

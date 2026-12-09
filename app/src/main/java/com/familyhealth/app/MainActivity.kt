@@ -112,6 +112,8 @@ class MainActivity : ComponentActivity() {
         com.familyhealth.app.ui.family.ChatWatch.foreground = true
         com.familyhealth.app.ui.family.ChatWatch.clearNotification(this)
         com.familyhealth.app.ui.family.CheerWatch.clearNotification(this)
+        // A foreground service may only be started while the app is visible; retry on every open.
+        com.familyhealth.app.push.FamilyLink.sync(this)
     }
 
     override fun onStop() {
@@ -309,6 +311,23 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                         com.familyhealth.app.reminder.Care.notify(ctx, com.familyhealth.app.reminder.Care.Slot.Water, "今天喝水有点少", "到下午三点半才喝了 400 ml，离 1500 ml 还差不少。先倒一杯温水放手边吧 💧")
                     }
                     Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.AssistantScreen(container, onBack = {}) }
+                }
+                composable("pushdemo") {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    LaunchedEffect(Unit) { com.familyhealth.app.ui.family.ChatWatch.demoNotify(ctx) }
+                    Column(Modifier.fillMaxSize().padding(padding)) {
+                        com.familyhealth.app.ui.settings.PushIntroBanner({}, {}, Modifier.padding(16.dp))
+                        Box(Modifier.weight(1f)) { com.familyhealth.app.ui.family.ChatPreview(container) }
+                    }
+                }
+                composable("pushsheetdemo") {
+                    Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) }
+                    com.familyhealth.app.ui.settings.PushSetupSheet {}
+                }
+                composable("pushcarddemo") {
+                    Column(Modifier.fillMaxSize().background(com.familyhealth.app.ui.theme.Palette.Bg).padding(padding).padding(16.dp)) {
+                        com.familyhealth.app.ui.settings.FamilyPushCard()
+                    }
                 }
                 composable("memorydemo") { Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.assistant.TuntunDemo(container, memory = true) {} } }
                 composable("posterfull/{kind}") { back -> com.familyhealth.app.share.PosterFull(container, back.arguments?.getString("kind") ?: "day") }

@@ -28,7 +28,8 @@ import java.time.LocalDate
 /**
  * Watches for cheers family members send to my check-ins while the app is running: keeps the
  * unseen ones for the 今天 page and, when the app is in the background, shows a notification.
- * Like [ChatWatch], nothing arrives once the phone has closed the app (there is no push server).
+ * Like [ChatWatch], it stays alive in the background through [com.familyhealth.app.push.FamilyLink] and
+ * catches up after a restart.
  */
 object CheerWatch {
     private const val CHANNEL = "family-cheers"
@@ -39,8 +40,18 @@ object CheerWatch {
     @Volatile private var lastNotified = 0L
     private var container: AppContainer? = null
 
+    private var prefs: android.content.SharedPreferences? = null
+
+    private fun remember(id: Long) {
+        if (id <= lastNotified) return
+        lastNotified = id
+        prefs?.edit()?.putLong("cheer", id)?.apply()
+    }
+
     fun start(context: Context, c: AppContainer) {
         container = c
+        prefs = context.getSharedPreferences("family-link", Context.MODE_PRIVATE)
+        lastNotified = prefs?.getLong("cheer", 0L) ?: 0L
         createChannel(context)
         c.scope.launch {
             c.cloud.family.collectLatest { st ->
@@ -65,14 +76,14 @@ object CheerWatch {
         val recent = runCatching { c.cloud.cheersToMe(since = LocalDate.now().minusDays(1)) }.getOrNull() ?: return
         _unseen.value = recent.filter { !it.seen }
         val newest = recent.maxOfOrNull { it.id } ?: 0L
-        if (first) {
-            // Don't notify about what was already there when the app started.
-            lastNotified = maxOf(lastNotified, newest)
+        if (first && lastNotified == 0L) {
+            // First run on this phone: don't notify about what was already there.
+            remember(newest)
             return
         }
         val fresh = recent.filter { it.id > lastNotified && !it.seen }
         if (fresh.isEmpty()) return
-        lastNotified = fresh.maxOf { it.id }
+        remember(fresh.maxOf { it.id })
         if (!ChatWatch.foreground) notify(context, c, fresh)
     }
 

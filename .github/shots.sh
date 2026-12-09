@@ -68,6 +68,20 @@ sleep 9
 adb shell input swipe 540 1900 540 600 400
 shot 45-memory-habits 3
 
+# Family messages with the screen off: the one-time banner, the setup sheet and card, and the notifications.
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open pushsheetdemo
+shot 46-push-sheet 10
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open pushcarddemo
+shot 47-push-card 10
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open pushdemo
+shot 48-push-banner 10
+adb shell cmd statusbar expand-notifications
+shot 49-push-notifications 3
+adb shell cmd statusbar collapse
+
 # 豚豚's 21:00 每日小结 card on its own.
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity --es open summarydemo

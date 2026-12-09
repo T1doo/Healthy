@@ -391,6 +391,8 @@ class CheckInActionReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Rejoin the family right after a reboot or app update, before the user opens 豚豚.
+        com.familyhealth.app.push.FamilyLink.sync(context)
         runAsync { Reminders.rescheduleAll(context) }
     }
 }

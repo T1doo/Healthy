@@ -498,7 +498,10 @@ private fun PermissionsPage(container: AppContainer) {
     var tips by remember { mutableStateOf(false) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    val family by container.cloud.family.collectAsStateWithLifecycle()
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (family is FamilyState.In) FamilyPushCard(Modifier.appear(0))
         Card(Modifier.appear(0)) {
             Column(Modifier.padding(vertical = 6.dp)) {
                 PermRow("允许通知", "提醒和家人消息都靠它", notif) {
