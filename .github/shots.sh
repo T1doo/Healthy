@@ -68,6 +68,13 @@ sleep 9
 adb shell input swipe 540 1900 540 600 400
 shot 45-memory-habits 3
 
+# @豚豚 only by the tag: the hint after typing "@", and the green tag in the input.
+for r in mentiondemo/1 mentiondemo/2; do
+  adb shell am force-stop $PKG
+  adb shell am start -W -n $PKG/.MainActivity --es open "$r"
+  shot "50-${r//\//-}" 10
+done
+
 # Family messages with the screen off: the one-time banner, the setup sheet and card, and the notifications.
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity --es open pushsheetdemo

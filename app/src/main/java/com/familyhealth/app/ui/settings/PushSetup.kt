@@ -50,14 +50,14 @@ import com.familyhealth.app.ui.theme.Palette
 import com.familyhealth.app.ui.theme.Type
 
 /** What to tap on this phone brand, in the words its settings use. */
-private data class BrandSteps(val battery: String, val autostart: String, val lock: String)
+private data class BrandSteps(val notify: String, val battery: String, val autostart: String, val lock: String)
 
 private fun stepsFor(brand: PhoneBrand) = when (brand) {
-    PhoneBrand.Xiaomi -> BrandSteps("「省电策略」选「无限制」", "打开豚豚的「自启动」", "在最近任务里长按豚豚，点小锁锁住")
-    PhoneBrand.Oppo -> BrandSteps("「耗电管理」里打开「允许完全后台行为」", "打开「允许自启动」", "在最近任务里点豚豚右上角的「⋮」，选「锁定」")
-    PhoneBrand.Huawei -> BrandSteps("「电池」里把豚豚设为不受限制", "「应用启动管理」改成手动，三项都打开", "在最近任务里下拉豚豚锁住")
-    PhoneBrand.Vivo -> BrandSteps("「电池」里允许豚豚后台高耗电", "打开豚豚的「自启动」", "在最近任务里下拉豚豚锁住")
-    else -> BrandSteps("电池优化里选「不优化」", "允许豚豚自动启动", "不要在最近任务里把豚豚划掉")
+    PhoneBrand.Xiaomi -> BrandSteps("打开「悬浮通知」「锁屏通知」，息屏也会亮屏提示", "「省电策略」选「无限制」", "打开豚豚的「自启动」", "在最近任务里长按豚豚，点小锁锁住")
+    PhoneBrand.Oppo -> BrandSteps("打开「横幅通知」和「锁屏通知」，息屏也会亮屏提示", "「耗电管理」里打开「允许完全后台行为」", "打开「允许自启动」", "在最近任务里点豚豚右上角的「⋮」，选「锁定」")
+    PhoneBrand.Huawei -> BrandSteps("打开「横幅通知」和「锁屏通知」", "「电池」里把豚豚设为不受限制", "「应用启动管理」改成手动，三项都打开", "在最近任务里下拉豚豚锁住")
+    PhoneBrand.Vivo -> BrandSteps("打开「悬浮通知」和「锁屏通知」", "「电池」里允许豚豚后台高耗电", "打开豚豚的「自启动」", "在最近任务里下拉豚豚锁住")
+    else -> BrandSteps("允许通知弹出和锁屏显示", "电池优化里选「不优化」", "允许豚豚自动启动", "不要在最近任务里把豚豚划掉")
 }
 
 private fun prefs(c: android.content.Context) = c.getSharedPreferences("family-link", android.content.Context.MODE_PRIVATE)
@@ -72,15 +72,20 @@ fun PushSteps() {
     val tick = rememberResumeTick()
     val brand = remember { PhoneBrand.current() }
     val words = remember(brand) { stepsFor(brand) }
-    val notif = remember(tick) { Permissions.notifications(context) }
+    // Xiaomi and OPPO switch off pop-up and lock-screen display for apps not from their store, so being allowed isn't enough.
+    val notif = remember(tick) { Permissions.notifications(context) && prefs(context).getBoolean("notify_visited", false) }
     val battery = remember(tick) { FamilyLink.unrestricted(context) || prefs(context).getBoolean("battery_visited", false) }
     val autostart = remember(tick) { prefs(context).getBoolean("autostart_visited", false) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     Column(Modifier.padding(vertical = 4.dp)) {
-        StepRow(1, "允许通知", "家人的消息才能弹出来", notif) {
-            if (android.os.Build.VERSION.SDK_INT >= 33 && !notif) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            else Permissions.openNotificationSettings(context)
+        StepRow(1, "通知要能弹出来", words.notify, notif) {
+            if (!Permissions.notifications(context) && android.os.Build.VERSION.SDK_INT >= 33) {
+                notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                prefs(context).edit().putBoolean("notify_visited", true).apply()
+                openChatChannel(context)
+            }
         }
         StepRow(2, "不限制豚豚省电", words.battery, battery) {
             prefs(context).edit().putBoolean("battery_visited", true).apply()
@@ -96,6 +101,19 @@ fun PushSteps() {
             modifier = Modifier.padding(start = 56.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
         )
     }
+}
+
+/** The settings of the 家庭群消息 channel itself, where pop-up and lock-screen switches live. */
+private fun openChatChannel(c: android.content.Context) {
+    val ok = android.os.Build.VERSION.SDK_INT >= 26 && runCatching {
+        c.startActivity(
+            android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName)
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, "family-chat")
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }.isSuccess
+    if (!ok) Permissions.openNotificationSettings(c)
 }
 
 @Composable

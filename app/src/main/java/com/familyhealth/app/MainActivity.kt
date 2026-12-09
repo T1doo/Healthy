@@ -326,6 +326,11 @@ private fun App(container: AppContainer, openRoute: androidx.compose.runtime.Mut
                         Box(Modifier.weight(1f)) { com.familyhealth.app.ui.family.ChatPreview(container) }
                     }
                 }
+                composable("mentiondemo/{step}") { back ->
+                    Box(Modifier.fillMaxSize().padding(padding)) {
+                        com.familyhealth.app.ui.family.ChatPreview(container, mention = back.arguments?.getString("step")?.toIntOrNull() ?: 1)
+                    }
+                }
                 composable("pushsheetdemo") {
                     Box(Modifier.fillMaxSize().padding(padding)) { com.familyhealth.app.ui.family.ChatPreview(container) }
                     com.familyhealth.app.ui.settings.PushSetupSheet {}
