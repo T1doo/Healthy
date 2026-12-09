@@ -85,13 +85,15 @@ object AppUpdate {
     fun checkOnLaunch(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (now - prefs.getLong("checked", 0) < CHECK_EVERY && _state.value !is State.Available) return
+        fun snoozed(r: Release) = r.code == prefs.getInt("snoozed_code", 0) && now - prefs.getLong("snoozed_at", 0) < SNOOZE
+        // Checked a little while ago: no network call, just bring back a card that is not snoozed.
+        if (now - prefs.getLong("checked", 0) < CHECK_EVERY) {
+            (_state.value as? State.Available)?.release?.let { if (!snoozed(it)) _prompt.value = true }
+            return
+        }
         scope.launch {
             val found = check(context) ?: return@launch
-            val snoozedCode = prefs.getInt("snoozed_code", 0)
-            val snoozedAt = prefs.getLong("snoozed_at", 0)
-            if (found.code == snoozedCode && now - snoozedAt < SNOOZE) return@launch
-            _prompt.value = true
+            if (!snoozed(found)) _prompt.value = true
         }
     }
 
