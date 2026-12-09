@@ -236,6 +236,7 @@ fun TodayScreen(
                     onBell = { bellFor = it.habit },
                     onManage = onOpenHabits,
                     modifier = Modifier.appear(4),
+                    onReorder = { ids -> scope.launch { container.plan.reorderHabits(ids) } },
                 )
             }
             item(key = "agenda") {
@@ -440,7 +441,9 @@ private fun TasksCard(
     onBell: (TaskState) -> Unit,
     onManage: () -> Unit,
     modifier: Modifier,
+    onReorder: (List<String>) -> Unit = {},
 ) {
+    val context = LocalContext.current
     Card(modifier) {
         CardTitle("打卡", "管理", onManage)
         if (tasks.isEmpty()) {
@@ -478,24 +481,50 @@ private fun TasksCard(
                 Spacer(Modifier.width(8.dp))
                 Text("${list.count { it.done }}/${list.size}", style = Type.Tiny)
             }
-            list.forEach { t ->
-                key(t.habit.id) {
-                    TaskRow(t, isNext = t.habit.id == nextId, showTime = anyTime, onCircle = { onCircle(t) }, onOpen = { onOpen(t) }, onBell = { onBell(t) })
-                }
+            // Long-press a row and drag it to change the order; it stays in its part of the day.
+            com.familyhealth.app.ui.components.ReorderColumn(
+                items = list,
+                key = { it.habit.id },
+                onReorder = { moved ->
+                    context.getSharedPreferences("today_ui", android.content.Context.MODE_PRIVATE).edit().putBoolean("reordered", true).apply()
+                    onReorder(moved.map { it.habit.id })
+                },
+            ) { t, lifted ->
+                TaskRow(
+                    t, isNext = t.habit.id == nextId, showTime = anyTime, lifted = lifted,
+                    onCircle = { onCircle(t) },
+                    onOpen = { if (!justDropped()) onOpen(t) },
+                    onBell = { if (!justDropped()) onBell(t) },
+                )
             }
+        }
+        // Until the first drag, tell people the rows can be moved.
+        val prefs = remember { context.getSharedPreferences("today_ui", android.content.Context.MODE_PRIVATE) }
+        var hint by remember { mutableStateOf(!prefs.getBoolean("reordered", false)) }
+        LaunchedEffect(tasks.map { it.habit.sort }) {
+            if (prefs.getBoolean("reordered", false)) hint = false
+        }
+        AnimatedVisibility(hint && tasks.size > 1) {
+            Text(
+                "长按一项上下拖动，可以调整顺序",
+                style = Type.Tiny.copy(color = Palette.Faint),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            )
         }
         Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun TaskRow(t: TaskState, isNext: Boolean, showTime: Boolean, onCircle: () -> Unit, onOpen: () -> Unit, onBell: () -> Unit) {
+private fun TaskRow(t: TaskState, isNext: Boolean, showTime: Boolean, lifted: Boolean = false, onCircle: () -> Unit, onOpen: () -> Unit, onBell: () -> Unit) {
     val h = t.habit
-    val rowBg by animateColorAsState(if (isNext) Color(0xFFFAFAFB) else Color.White, label = "row")
+    val rowBg by animateColorAsState(if (isNext && !lifted) Color(0xFFFAFAFB) else Color.White, label = "row")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(if (lifted) 14.dp else 0.dp))
             .background(rowBg)
             .pressable(pressedScale = 0.98f, onClick = onOpen)
             .padding(start = 16.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),

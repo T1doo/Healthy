@@ -103,4 +103,40 @@ tap "加油"; sleep 1.4
 tap "抱抱"; sleep 1.6
 cut 6-cheer
 
+# 7. Reorder check-ins: long-press a row on 今天, drag it down two places, let go; then in 管理.
+center() {  # prints the centre of the first element whose text is exactly $1
+  adb exec-out uiautomator dump /dev/tty 2>/dev/null > /tmp/ui.xml
+  python3 - "$1" <<'PY'
+import re, sys
+want = sys.argv[1]
+xml = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    t = re.search(r' text="([^"]*)"', n); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+    if t and b and t.group(1) == want:
+        x1, y1, x2, y2 = map(int, b.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+}
+longdrag() {  # long-press at ($1,$2), then slide to y=$3 and let go
+  adb shell input motionevent DOWN "$1" "$2"; sleep 0.9
+  local step=24; [ "$3" -lt "$2" ] && step=-24
+  for y in $(seq "$2" "$step" "$3"); do adb shell input motionevent MOVE "$1" "$y"; done
+  sleep 0.3; adb shell input motionevent UP "$1" "$3"
+}
+restart
+adb shell input swipe 540 1700 540 900 400; sleep 1.5
+rec
+read X Y < <(center "起床"); read X2 Y2 < <(center "早饭")
+if [ -n "$Y" ] && [ -n "$Y2" ]; then longdrag 500 "$Y" $((Y + (Y2 - Y) * 2 + 20)); fi
+sleep 1.6
+read X Y < <(center "心情")
+[ -n "$Y" ] && longdrag 500 "$Y" $((Y - 330))
+sleep 1.6
+cut 7-reorder-today
+restart habits
+rec
+read X Y < <(center "洗漱"); [ -n "$Y" ] && longdrag 500 "$Y" $((Y + 420))
+sleep 1.6
+cut 8-reorder-manage
+
 ls -la shots/motion

@@ -188,6 +188,10 @@ interface HabitDao {
     @Query("DELETE FROM habits")
     suspend fun clear()
 
+    /** Writes many rows in one transaction, so a reorder shows up at once. */
+    @Upsert
+    suspend fun upsertAll(habits: List<Habit>)
+
     @Query("SELECT COALESCE(MAX(sort), 0) FROM habits")
     suspend fun maxSort(): Int
 }
@@ -261,6 +265,26 @@ class PlanRepository(private val habits: HabitDao, private val entries: EntryDao
     suspend fun saveHabit(h: Habit) {
         val edited = h.copy(dirty = true, updatedAt = System.currentTimeMillis())
         habits.upsert(if (h.sort == 0 && !h.builtIn) edited.copy(sort = habits.maxSort() + 1) else edited)
+    }
+    /**
+     * Puts the items [ids] in this order, keeping every other item where it is: the listed
+     * items trade the places they already hold. Changed rows sync like any other edit.
+     */
+    suspend fun reorderHabits(ids: List<String>) {
+        val all = habits.all()
+        val byId = all.associateBy { it.id }
+        val moved = ids.mapNotNull { byId[it] }
+        val wanted = moved.map { it.id }.toSet()
+        var k = 0
+        val result = all.map { h -> if (h.id in wanted) moved[k++] else h }
+        renumber(result)
+    }
+
+    /** Numbers [ordered] 1, 2, 3 … and saves the rows whose number changed. */
+    suspend fun renumber(ordered: List<Habit>) {
+        val now = System.currentTimeMillis()
+        val changed = ordered.mapIndexedNotNull { i, h -> if (h.sort != i + 1) h.copy(sort = i + 1, dirty = true, updatedAt = now) else null }
+        if (changed.isNotEmpty()) habits.upsertAll(changed)
     }
     suspend fun deleteHabit(id: String) { habits.bury(id); habits.delete(id) }
     suspend fun setHabitEnabled(id: String, on: Boolean) = habits.setEnabled(id, on)
