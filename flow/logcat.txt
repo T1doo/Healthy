@@ -1,0 +1,680 @@
+--------- beginning of main
+12-10 11:48:53.053 13105 13105 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+--------- beginning of kernel
+12-10 11:48:53.344     0     0 I servicemanager: Caller(pid=13105,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-10 11:48:53.239   151   151 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-10 11:48:53.239 13105 13106 I Gralloc4: mapper 4.x is not supported
+12-10 11:48:53.315 13013 13039 D EGL_emulation: app_time_stats: avg=205.71ms min=38.33ms max=338.57ms count=5
+12-10 11:48:53.417 13013 13039 D EGL_emulation: app_time_stats: avg=202.39ms min=149.92ms max=283.59ms count=5
+12-10 11:48:54.318 13013 13039 D EGL_emulation: app_time_stats: avg=200.46ms min=178.15ms max=216.83ms count=5
+12-10 11:48:54.598 13013 13039 D EGL_emulation: app_time_stats: avg=196.72ms min=151.43ms max=243.30ms count=6
+12-10 11:48:55.332 13013 13039 D EGL_emulation: app_time_stats: avg=202.81ms min=145.40ms max=275.09ms count=5
+12-10 11:48:55.609 13013 13039 D EGL_emulation: app_time_stats: avg=201.68ms min=152.92ms max=281.98ms count=5
+--------- beginning of system
+12-10 11:48:55.669   561   583 D AutofillManagerService: onBackKeyPressed()
+12-10 11:48:56.364 13013 13013 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=androidx.compose.material3.ModalBottomSheetDialogLayout$Api34Impl$createBackCallback$1@97747e6
+12-10 11:48:56.366   561   579 D CoreBackPreview: Window{3731234 u0 com.familyhealth.app/com.familyhealth.app.MainActivity}: Setting back callback null
+12-10 11:48:56.447   561   579 W InputManager-JNI: Input channel object '3731234 com.familyhealth.app/com.familyhealth.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-10 11:48:56.637 13013 13039 D EGL_emulation: app_time_stats: avg=202.08ms min=66.12ms max=316.71ms count=5
+12-10 11:48:56.718   561   585 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-10 11:48:56.824   561   686 I ImeTracker: com.familyhealth.app:222820e6: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-10 11:48:56.914   561   686 I ImeTracker: com.familyhealth.app:222820e6: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 11:48:56.927  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-10 11:48:56.927  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-10 11:48:56.929  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.familyhealth.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-10 11:48:56.929  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-10 11:48:56.929  1337  1337 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-10 11:48:56.930   561  1763 W PackageConfigPersister: App-specific configuration not found for packageName: com.familyhealth.app and userId: 0
+12-10 11:48:57.567   561   583 D AutofillManagerService: onBackKeyPressed()
+12-10 11:48:57.639 13013 13039 D EGL_emulation: app_time_stats: avg=96.72ms min=60.18ms max=180.04ms count=10
+12-10 11:48:57.792 13013 13039 D EGL_emulation: app_time_stats: avg=8166.54ms min=8166.54ms max=8166.54ms count=1
+12-10 11:48:58.047 13013 13013 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=androidx.compose.material3.ModalBottomSheetDialogLayout$Api34Impl$createBackCallback$1@1224fa4
+12-10 11:48:58.054   561   579 D CoreBackPreview: Window{1e63672 u0 com.familyhealth.app/com.familyhealth.app.MainActivity}: Setting back callback null
+12-10 11:48:58.080   561   579 W InputManager-JNI: Input channel object '1e63672 com.familyhealth.app/com.familyhealth.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-10 11:48:58.145   561   585 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-10 11:48:58.449   561   686 I ImeTracker: com.familyhealth.app:ac33ba4a: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-10 11:48:58.449   561   686 I ImeTracker: com.familyhealth.app:ac33ba4a: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 11:48:58.452  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-10 11:48:58.452  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-10 11:48:58.452  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.familyhealth.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-10 11:48:58.452  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-10 11:48:58.452  1337  1337 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-10 11:48:58.453   561   579 W PackageConfigPersister: App-specific configuration not found for packageName: com.familyhealth.app and userId: 0
+12-10 11:48:58.675 13013 13039 D EGL_emulation: app_time_stats: avg=100.71ms min=59.79ms max=162.18ms count=10
+12-10 11:48:59.272   561  1763 I ActivityManager: Force stopping com.familyhealth.app appid=10209 user=0: from pid 13119
+12-10 11:48:59.275   561   583 D DisplayManagerService: Drop pending events for gone uid 10209
+12-10 11:48:59.280   561  1763 D CompatChangeReporter: Compat change id reported: 151861875; UID 10209; state: ENABLED
+12-10 11:48:59.280   561  1763 I ActivityManager: Killing 13013:com.familyhealth.app/u0a209 (adj 0): stop com.familyhealth.app due to from pid 13119
+12-10 11:48:59.281   561  1763 W ActivityTaskManager: Force removing ActivityRecord{7d3d5b5 u0 com.familyhealth.app/.MainActivity t75 f}}: app died, no saved state
+12-10 11:48:59.281   913   960 V WindowManagerShell: Transition requested (#139): android.os.BinderProxy@2c5101 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=75 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.familyhealth.app/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} numActivities=0 lastActiveTime=1466235 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@b52fba6} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 139 }
+12-10 11:48:59.294   561  1743 I AppWidgetServiceImpl: startListening() 0
+12-10 11:48:59.295  1192  1192 D StatsLog: LAUNCHER_ONRESUME
+12-10 11:48:59.296  1192  1229 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=workspace/0/[-1,-1]/[1,1]
+12-10 11:48:59.296  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:48:59.296  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:48:59.296  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:48:59.296  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:48:59.296  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:48:59.297  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:48:59.297  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-10 11:48:59.297   561   835 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 11:48:59.298  1192  1192 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+12-10 11:48:59.300   913   960 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=true, height=552
+12-10 11:48:59.300   561   835 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 11:48:59.300   561   835 D InetDiagMessage: Destroyed live tcp sockets for uids={10209} in 22ms
+12-10 11:48:59.301   561   835 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 11:48:59.301   561   835 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 11:48:59.301   561   835 D InetDiagMessage: Destroyed live tcp sockets for uids={20209} in 1ms
+12-10 11:48:59.302   362   362 I netd    : tetherGetStats() -> {[]} <0.43ms>
+12-10 11:48:59.307   561  1538 W AppSearchIcing: icing-search-engine.cc:321: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: AppSearch 0-state cache not available, fallback to AGA
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: java.util.concurrent.CompletionException: java.util.NoSuchElementException: No value present
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at java.util.concurrent.CompletableFuture.encodeThrowable(CompletableFuture.java:308)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at java.util.concurrent.CompletableFuture.completeThrowable(CompletableFuture.java:323)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:684)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at java.util.concurrent.CompletableFuture.postComplete(CompletableFuture.java:486)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at java.util.concurrent.CompletableFuture.completeExceptionally(CompletableFuture.java:2138)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at com.google.android.apps.nexuslauncher.allapps.E0.onResult(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:67)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.app.appsearch.SearchSessionUtil$1.lambda$onResult$0(go/retraceme 64eee9e9f568ff45978879ad2ff83146f2618ee8a88278736fbdf5fae931976e:144)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.app.appsearch.SearchSessionUtil$1.$r8$lambda$CEk3q8sDAQVhU3rQwVueB8FAj_M(go/retraceme 64eee9e9f568ff45978879ad2ff83146f2618ee8a88278736fbdf5fae931976e:1)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.app.appsearch.SearchSessionUtil$1$$ExternalSyntheticLambda0.run(go/retraceme 64eee9e9f568ff45978879ad2ff83146f2618ee8a88278736fbdf5fae931976e:22)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.os.Looper.loop(Looper.java:317)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: Caused by: java.util.NoSuchElementException: No value present
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at java.util.Optional.get(Optional.java:143)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	at com.google.android.apps.nexuslauncher.allapps.E0.onResult(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:28)
+12-10 11:48:59.307  1192  2634 D OneSearchSuggestProvider: 	... 8 more
+12-10 11:48:59.312   432   432 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-10 11:48:59.319   561   586 W ActivityTaskManager: Unable to send transaction to client proc com.familyhealth.app: no app thread
+12-10 11:48:59.322  1192  1192 D BaseDepthController: setSurface:
+12-10 11:48:59.322  1192  1192 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-10 11:48:59.322  1192  1192 D BaseDepthController: 	mSurface: Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity)/@0x1b4c5be
+12-10 11:48:59.322   561  1763 I AppsFilter: interaction: PackageSetting{b5bbc71 com.android.microdroid.empty_payload/10202} -> PackageSetting{7d91cc7 com.familyhealth.app/10209} BLOCKED
+12-10 11:48:59.322  1192  2634 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=i1{delegate=f{logId=261, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=l2.Z@f335859
+12-10 11:48:59.340   561  1191 I ImeTracker: com.familyhealth.app:792627e5: onRequestHide at ORIGIN_SERVER reason HIDE_REMOVE_CLIENT fromUser false
+12-10 11:48:59.340   561  1756 I WindowManager: WIN DEATH: Window{67f3914 u0 com.familyhealth.app/com.familyhealth.app.MainActivity}
+12-10 11:48:59.341   561  1756 W InputManager-JNI: Input channel object '67f3914 com.familyhealth.app/com.familyhealth.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-10 11:48:59.344   561  1191 I ImeTracker: com.familyhealth.app:792627e5: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 11:48:59.359  1192  1192 D SsBaseTemplateCard: No text view can be set up
+12-10 11:48:59.359  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:48:59.359  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:48:59.359  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:48:59.359  1192  1192 I SsBaseTemplateCard: Secondary card pane is null
+12-10 11:48:59.360  1192  1192 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=9, baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity }
+12-10 11:48:59.365   561   579 D ActivityManager: sync unfroze 1657 com.google.android.googlequicksearchbox:search for 6
+12-10 11:48:59.377   561  1780 V ActivityManager: Got obituary of 13013:com.familyhealth.app
+12-10 11:48:59.379   441   441 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-10 11:48:59.381   561   862 I AppWidgetServiceImpl: Received broadcast: android.intent.action.PACKAGE_RESTARTED on user 0
+12-10 11:48:59.381   561   862 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10209 package com.familyhealth.app isStopped true
+12-10 11:48:59.384   913   960 W Looper  : Slow delivery took 45ms wmshell.main h=android.os.Handler c=null m=12
+12-10 11:48:59.386   363   363 I Zygote  : Process 13013 exited due to signal 9 (Killed)
+12-10 11:48:59.391  1088  1088 D CarrierSvcBindHelper: onHandleForceStop: [com.familyhealth.app]
+12-10 11:48:59.400   913  2061 V WindowManagerShell: onTransitionReady(transaction=2409476659682)
+12-10 11:48:59.408   913   960 V WindowManagerShell: onTransitionReady (#139) android.os.BinderProxy@2c5101: {id=139 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@c9d3d83} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=8)/@0x365e9e7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@e034b00} m=CLOSE f=NONE leash=Surface(name=Task=75)/@0xf532994 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{a3c0952 token=android.os.Binder@af799dd})/@0x98bfc3d sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-10 11:48:59.408   913   960 V WindowManagerShell: Playing animation for (#139) android.os.BinderProxy@2c5101@0
+12-10 11:48:59.409   913   960 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@b206b32
+12-10 11:48:59.409   913   960 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@8231083
+12-10 11:48:59.410   913   960 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@e482200
+12-10 11:48:59.410   913   960 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@b12aa39
+12-10 11:48:59.410   913   960 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@7e6087e
+12-10 11:48:59.410   913   960 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-10 11:48:59.410   913   960 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@2fc31df
+12-10 11:48:59.410   913   960 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@e0d5e2c
+12-10 11:48:59.410   913   960 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=139 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@c9d3d83} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=8)/@0x365e9e7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@e034b00} m=CLOSE f=NONE leash=Surface(name=Task=75)/@0xf532994 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{a3c0952 token=android.os.Binder@af799dd})/@0x98bfc3d sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-10 11:48:59.410   913   960 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@192dca2, appThread = android.app.IApplicationThread$Stub$Proxy@20d7d33, debugName = OverlaySwipeBack }}
+12-10 11:48:59.410   913   960 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@45608f0, appThread = android.app.IApplicationThread$Stub$Proxy@8fb1e69, debugName = LauncherToDream }}
+12-10 11:48:59.411   913   960 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@46620ee, appThread = android.app.IApplicationThread$Stub$Proxy@398b98f, debugName = QuickstepLaunchHome }}
+12-10 11:48:59.415   561   596 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_10209/pid_13013
+12-10 11:48:59.431   913   960 D RemoteTransitionHandler: Found filterPair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@46620ee, appThread = android.app.IApplicationThread$Stub$Proxy@398b98f, debugName = QuickstepLaunchHome }}
+12-10 11:48:59.431   913   960 V WindowManagerShell:  Delegate animation for (#139) to RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@46620ee, appThread = android.app.IApplicationThread$Stub$Proxy@398b98f, debugName = QuickstepLaunchHome }
+12-10 11:48:59.434  1192  1192 D StateManager: createAtomicAnimation - fromState: Background, toState: Normal, partial trace:
+12-10 11:48:59.434  1192  1192 D StateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.prepareToAnimate(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:22)
+12-10 11:48:59.434  1192  1192 D StateManager: 	at com.android.quickstep.util.WorkspaceRevealAnim.<init>(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:11)
+12-10 11:48:59.434  1192  1192 D StateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:735)
+12-10 11:48:59.457   561   582 V WindowManager: Sent Transition (#139) createdAt=12-10 11:48:59.281 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=75 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.familyhealth.app/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} numActivities=0 lastActiveTime=1466235 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{f7e024c Task{f4d544a #75 type=standard A=10209:com.familyhealth.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 139 }
+12-10 11:48:59.457   561   582 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-10 11:48:59.457   561   582 V WindowManager:     info={id=139 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-10 11:48:59.457   561   582 V WindowManager:         {WCT{RemoteToken{dc3b654 Task{3cf92c #8 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=8)/@0xb05c7a8 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-10 11:48:59.457   561   582 V WindowManager:         {WCT{RemoteToken{f7e024c Task{f4d544a #75 type=standard A=10209:com.familyhealth.app}}} m=CLOSE f=NONE leash=Surface(name=Task=75)/@0xd67c79e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-10 11:48:59.457   561   582 V WindowManager:         {null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{a3c0952 token=android.os.Binder@af799dd})/@0xf6ab284 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}
+12-10 11:48:59.457   561   582 V WindowManager:     ]}
+12-10 11:48:59.466  1088  1088 D CarrierSvcBindHelper: No carrier app for: 0
+12-10 11:48:59.476  1657  1657 I A       : (REDACTED) Created gRPC endpoint for service %s
+12-10 11:48:59.478   561  1763 W ProcessStats: Tracking association SourceState{b793f78 com.google.android.apps.nexuslauncher/10179 BTop #9383} whose proc state 2 is better than process ProcessState{f2015b6 com.google.android.googlequicksearchbox:search/10144 pkg=com.google.android.googlequicksearchbox} proc state 14 (8 skipped)
+12-10 11:48:59.481   561  1204 W UserManagerService: Requested status bar icon for non-badged user 0
+12-10 11:48:59.481   913   960 V WindowManagerShell:  animated by com.android.wm.shell.transition.RemoteTransitionHandler@e0d5e2c
+12-10 11:48:59.489   913   960 W Looper  : Drained
+12-10 11:48:59.489   913   960 W Looper  : Slow dispatch took 82ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda0@453d97e m=0
+12-10 11:48:59.534   561   585 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-10 11:48:59.534   561   585 W ActivityManager: setHasOverlayUi called on unknown pid: 13013
+12-10 11:48:59.536  1192  1736 D EGL_emulation: app_time_stats: avg=1824.86ms min=1.99ms max=12505.42ms count=7
+12-10 11:48:59.539   561  1756 W ActivityTaskManager: callingPackage for (uid=2000, pid=13126) has no WPC
+12-10 11:48:59.543   561  1756 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE
+12-10 11:48:59.543   561  1756 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE
+12-10 11:48:59.543   561  1756 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE
+12-10 11:48:59.543   561  1756 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10209, packageName = null, attributionTag = null, token = android.os.Binder@78a1ce4, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 11:48:59.544   561  1756 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES
+12-10 11:48:59.544   561  1756 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE
+12-10 11:48:59.546   406   417 I RanchuHwc: logCompositionFallbackIfChanged: layer 292 CompositionType fallback from 2 to 1
+12-10 11:48:59.546   406   417 I RanchuHwc: logCompositionFallbackIfChanged: layer 291 CompositionType fallback from 2 to 1
+12-10 11:48:59.549   561  1756 V SplashScreenExceptionList: SplashScreen checking exception for package com.familyhealth.app (target sdk:35) -> false
+12-10 11:48:59.600   561   652 D CompatChangeReporter: Compat change id reported: 309578419; UID 10209; state: ENABLED
+12-10 11:48:59.705   561   614 W system_server: Long monitor contention with owner binder:561_14 (1756) at void com.android.server.power.PowerManagerService.acquireWakeLockInternal(android.os.IBinder, int, int, java.lang.String, java.lang.String, android.os.WorkSource, java.lang.String, int, int, android.os.IWakeLockCallback)(PowerManagerService.java:1681) waiters=0 in void com.android.server.power.PowerManagerService.handleSandman(int) for 153ms
+12-10 11:48:59.777   561  1756 I ActivityTaskManager: Add Task{f4d544a #75 type=standard A=10209:com.familyhealth.app} to hidden list because adding Task{6fcc5b7 #76 type=standard A=10209:com.familyhealth.app}
+12-10 11:48:59.782   913   960 V WindowManagerShell: Transition requested (#140): android.os.BinderProxy@8671ad7 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=76 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.familyhealth.app/.MainActivity } baseActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} topActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} numActivities=1 lastActiveTime=1496464 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@75e1fc4} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{6596ead com.familyhealth.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 140 }
+12-10 11:48:59.789   561  1756 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.familyhealth.app/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-10 11:48:59.803   561   585 W system_server: Long monitor contention with owner binder:561_14 (1756) at void java.lang.Object.wait(long, int)(Object.java:-2) waiters=0 in void com.android.server.wm.RootWindowContainer$RankTaskLayersRunnable.run() for 255ms
+12-10 11:48:59.807   913  1018 D SplashScreenView: Build android.window.SplashScreenView{e988d73 V.E...... ......ID 0,0-0,0}
+12-10 11:48:59.807   913  1018 D SplashScreenView: Icon: view: android.widget.ImageView{bff7430 V.ED..... ......I. 0,0-0,0 #1020504 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@e4b48a9 size: 440
+12-10 11:48:59.807   913  1018 D SplashScreenView: Branding: view: android.view.View{1e79e2e G.ED..... ......I. 0,0-0,0 #1020503 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-10 11:48:59.813  1657  2003 I A       : NGA enabled in interactor.
+12-10 11:48:59.814  1657  2003 I A       : (REDACTED) Nga state changed to %s
+12-10 11:48:59.814  1657  2003 I A       : (REDACTED) isTngActive=%s
+12-10 11:48:59.814  1657  2003 I A       : NGA enabled in interactor.
+12-10 11:48:59.814  1657  2003 I A       : NGA enabled in interactor.
+12-10 11:48:59.844   561   586 W system_server: Long monitor contention with owner binder:561_14 (1756) at void java.lang.Object.wait(long, int)(Object.java:-2) waiters=1 in void com.android.server.wm.WindowAnimator.lambda$new$1(long) for 265ms
+12-10 11:48:59.845   913  1050 D EGL_emulation: app_time_stats: avg=10413.25ms min=60.65ms max=31032.19ms count=3
+12-10 11:48:59.850   561   585 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10209, packageName = null, attributionTag = null, token = android.os.Binder@78a1ce4, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 11:48:59.860   913   960 W Looper  : Slow dispatch took 79ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.Transitions$TransitionPlayerImpl$$ExternalSyntheticLambda1@466c665 m=0
+12-10 11:48:59.861   561   686 W system_server: Long monitor contention with owner binder:561_14 (1756) at void java.lang.Object.wait(long, int)(Object.java:-2) waiters=2 in int com.android.server.wm.WindowManagerService$LocalService.hasInputMethodClientFocus(android.os.IBinder, int, int, int) for 236ms
+12-10 11:48:59.861   561   686 I ImeTracker: com.google.android.apps.nexuslauncher:5ff0d8a: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-10 11:48:59.861   561   686 I ImeTracker: com.google.android.apps.nexuslauncher:5ff0d8a: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 11:48:59.867  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-10 11:48:59.872  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-10 11:48:59.872  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.apps.nexuslauncher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-10 11:48:59.873  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-10 11:48:59.874   913   960 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#139) android.os.BinderProxy@2c5101@0
+12-10 11:48:59.874  1337  1337 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-10 11:48:59.875   561   582 V WindowManager: Finish Transition (#139): created at 12-10 11:48:59.281 collect-started=0.032ms request-sent=0.134ms started=18.661ms ready=116.149ms sent=118.182ms finished=593.945ms
+12-10 11:49:00.028     0     0 I binder  : 652:561 cannot find target node
+12-10 11:49:00.029     0     0 I binder  : 561:652 transaction async to 0:0 failed 907443/29189/-22, size 64-0 line 3344
+12-10 11:48:59.878   561   579 W PackageConfigPersister: App-specific configuration not found for packageName: com.google.android.apps.nexuslauncher and userId: 0
+12-10 11:48:59.910  1337  1337 W NotificationCenter: NotificationCenter$ListenerData.notifyOnExecutor():672 Heavy notify work detected on UI thread: |kga->jjc| takes 31ms
+12-10 11:48:59.912   561   595 W ActivityManager: Slow operation: 62ms so far, now at startProcess: asking zygote to start proc
+12-10 11:48:59.947  1499 10173 I A       : Initializing all components
+12-10 11:48:59.950  1499  1969 I A       : (REDACTED) onIsEnabledChanged, isEnabled: %s
+12-10 11:48:59.950  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 I A       : (REDACTED) Setting session to type: %s
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 I A       : (REDACTED) setNavBarVisible: %s
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.951  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:48:59.952  1499  1969 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:48:59.952  1499  1969 I A       : (REDACTED) State changed: %s => %s by %s and %s with %s
+12-10 11:48:59.952  1499  1969 I A       : (REDACTED) Recognizer choice: (recognizer_type: %s, recognizer_mode: %s, choice_reason: %s)
+12-10 11:48:59.963  1499  1969 I A       : (REDACTED) onActiveStateChangeEvent: %s => %s
+12-10 11:48:59.965  1499  1969 I A       : (REDACTED) #onActiveStateChangeEvent, newState: %s, previousState: %s.
+12-10 11:48:59.977  1499  2099 I NgaEntryPointEventSendr: setupConnection
+12-10 11:48:59.986   363   363 D Zygote  : Forked child process 13133
+12-10 11:48:59.989   561   652 E IPCThreadState: Binder transaction failure. id: 907443, BR_*: 29189, error: -22 (Invalid argument)
+12-10 11:48:59.989   561   652 W ActivityManager: pid 561 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-10 11:48:59.990   561   652 W WindowManager: Exception thrown during dispatchAppVisibility Window{67f3914 u0 com.familyhealth.app/com.familyhealth.app.MainActivity EXITING}
+12-10 11:48:59.990   561   652 W WindowManager: android.os.DeadObjectException
+12-10 11:48:59.990   561   652 W WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-10 11:48:59.990   561   652 W WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:586)
+12-10 11:48:59.990   561   652 W WindowManager: 	at android.view.IWindow$Stub$Proxy.dispatchAppVisibility(IWindow.java:553)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.WindowState.sendAppVisibilityToClients(WindowState.java:3253)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.WindowContainer.sendAppVisibilityToClients(WindowContainer.java:1289)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.WindowToken.setClientVisible(WindowToken.java:403)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.ActivityRecord.setClientVisible(ActivityRecord.java:7166)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.ActivityRecord.postApplyAnimation(ActivityRecord.java:5881)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.ActivityRecord.commitVisibility(ActivityRecord.java:5823)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.Transition.finishTransition(Transition.java:1286)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.TransitionController.finishTransition(TransitionController.java:937)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.WindowOrganizerController.finishTransition(WindowOrganizerController.java:494)
+12-10 11:48:59.990   561   652 W WindowManager: 	at android.window.IWindowOrganizerController$Stub.onTransact(IWindowOrganizerController.java:289)
+12-10 11:48:59.990   561   652 W WindowManager: 	at com.android.server.wm.WindowOrganizerController.onTransact(WindowOrganizerController.java:204)
+12-10 11:48:59.990   561   652 W WindowManager: 	at android.os.Binder.execTransactInternal(Binder.java:1505)
+12-10 11:48:59.990   561   652 W WindowManager: 	at android.os.Binder.execTransact(Binder.java:1444)
+12-10 11:48:59.990   561   652 W Process : Unable to open /proc/13013/status
+12-10 11:48:59.994   561   595 W ActivityManager: Slow operation: 143ms so far, now at startProcess: returned from zygote!
+12-10 11:48:59.994   561   595 W ActivityManager: Slow operation: 144ms so far, now at startProcess: done updating battery stats
+12-10 11:48:59.994   561   595 W ActivityManager: Slow operation: 144ms so far, now at startProcess: building log message
+12-10 11:48:59.994   561   595 I ActivityManager: Start proc 13133:com.familyhealth.app/u0a209 for next-top-activity {com.familyhealth.app/com.familyhealth.app.MainActivity}
+12-10 11:48:59.994   561   595 W ActivityManager: Slow operation: 144ms so far, now at startProcess: starting to update pids map
+12-10 11:49:00.013 13133 13133 I amilyhealth.app: Late-enabling -Xcheck:jni
+12-10 11:49:00.029   913   960 V WindowManagerShell: Track 0 became idle
+12-10 11:49:00.029   913   960 W Looper  : Slow dispatch took 155ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.RemoteTransitionHandler$1$$ExternalSyntheticLambda0@7536f3a m=0
+12-10 11:49:00.044  1192  1192 W SplitSelectStateCtor: Missing session instanceIds
+12-10 11:49:00.045  1499  1969 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:49:00.045  1192  1192 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-10 11:49:00.048 13133 13133 I amilyhealth.app: Using CollectorTypeCMC GC.
+12-10 11:49:00.050   561  1204 I AppsFilter: interaction: PackageSetting{b5bbc71 com.android.microdroid.empty_payload/10202} -> PackageSetting{c67d3f2 com.familyhealth.app/10209} BLOCKED
+12-10 11:49:00.050   561   595 W ActivityManager: Slow operation: 200ms so far, now at startProcess: done updating pids map
+12-10 11:49:00.053  1192  1192 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=76, baseIntent=Intent { flg=0x10000000 cmp=com.familyhealth.app/.MainActivity }
+12-10 11:49:00.058 13133 13133 W amilyhealth.app: Unexpected CPU variant for x86: x86_64.
+12-10 11:49:00.058 13133 13133 W amilyhealth.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-10 11:49:00.067   561   862 I AppWidgetServiceImpl: Received broadcast: android.intent.action.PACKAGE_UNSTOPPED on user 0
+12-10 11:49:00.067   561   862 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10209 package com.familyhealth.app isStopped false
+12-10 11:49:00.067  1499  2099 I NgaEntryPointEventSendr: (REDACTED) State changed: %s => %s
+12-10 11:49:00.067  1499  2099 I NgaEntryPointEventSendr: onServiceConnected
+12-10 11:49:00.075   441   449 I adbd    : jdwp connection from 13133
+12-10 11:49:00.085  1657  2507 I A       : Calling beginBinderSession().
+12-10 11:49:00.113  1499  1969 I A       : Initialize
+12-10 11:49:00.116  1192  1192 I TopTaskTracker: onTaskRemoved: taskId=75
+12-10 11:49:00.117  1192  1192 I TopTaskTracker: onTaskRemoved: taskId=75
+12-10 11:49:00.128   913   960 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=false, height=552
+12-10 11:49:00.129  1657  2507 I A       : beginBinderSession(): calling binder
+12-10 11:49:00.129  1499  1969 I A       : (REDACTED) stopListening(%s, %s)
+12-10 11:49:00.140  1499  2099 I NgaEntryPointEventSendr: (REDACTED) State changed: %s => %s
+12-10 11:49:00.163  1499  1969 I INV.SystemUI: showGestureNav
+12-10 11:49:00.170  1499  1969 I INV.SystemUI: (REDACTED) setUiHints(hints = %s)
+12-10 11:49:00.182  1499  2099 I A       : Ignoring as prefetch was recently called
+12-10 11:49:00.183   561   579 W UserManagerService: Requested status bar icon for non-badged user 0
+12-10 11:49:00.192 13133 13133 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 11:49:00.194   561   653 W UserManagerService: Requested status bar icon for non-badged user 0
+12-10 11:49:00.202  1499  2099 I INV.SystemUI: setUiHints: finished successfully
+12-10 11:49:00.227  1499  2099 I A       : Successfully initialized all components
+12-10 11:49:00.350   362   362 I netd    : tetherGetStats() -> {[]} <0.35ms>
+12-10 11:49:00.445  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:00.446  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:00.446  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:00.446  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:00.446  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:00.446  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:00.446  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:00.446  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:00.446  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:00.446  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:00.446  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:00.446  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:00.446  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-10 11:49:00.446  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-10 11:49:00.448   913   913 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-10 11:49:00.455 13133 13133 W ziparchive: Unable to open '/data/app/~~Lqgga8DFLRMD71m8n68WJw==/com.familyhealth.app-gwgcPiJx4nR-tnAUwrtslA==/base.dm': No such file or directory
+12-10 11:49:00.455 13133 13133 W ziparchive: Unable to open '/data/app/~~Lqgga8DFLRMD71m8n68WJw==/com.familyhealth.app-gwgcPiJx4nR-tnAUwrtslA==/base.dm': No such file or directory
+12-10 11:49:00.496  1499  1969 I A       : (REDACTED) on opa visibility changed %s
+12-10 11:49:00.636  1657  2149 W A       : (REDACTED) Queue length for executor %s is now %d. Perhaps some tasks are too long, or the pool is too small.
+12-10 11:49:00.642  1657  2650 I MicroDetectionState: (REDACTED) Updating hotword opa ineligibility to %b
+12-10 11:49:00.644  1499  1969 I A       : (REDACTED) on opa visibility changed %s
+12-10 11:49:00.644  1192  1736 D EGL_emulation: app_time_stats: avg=175.15ms min=51.47ms max=383.96ms count=7
+12-10 11:49:00.646  1657  2650 I A       : getLocaleToModelSpecsMap
+12-10 11:49:00.649  1657  2650 I A       : Fetching latest config from MDD...
+12-10 11:49:00.649  1657  2650 I A       : (REDACTED) Found map of size: %d
+12-10 11:49:00.658  1192  1192 D SearchTargetUtil: query= size=15
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=real madrid arsenal champions league,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=real madrid arsenal champions league searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 58da6fb4-aefe-42c6-8060-196109ba98be
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=trader joe's italian pastry,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=trader joe's italian pastry searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 63b5fa99-3646-4958-8751-b53779e5775a
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=tornado warning,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=tornado warning searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 9aefa60c-fef6-44cd-9a4a-fe00ff044f2e
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=pokemon pikachu design reveal,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=pokemon pikachu design reveal searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 443b8a32-09de-4951-8099-912ac84021e5
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=congress government shutdown,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=congress government shutdown searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 8d7ff526-e490-4ea7-8212-5e683f51581c
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=sony playstation portal,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=sony playstation portal searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: cc93dab9-ca0f-498b-80ee-f3991a4fb57f
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=perijove covid symptoms,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=perijove covid symptoms searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 0fdbf09e-1af8-48d7-8bdd-7666ffc0b0f5
+12-10 11:49:00.659   561  1204 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=extra_tall_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{bitmap_url=data:image/jpeg;base64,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
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=amazing race season 39 finale,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=amazing race season 39 finale searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 392810a3-1b72-4f7f-bee0-b4db426a6e5f
+12-10 11:49:00.659  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=broadcom stock price,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=broadcom stock price searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 3c3fabc8-669d-4ef4-b62f-cd36b91fd7b0
+12-10 11:49:00.660  1192  1192 D SearchTargetUtil: layoutType=extra_tall_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{bitmap_url=data:image/jpeg;base64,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
+12-10 11:49:00.660  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=natural food dyes blood pressure,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=natural food dyes blood pressure searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: fb97d70d-ec31-47f1-9e8a-6ae9ca9d09a5
+12-10 11:49:00.660  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=noaa heavy snow forecast,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=noaa heavy snow forecast searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: d3b967f5-c967-40f1-8460-4b461f901b64
+12-10 11:49:00.660  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=nasa probe solar system edge,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=nasa probe solar system edge searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 05d84d49-7120-4c0e-8613-d5880c76966a
+12-10 11:49:00.660  1192  1192 D SearchTargetUtil: layoutType=short_icon_row resultType=131072 packageName=com.google.android.googlequicksearchbox extras=Bundle{suggestion_type=33,suggest_truncate_start=false,is_answer=false,is_entity=false,is_personal=false,suggest_raw_text=age verification,input_query=android.app.search.Query@da58619,group_id=web1495983,response_id=6719a891-d17d-475d-b2f5-66c0f00c1524,support_query_builder=false,} searchAction=age verification searchActionExtras=Bundle{learn_more_url=https://support.google.com/websearch/answer/106230?hl=106230,suggestion_action_text=Report this,should_start_for_result=true,allow_pinning=true,skip_logging_in_target_handler=true,suggestion_action_rpc=2,}ParentID: null targetID: 4dedef35-989a-4e83-abb5-c95b5083752a
+12-10 11:49:00.660  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.660  1192  1192 D SsBaseTemplateCard: No text view can be set up
+12-10 11:49:00.660  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:00.660  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:00.660  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:00.660  1192  1192 I SsBaseTemplateCard: Secondary card pane is null
+12-10 11:49:00.661  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.665  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.665  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.665  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.666  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.666  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.666  1499  2099 I NgaEntryPointEventSendr: (REDACTED) State changed: %s => %s (%s)
+12-10 11:49:00.690   913  1061 V WindowManagerShell: onTransitionReady(transaction=2409476659708)
+12-10 11:49:00.690   913   960 V WindowManagerShell: onTransitionReady (#140) android.os.BinderProxy@8671ad7: {id=140 t=OPEN f=0x0 trk=1 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@bdb529f} m=OPEN f=NONE leash=Surface(name=Task=76)/@0xfbf7c0 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@588cfec} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=8)/@0xf452cf9 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+12-10 11:49:00.690   913   960 V WindowManagerShell: Playing animation for (#140) android.os.BinderProxy@8671ad7@1
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@b206b32
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@8231083
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@e482200
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@b12aa39
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@7e6087e
+12-10 11:49:00.690   913   960 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@2fc31df
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@e0d5e2c
+12-10 11:49:00.690   913   960 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=140 t=OPEN f=0x0 trk=1 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@bdb529f} m=OPEN f=NONE leash=Surface(name=Task=76)/@0xfbf7c0 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@588cfec} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=8)/@0xf452cf9 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+12-10 11:49:00.690   913   960 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@192dca2, appThread = android.app.IApplicationThread$Stub$Proxy@20d7d33, debugName = OverlaySwipeBack }}
+12-10 11:49:00.690   913   960 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@45608f0, appThread = android.app.IApplicationThread$Stub$Proxy@8fb1e69, debugName = LauncherToDream }}
+12-10 11:49:00.690   913   960 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@46620ee, appThread = android.app.IApplicationThread$Stub$Proxy@398b98f, debugName = QuickstepLaunchHome }}
+12-10 11:49:00.690   913   960 V WindowManagerShell:  Delegate animation for (#140) to null
+12-10 11:49:00.690   913   960 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@6ab0f5
+12-10 11:49:00.690   913   960 V WindowManagerShell: start default transition animation, info = {id=140 t=OPEN f=0x0 trk=1 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@bdb529f} m=OPEN f=NONE leash=Surface(name=Task=76)/@0xfbf7c0 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@588cfec} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=8)/@0xf452cf9 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+12-10 11:49:00.690   913   960 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@7229fb5 animAttr=0x13 type=OPEN isEntrance=false
+12-10 11:49:00.691   913   960 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@165564a animAttr=0x12 type=OPEN isEntrance=true
+12-10 11:49:00.712   913   960 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@6ab0f5
+12-10 11:49:00.712   913   987 W Looper  : Drained
+12-10 11:49:00.766   561   582 V WindowManager: Sent Transition (#140) createdAt=12-10 11:48:59.544 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=76 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.familyhealth.app/.MainActivity } baseActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} topActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.familyhealth.app/com.familyhealth.app.MainActivity} numActivities=1 lastActiveTime=1496464 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{6b47168 Task{6fcc5b7 #76 type=standard A=10209:com.familyhealth.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{3d22981 com.familyhealth.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 140 }
+12-10 11:49:00.766   561   582 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-10 11:49:00.766   561   582 V WindowManager:     info={id=140 t=OPEN f=0x0 trk=1 r=[0@Point(0, 0)] c=[
+12-10 11:49:00.766   561   582 V WindowManager:         {WCT{RemoteToken{6b47168 Task{6fcc5b7 #76 type=standard A=10209:com.familyhealth.app}}} m=OPEN f=NONE leash=Surface(name=Task=76)/@0x5be7f4e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-10 11:49:00.766   561   582 V WindowManager:         {WCT{RemoteToken{dc3b654 Task{3cf92c #8 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=8)/@0xb05c7a8 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}
+12-10 11:49:00.766   561   582 V WindowManager:     ]}
+12-10 11:49:00.773   913   987 W Looper  : Slow delivery took 58ms wmshell.anim h=android.view.Choreographer$FrameHandler c=android.view.Choreographer$FrameDisplayEventReceiver@5919c42 m=0
+12-10 11:49:00.780   561  1204 D ActivityManager: sync unfroze 1401 com.google.android.gms for 6
+12-10 11:49:00.837   913   987 W Looper  : Drained
+12-10 11:49:00.880  1401  2914 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=null serviceId=36
+12-10 11:49:00.882   913  1050 D EGL_emulation: app_time_stats: avg=231.47ms min=74.75ms max=464.90ms count=4
+12-10 11:49:00.890  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.890  1657  2650 I MicroDetectionWorker: (REDACTED) Initializing MicroDataManager InitializeType-%d, isForced-%b, isActivePhoneEnrollment-%b isActiveGoogleHomeEnrollment-%b
+12-10 11:49:00.890  1657  2650 I A       : getLocaleToModelSpecsMap
+12-10 11:49:00.890  1657  2650 I A       : Fetching latest config from MDD...
+12-10 11:49:00.890  1657  2650 I A       : (REDACTED) Found map of size: %d
+12-10 11:49:00.890  1657  2650 I MicroDataManager: (REDACTED) Location for model with model type: %s and locale: %s, is : %s
+12-10 11:49:00.902  1657  2650 I MicroDetectionState: (REDACTED) #takeChangeMicroDetectorMode [mIsBargeInEnabled: %b, mCurrentDetectionMode: %s]
+12-10 11:49:00.904  1657  2650 I MicroDetectionState: (REDACTED) Should stop hotword detection immediately - %b
+12-10 11:49:00.915  1657  2650 I MicroDetectionState: (REDACTED) #takeChangeMicroDetectorMode [mIsBargeInEnabled: %b, mCurrentDetectionMode: %s]
+12-10 11:49:00.915  1657  2650 I MicroDetectionState: (REDACTED) Should stop hotword detection immediately - %b
+12-10 11:49:00.916  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.916  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.917  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:00.933  1657  2650 W SearchServiceCore: Abort, client detached.
+12-10 11:49:00.943  1657  2650 I MicroDetectionState: (REDACTED) #takeChangeMicroDetectorMode [mIsBargeInEnabled: %b, mCurrentDetectionMode: %s]
+12-10 11:49:00.943  1657  2650 I MicroDetectionState: (REDACTED) Should stop hotword detection immediately - %b
+12-10 11:49:00.944  1657  2650 I A       : getLocaleToModelSpecsMap
+12-10 11:49:00.945  1657  2650 I A       : Fetching latest config from MDD...
+12-10 11:49:00.945  1657  2650 I A       : (REDACTED) Found map of size: %d
+12-10 11:49:00.951  1401  1401 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-10 11:49:00.951  1401  1401 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-10 11:49:00.961  1657  2784 I PBSessionCacheImpl: (REDACTED) Deleted sessionId[%d] from persistence.
+12-10 11:49:00.966  1499  2099 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:49:01.043   913   987 W Looper  : Slow delivery took 62ms wmshell.anim h=android.view.Choreographer$FrameHandler c=android.view.Choreographer$FrameDisplayEventReceiver@5919c42 m=0
+12-10 11:49:01.120   913   960 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#140) android.os.BinderProxy@8671ad7@1
+12-10 11:49:01.134   561   582 V WindowManager: Finish Transition (#140): created at 12-10 11:48:59.544 collect-started=0.056ms request-sent=236.523ms started=300.612ms ready=1139.278ms sent=1140.502ms finished=1589.63ms
+12-10 11:49:01.141   561  1204 W UserManagerService: Requested status bar icon for non-badged user 0
+12-10 11:49:01.145  1401  2914 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+12-10 11:49:01.171   913   960 V WindowManagerShell: Track 1 became idle
+12-10 11:49:01.172   913   960 V WindowManagerShell: All active transition animations finished
+12-10 11:49:01.172   913   960 W Looper  : Slow dispatch took 52ms wmshell.main h=android.os.Handler c=com.android.wm.shell.transition.DefaultTransitionHandler$$ExternalSyntheticLambda0@bf4106d m=0
+12-10 11:49:01.178  1192  1736 D EGL_emulation: app_time_stats: avg=253.88ms min=38.55ms max=697.16ms count=6
+12-10 11:49:01.183   432   432 E BpTransactionCompletedListener: Failed to transact (-32)
+12-10 11:49:01.208  1401  7046 I Icing   : Usage reports ok 1, Failed Usage reports 0, indexed 0, rejected 0
+12-10 11:49:01.309   561  1202 W UserManagerService: Requested status bar icon for non-badged user 0
+12-10 11:49:01.313   561  1202 W UserManagerService: Requested status bar icon for non-badged user 0
+12-10 11:49:01.313   561  1202 W UserManagerService: Requested status bar icon for non-badged user 0
+12-10 11:49:01.485  1401  7046 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-10 11:49:01.543  1192  1192 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-10 11:49:01.543  1192  1192 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-10 11:49:01.899 13133 13133 D nativeloader: Configuring clns-7 for other apk /data/app/~~Lqgga8DFLRMD71m8n68WJw==/com.familyhealth.app-gwgcPiJx4nR-tnAUwrtslA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~Lqgga8DFLRMD71m8n68WJw==/com.familyhealth.app-gwgcPiJx4nR-tnAUwrtslA==/lib/x86_64:/data/app/~~Lqgga8DFLRMD71m8n68WJw==/com.familyhealth.app-gwgcPiJx4nR-tnAUwrtslA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.familyhealth.app
+12-10 11:49:01.901 13133 13133 D CompatChangeReporter: Compat change id reported: 202956589; UID 10209; state: ENABLED
+12-10 11:49:01.907 13133 13133 V GraphicsEnvironment: Currently set values for:
+12-10 11:49:01.907 13133 13133 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-10 11:49:01.907 13133 13133 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-10 11:49:01.907 13133 13133 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-10 11:49:01.907 13133 13133 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-10 11:49:01.919 13133 13133 D CompatChangeReporter: Compat change id reported: 279646685; UID 10209; state: ENABLED
+12-10 11:49:02.028   561  1202 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ENABLE_FAKE_FOCUS
+12-10 11:49:02.028   561  1202 D CompatChangeReporter: Compat change id reported: 324203798; UID 10209; state: ENABLED
+12-10 11:49:02.055 13133 13133 D CompatChangeReporter: Compat change id reported: 309578419; UID 10209; state: ENABLED
+12-10 11:49:02.077 13133 13133 W HWUI    : Unknown dataspace 0
+12-10 11:49:02.095   561   653 D CoreBackPreview: Window{690a36 u0 com.familyhealth.app/com.familyhealth.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@141c2a4, mPriority=-1, mIsAnimationCallback=false}
+12-10 11:49:02.194   561   653 I BroadcastQueue: BOOT_COMPLETED_BROADCAST_COMPLETION_LATENCY_REPORTED action:android.intent.action.BOOT_COMPLETED dispatchLatency:0 completeLatency:1858 dispatchRealLatency:0 completeRealLatency:1858 receiversSize:1 userId:0 userType:android.os.usertype.full.SYSTEM
+12-10 11:49:02.249 13133 13164 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+12-10 11:49:02.250 13133 13164 I EGL_emulation: Opening libGLESv2_emulation.so
+12-10 11:49:02.261 13133 13164 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-10 11:49:02.323   151   151 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-10 11:49:02.323 13133 13164 I Gralloc4: mapper 4.x is not supported
+12-10 11:49:02.472     0     0 I servicemanager: Caller(pid=13133,uid=10209,sid=u:r:untrusted_app:s0:c209,c256,c512,c768) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-10 11:49:02.442   561   582 W ziparchive: Unable to open '/data/app/~~Lqgga8DFLRMD71m8n68WJw==/com.familyhealth.app-gwgcPiJx4nR-tnAUwrtslA==/base.dm': No such file or directory
+12-10 11:49:02.443   561   582 I ActivityTaskManager: Displayed com.familyhealth.app/.MainActivity for user 0: +2s931ms
+12-10 11:49:02.546   561   686 I ImeTracker: com.familyhealth.app:9b1d7d48: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-10 11:49:02.547   561   686 I ImeTracker: com.familyhealth.app:9b1d7d48: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 11:49:02.550  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-10 11:49:02.550  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-10 11:49:02.551  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.familyhealth.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-10 11:49:02.554  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-10 11:49:02.554  1337  1337 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-10 11:49:02.558   561  1202 W PackageConfigPersister: App-specific configuration not found for packageName: com.familyhealth.app and userId: 0
+12-10 11:49:02.822 13133 13133 W amilyhealth.app: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-10 11:49:02.822 13133 13133 W amilyhealth.app: Common causes for lock verification issues are non-optimized dex code
+12-10 11:49:02.822 13133 13133 W amilyhealth.app: and incorrect proguard optimizations.
+12-10 11:49:02.822 13133 13133 W amilyhealth.app: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-10 11:49:02.826 13133 13133 W amilyhealth.app: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-10 11:49:02.826 13133 13133 W amilyhealth.app: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-10 11:49:02.826 13133 13133 W amilyhealth.app: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-10 11:49:02.837   362   362 I netd    : tetherGetStats() -> {[]} <0.42ms>
+12-10 11:49:02.921   561  1202 W InputManager-JNI: Input channel object '9e79a11 Splash Screen com.familyhealth.app (client)' was disposed without first being removed with the input manager!
+12-10 11:49:03.061  1192  1192 D BaseDepthController: setSurface:
+12-10 11:49:03.061  1192  1192 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-10 11:49:03.061  1192  1192 D BaseDepthController: 	mSurface: null
+12-10 11:49:03.061  1192  1192 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-10 11:49:03.062  1192  1192 D StateManager: goToState - fromState: Normal, toState: Normal, partial trace:
+12-10 11:49:03.062  1192  1192 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:4)
+12-10 11:49:03.062  1192  1192 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:1)
+12-10 11:49:03.062  1192  1192 D StateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:34)
+12-10 11:49:03.063  1192  1192 D StatsLog: LAUNCHER_ONSTOP
+12-10 11:49:03.063   561   653 I AppWidgetServiceImpl: setAppWidgetHidden() 0
+12-10 11:49:03.066  1192  2634 D OneSearchSuggestProvider: Shut down the binder channel
+12-10 11:49:03.067  1192  1192 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-10 11:49:03.070  1192  3912 I IPCThreadState: oneway function results for code 2 on binder at 0x7afeb7ddf410 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-10 11:49:03.247 13133 13138 I amilyhealth.app: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-10 11:49:03.538  1180  2152 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-10 11:49:03.538  1180  2152 I FontLog : Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-10 11:49:03.539  1180  2152 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-10 11:49:03.542  1180  1189 I FontLog : Pulling font file for id = 75, cache size = 8 [CONTEXT service_id=132 ]
+12-10 11:49:03.556  1180  1189 I FontLog : Pulling font file for id = 75, cache size = 8 [CONTEXT service_id=132 ]
+12-10 11:49:03.793   561  2627 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-10 11:49:04.386 13133 13133 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-10 11:49:04.391   561  1756 D CoreBackPreview: Window{690a36 u0 com.familyhealth.app/com.familyhealth.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@efb6304, mPriority=0, mIsAnimationCallback=true}
+12-10 11:49:04.431 13133 13148 I HWUI    : Davey! duration=1857ms; Flags=0, FrameTimelineVsyncId=488500, IntendedVsync=1499214957613, Vsync=1499231624279, InputEventId=0, HandleInputStart=1499243586573, AnimationStart=1499243588006, PerformTraversalsStart=1499899660925, DrawStart=1500188524036, FrameDeadline=1499231624279, FrameInterval=1499243569598, FrameStartTime=16666666, SyncQueued=1500210541088, SyncStart=1500210562830, IssueDrawCommandsStart=1500210654907, SwapBuffers=1500965519259, FrameCompleted=1501072478238, DequeueBufferDuration=4507, QueueBufferDuration=12498208, GpuCompleted=1501072412280, SwapBuffersCompleted=1501072478238, DisplayPresentTime=0, CommandSubmissionCompleted=1500965519259, 
+12-10 11:49:05.317 13133 13148 I HWUI    : Davey! duration=1683ms; Flags=0, FrameTimelineVsyncId=489116, IntendedVsync=1500298290903, Vsync=1501064957539, InputEventId=0, HandleInputStart=1501073912568, AnimationStart=1501073914171, PerformTraversalsStart=1501150747859, DrawStart=1501150816271, FrameDeadline=1501131624203, FrameInterval=1501072983245, FrameStartTime=16666666, SyncQueued=1501189475379, SyncStart=1501189537145, IssueDrawCommandsStart=1501189628872, SwapBuffers=1501899133823, FrameCompleted=1501981847549, DequeueBufferDuration=2574, QueueBufferDuration=128291, GpuCompleted=1501981847549, SwapBuffersCompleted=1501968374370, DisplayPresentTime=0, CommandSubmissionCompleted=1501899133823, 
+12-10 11:49:05.318 13133 13133 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-10 11:49:05.712 13133 13164 D EGL_emulation: app_time_stats: avg=811.06ms min=7.88ms max=1954.22ms count=4
+12-10 11:49:05.874 13133 13148 I HWUI    : Davey! duration=990ms; Flags=0, FrameTimelineVsyncId=489524, IntendedVsync=1501214957533, Vsync=1501998290835, InputEventId=0, HandleInputStart=1502004989785, AnimationStart=1502004991578, PerformTraversalsStart=1502039309709, DrawStart=1502039382688, FrameDeadline=1502448290817, FrameInterval=1502004004198, FrameStartTime=16666666, SyncQueued=1502057283162, SyncStart=1502399879363, IssueDrawCommandsStart=1502400086241, SwapBuffers=1502455509366, FrameCompleted=1502548530279, DequeueBufferDuration=1842, QueueBufferDuration=133699, GpuCompleted=1502548530279, SwapBuffersCompleted=1502537180556, DisplayPresentTime=0, CommandSubmissionCompleted=1502455509366, 
+12-10 11:49:06.727 13133 13164 D EGL_emulation: app_time_stats: avg=45.25ms min=25.67ms max=137.51ms count=21
+12-10 11:49:07.423 13133 13179 D ProfileInstaller: Installing profile for com.familyhealth.app
+12-10 11:49:07.741 13133 13164 D EGL_emulation: app_time_stats: avg=38.31ms min=28.14ms max=52.96ms count=24
+12-10 11:49:08.751 13133 13164 D EGL_emulation: app_time_stats: avg=39.02ms min=16.48ms max=58.96ms count=24
+12-10 11:49:09.796 13133 13164 D EGL_emulation: app_time_stats: avg=40.70ms min=30.47ms max=67.27ms count=24
+12-10 11:49:10.709 13133 13139 I amilyhealth.app: Background concurrent mark compact GC freed 5678KB AllocSpace bytes, 4(80KB) LOS objects, 49% free, 5943KB/11MB, paused 193us,2.586ms total 147.135ms
+12-10 11:49:10.758   362   362 I netd    : tetherGetStats() -> {[]} <0.40ms>
+12-10 11:49:10.820 13182 13182 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-10 11:49:10.824 13133 13164 D EGL_emulation: app_time_stats: avg=39.22ms min=21.91ms max=60.28ms count=23
+12-10 11:49:10.828 13182 13182 I AndroidRuntime: Using default boot image
+12-10 11:49:10.829 13182 13182 I AndroidRuntime: Leaving lock profiling enabled
+12-10 11:49:10.831 13182 13182 I app_process: Core platform API reporting enabled, enforcing=false
+12-10 11:49:10.831 13182 13182 I app_process: Using CollectorTypeCMC GC.
+12-10 11:49:11.047 13182 13182 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-10 11:49:11.075 13182 13182 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-10 11:49:11.076 13182 13182 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+12-10 11:49:11.076 13182 13182 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
+12-10 11:49:11.081 13182 13182 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-10 11:49:11.082 13182 13182 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-10 11:49:11.088 13182 13182 W app_process: Unexpected CPU variant for x86: x86_64.
+12-10 11:49:11.088 13182 13182 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-10 11:49:11.090 13182 13182 W app_process: ClassLoaderContext shared library size mismatch. Expected=2, found=0 (PCL[]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]} | PCL[])
+12-10 11:49:11.091 13182 13182 W app_process: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.runner.jar*2496447986]#PCL[/system/framework/android.test.base.jar*724373495]} | PCL[/system/framework/android.test.runner.jar*2496447986])
+12-10 11:49:11.117 13182 13182 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 11:49:11.118 13182 13182 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-10 11:49:11.124 13182 13182 D UiAutomationConnection: Created on user UserHandle{0}
+12-10 11:49:11.124 13182 13182 I UiAutomation: Initialized for user 0 on display 0
+12-10 11:49:11.124 13182 13182 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+12-10 11:49:11.125   561   653 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+12-10 11:49:11.125   561   653 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation, flags=0x0) when called by user 0
+12-10 11:49:11.126   561   653 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-10 11:49:11.127   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.127   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.127   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.127   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.127   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.127   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.127   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.137 13182 13193 V UiAutomation: Init UiAutomation@c762755[id=40, displayId=0, flags=0]
+12-10 11:49:11.138  1458  2310 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-10 11:49:11.138   561  1202 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-10 11:49:11.139  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:11.139  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:11.139  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:11.139  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.139  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.139  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:11.139  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:11.139  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:11.139  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:11.139  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.139  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.139  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:11.139  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-10 11:49:11.139  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-10 11:49:11.145  1192  1192 D SsBaseTemplateCard: No text view can be set up
+12-10 11:49:11.145   913   913 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-10 11:49:11.145  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:11.146   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.146  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:11.146  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:11.146  1192  1192 I SsBaseTemplateCard: Secondary card pane is null
+12-10 11:49:11.146   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.146   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.146   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.147   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.147   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.147   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.147   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:11.147   561   561 D BatterySaverPolicy: accessibility changed to true, updating policy.
+12-10 11:49:11.148  1458  2310 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-10 11:49:11.148  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:11.148  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:11.148  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:11.148  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.148  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.148  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:11.148  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:11.148  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:11.148  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:11.148  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.148  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:11.148  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:11.149  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-10 11:49:11.149  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-10 11:49:11.149   913   913 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-10 11:49:11.149  1192  1192 D SsBaseTemplateCard: No text view can be set up
+12-10 11:49:11.149  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:11.149  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:11.149  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:11.149  1192  1192 I SsBaseTemplateCard: Secondary card pane is null
+12-10 11:49:11.150  1657  1981 I A       : NGA disabled since it's running Panthera and at least one a11y feature is on.
+12-10 11:49:11.150  1657  1981 I A       : (REDACTED) Nga state changed to %s
+12-10 11:49:11.150  1657  1981 I A       : (REDACTED) isTngActive=%s
+12-10 11:49:11.155  1499  2099 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:49:11.155  1499  2099 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:49:11.155  1499  2099 I A       : Unsubscribed to apa or classic variant change.
+12-10 11:49:11.864 13133 13164 D EGL_emulation: app_time_stats: avg=41.34ms min=28.95ms max=56.48ms count=24
+12-10 11:49:12.869 13182 13182 W AccessibilityNodeInfoDumper: Fetch time: 498ms
+12-10 11:49:12.883 13133 13164 D EGL_emulation: app_time_stats: avg=40.32ms min=23.93ms max=59.25ms count=23
+12-10 11:49:12.906   561   653 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-10 11:49:12.906   561   653 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:49:12.907   561   561 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-10 11:49:12.908  1657  2003 I A       : NGA enabled in interactor.
+12-10 11:49:12.912  1657  2003 I A       : (REDACTED) Nga state changed to %s
+12-10 11:49:12.912  1657  2003 I A       : (REDACTED) isTngActive=%s
+12-10 11:49:12.918  1499 10173 I A       : Initializing all components
+12-10 11:49:12.922 13182 13182 D AndroidRuntime: Shutting down VM
+12-10 11:49:12.927  1499  1969 I A       : (REDACTED) onIsEnabledChanged, isEnabled: %s
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.927  1499  2099 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:49:12.927  1499  2099 I A       : (REDACTED) State changed: %s => %s by %s and %s with %s
+12-10 11:49:12.927  1499  2099 I A       : (REDACTED) Recognizer choice: (recognizer_type: %s, recognizer_mode: %s, choice_reason: %s)
+12-10 11:49:12.930  1458  3910 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-10 11:49:12.930  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:12.930  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:12.930  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:12.930  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:12.930  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:12.938  1499  1969 I A       : (REDACTED) Setting session to type: %s
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 I A       : (REDACTED) setNavBarVisible: %s
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.938  1499  1969 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-10 11:49:12.939  1499  1969 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:49:12.939  1499  2099 I A       : (REDACTED) onActiveStateChangeEvent: %s => %s
+12-10 11:49:12.940  1499  2099 I A       : (REDACTED) #onActiveStateChangeEvent, newState: %s, previousState: %s.
+12-10 11:49:12.943  1499  2099 I A       : (REDACTED) on opa visibility changed %s
+12-10 11:49:12.950  1499  2099 I A       : (REDACTED) on opa visibility changed %s
+12-10 11:49:12.950  1499  2099 I NgaEntryPointEventSendr: setupConnection
+12-10 11:49:12.952  1499  1969 I A       : Initialize
+12-10 11:49:12.956  1499  1969 I A       : (REDACTED) stopListening(%s, %s)
+12-10 11:49:12.963  1499  1969 I A       : (REDACTED) Nga on-device enabled based on TNG:MA active state: %b
+12-10 11:49:12.965  1499  1969 I INV.SystemUI: showGestureNav
+12-10 11:49:12.965  1499  1969 I INV.SystemUI: (REDACTED) setUiHints(hints = %s)
+12-10 11:49:12.965  1499  1969 I A       : Successfully initialized all components
+12-10 11:49:12.975  1499  1969 I INV.SystemUI: setUiHints: finished successfully
+12-10 11:49:12.985  1499  2099 I NgaEntryPointEventSendr: (REDACTED) State changed: %s => %s
+12-10 11:49:12.986  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:12.987  1458  1664 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-10 11:49:12.987  1458  1664 I AiAiEcho: EchoTargets: 
+12-10 11:49:12.987  1458  1664 I AiAiEcho: Filtered by AiAi flag check: 
+12-10 11:49:12.987  1458  1664 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:12.987  1458  1664 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-10 11:49:12.987  1458  1664 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-10 11:49:12.994  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-10 11:49:12.994  1458  1664 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-10 11:49:12.994  1499  2099 I NgaEntryPointEventSendr: onServiceConnected
+12-10 11:49:12.994  1657  1724 I A       : Calling beginBinderSession().
+12-10 11:49:12.995  1657  1724 I A       : beginBinderSession(): calling binder
+12-10 11:49:12.995  1499  2099 I NgaEntryPointEventSendr: (REDACTED) State changed: %s => %s
+12-10 11:49:13.000  1192  1192 D SsBaseTemplateCard: No text view can be set up
+12-10 11:49:13.000  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:13.000  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:13.000  1192  1192 D SsBaseTemplateCard: Passed-in item info is null
+12-10 11:49:13.000  1192  1192 I SsBaseTemplateCard: Secondary card pane is null
+12-10 11:49:13.008   913   913 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-10 11:49:13.031  1499  1513 V ClearcutMetricXmitter: Transmission is done.
+12-10 11:49:13.033   561   653 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-10 11:49:13.039   362   362 I netd    : tetherGetStats() -> {[]} <0.30ms>
+12-10 11:49:13.053  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:13.053  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:13.054  1657  2650 W A       : (REDACTED) %s task was not run. Callback from Service received after client was disposed.
+12-10 11:49:13.059  1657 12015 I PBSessionCacheImpl: (REDACTED) Deleted sessionId[%d] from persistence.
+12-10 11:49:13.059  1657  2650 W SearchServiceCore: Abort, client detached.
+12-10 11:49:13.060  1499  2099 I NgaEntryPointEventSendr: (REDACTED) State changed: %s => %s (%s)
+12-10 11:49:13.824     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-10 11:49:13.929 13133 13164 D EGL_emulation: app_time_stats: avg=37.72ms min=23.64ms max=59.26ms count=25

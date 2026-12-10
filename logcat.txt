@@ -1,0 +1,422 @@
+--------- beginning of main
+12-10 11:35:06.120   561   574 I system_server: Background concurrent mark compact GC freed 25MB AllocSpace bytes, 59(1216KB) LOS objects, 47% free, 26MB/50MB, paused 685us,1.316ms total 399.844ms
+12-10 11:35:06.146  1180  2152 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-10 11:35:06.146  1180  2152 I FontLog : Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-10 11:35:06.150  1180  2152 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-10 11:35:06.151   561   686 I ImeTracker: com.familyhealth.app:113e4ed7: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-10 11:35:06.153   561   686 I ImeTracker: com.familyhealth.app:113e4ed7: onCancelled at PHASE_SERVER_SHOULD_HIDE
+--------- beginning of system
+12-10 11:35:06.155   561   593 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-10 11:35:06.155   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:35:06.156   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:35:06.156   561   561 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:35:06.157  1192  1192 D BaseDepthController: setSurface:
+12-10 11:35:06.157  1192  1192 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-10 11:35:06.157  1192  1192 D BaseDepthController: 	mSurface: null
+12-10 11:35:06.157  1192  1192 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-10 11:35:06.158  1192  1192 D StateManager: goToState - fromState: Normal, toState: Normal, partial trace:
+12-10 11:35:06.158  1192  1192 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:4)
+12-10 11:35:06.158  1192  1192 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:1)
+12-10 11:35:06.158  1192  1192 D StateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:34)
+12-10 11:35:06.160  1192  1192 D StatsLog: LAUNCHER_ONSTOP
+12-10 11:35:06.161   561  1743 I AppWidgetServiceImpl: setAppWidgetHidden() 0
+12-10 11:35:06.161  1192  1192 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-10 11:35:06.165   428   538 D AudioFlinger: mixer(0x76732800f8e0) throttle end: throttle time(23)
+12-10 11:35:06.182  1180  2583 I FontLog : Pulling font file for id = 46, cache size = 8 [CONTEXT service_id=132 ]
+12-10 11:35:06.202  1192  2634 D OneSearchSuggestProvider: Shut down the binder channel
+12-10 11:35:06.203  1192  2780 I IPCThreadState: oneway function results for code 2 on binder at 0x7afeb7dc39c0 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-10 11:35:06.226  6834  6870 I Bugle   : BroadcastReceiverAsyncWorkTracker: Acknowledging broadcast of buoi@ce33697
+12-10 11:35:06.226  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-10 11:35:06.242  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-10 11:35:06.242  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.familyhealth.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-10 11:35:06.243  1337  1337 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-10 11:35:06.243  1337  1337 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-10 11:35:06.243   561  1758 W PackageConfigPersister: App-specific configuration not found for packageName: com.familyhealth.app and userId: 0
+12-10 11:35:06.251  1180  1526 I FontLog : Pulling font file for id = 46, cache size = 8 [CONTEXT service_id=132 ]
+12-10 11:35:06.272   428   538 D AudioFlinger: mixer(0x76732800f8e0) throttle end: throttle time(3)
+12-10 11:35:06.273  1192  1229 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.google.android.apps.photos]
+12-10 11:35:06.284   561   576 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk' with 1 weak references
+12-10 11:35:06.289   561   584 I DropBoxManagerService: add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-10 11:35:06.289   561   584 I DropBoxManagerService: add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-10 11:35:06.294   561   576 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk' with 1 weak references
+12-10 11:35:06.296   561   576 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-10 11:35:06.319   561   576 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Photos/Photos.apk' with 1 weak references
+12-10 11:35:06.331   561   576 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/InputDevices/InputDevices.apk' with 1 weak references
+12-10 11:35:06.331   561   576 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGmail/PrebuiltGmail.apk' with 1 weak references
+12-10 11:35:06.331   561   576 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/Velvet/Velvet.apk' with 1 weak references
+12-10 11:35:06.370   913   960 W Looper  : Slow delivery took 89ms wmshell.main h=android.os.Handler c=com.android.wm.shell.pip.PinnedStackListenerForwarder$PinnedTaskListenerImpl$$ExternalSyntheticLambda1@e147d6f m=0
+12-10 11:35:06.413   498  7223 D AudioTrack: stop(18): called with 132000 frames delivered
+12-10 11:35:06.417  1192  1192 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-10 11:35:06.488  6834  6914 D PhFileGroupPop: Added file groups birthday_grammars
+12-10 11:35:06.555   561  2627 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-10 11:35:06.631   913  1050 D EGL_emulation: app_time_stats: avg=497.56ms min=8.68ms max=1374.14ms count=3
+12-10 11:35:06.707  7197  7197 W amilyhealth.app: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-10 11:35:06.707  7197  7197 W amilyhealth.app: Common causes for lock verification issues are non-optimized dex code
+12-10 11:35:06.707  7197  7197 W amilyhealth.app: and incorrect proguard optimizations.
+12-10 11:35:06.707  7197  7197 W amilyhealth.app: Method boolean androidx.compose.runtime.snapshots.SnapshotStateList.conditionalUpdate$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-10 11:35:06.708  7197  7197 W amilyhealth.app: Method java.lang.Object androidx.compose.runtime.snapshots.SnapshotStateList.mutate(kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-10 11:35:06.708  7197  7197 W amilyhealth.app: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update(boolean, kotlin.jvm.functions.Function1) failed lock verification and will run slower.
+12-10 11:35:06.708  7197  7197 W amilyhealth.app: Method void androidx.compose.runtime.snapshots.SnapshotStateList.update$default(androidx.compose.runtime.snapshots.SnapshotStateList, boolean, kotlin.jvm.functions.Function1, int, java.lang.Object) failed lock verification and will run slower.
+12-10 11:35:06.851  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 1313KB AllocSpace bytes, 349(17MB) LOS objects, 49% free, 10MB/21MB, paused 3.498ms,1.292ms total 222.647ms
+12-10 11:35:06.866   561  1775 W InputManager-JNI: Input channel object 'b9f3840 Splash Screen com.familyhealth.app (client)' was disposed without first being removed with the input manager!
+12-10 11:35:06.886   428   538 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+12-10 11:35:06.906   913  1015 W FrameTracker: Missed App frame:UNKNOWN: 10, 244717, 50252906, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.906   913  1015 W FrameTracker: Missed SF frame:UNKNOWN: 10, 244717, 50252906, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed App frame:UNKNOWN: 72, 244731, 0, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missing HWUI jank callback for vsyncId: 244731, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed App frame:UNKNOWN: 74, 244746, 133482393, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed SF frame:UNKNOWN: 74, 244746, 133482393, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed App frame:UNKNOWN: 74, 244754, 0, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed SF frame:UNKNOWN: 74, 244754, 0, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missing HWUI jank callback for vsyncId: 244754, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed App frame:UNKNOWN: 74, 244762, 0, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed SF frame:UNKNOWN: 74, 244762, 0, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missing HWUI jank callback for vsyncId: 244762, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed App frame:UNKNOWN: 74, 244800, 0, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missed SF frame:UNKNOWN: 74, 244800, 0, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missing HWUI jank callback for vsyncId: 244800, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:06.907   913  1015 W FrameTracker: Missing SF jank callback for vsyncId: 244830, CUJ=J<SPLASHSCREEN_EXIT_ANIM>
+12-10 11:35:07.380  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 427KB AllocSpace bytes, 218(11MB) LOS objects, 49% free, 11MB/22MB, paused 215us,7.687ms total 62.687ms
+12-10 11:35:07.795  7197  7208 I amilyhealth.app: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-10 11:35:08.009  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 375KB AllocSpace bytes, 224(11MB) LOS objects, 49% free, 11MB/22MB, paused 361us,9.365ms total 108.308ms
+12-10 11:35:08.249  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 577KB AllocSpace bytes, 378(19MB) LOS objects, 49% free, 11MB/22MB, paused 255us,1.103ms total 129.321ms
+12-10 11:35:08.557  6834  6914 D PhFileGroupPop: Added file groups animated_emoji
+12-10 11:35:08.606  6834  6914 D PhFileGroupPop: Added file groups voice_moods
+12-10 11:35:08.610   498  6469 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-10 11:35:08.610   508   911 D BufferPoolAccessor2.0: bufferpool2 0x7ec87149a758 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
+12-10 11:35:08.610   508   911 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 11:35:08.754  6834  6914 D PhFileGroupPop: Added file groups screen_effects
+12-10 11:35:08.848  7197  7288 I HWUI    : Davey! duration=2550ms; Flags=0, FrameTimelineVsyncId=244807, IntendedVsync=662931657731, Vsync=662931657731, InputEventId=0, HandleInputStart=662933763554, AnimationStart=662933764906, PerformTraversalsStart=663940524923, DrawStart=664255228974, FrameDeadline=662948324397, FrameInterval=662933751195, FrameStartTime=16666666, SyncQueued=664281712954, SyncStart=664281737210, IssueDrawCommandsStart=664282023366, SwapBuffers=665278342188, FrameCompleted=665481819541, DequeueBufferDuration=3335, QueueBufferDuration=160009, GpuCompleted=665481819541, SwapBuffersCompleted=665467516982, DisplayPresentTime=0, CommandSubmissionCompleted=665278342188, 
+12-10 11:35:08.862   561   835 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:35:08.862   561   835 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:35:08.864  3944  3996 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=54 ]
+12-10 11:35:08.865   561  1775 D CoreBackPreview: Window{9cc4c04 u0 com.familyhealth.app/com.familyhealth.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a4a3b41, mPriority=0, mIsAnimationCallback=true}
+12-10 11:35:08.866  3944  4017 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[60767415-d5e6]>Handler" thread_id=60 ]
+12-10 11:35:08.870  3944  4017 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=60 ]
+12-10 11:35:08.878  7197  7197 I Choreographer: Skipped 63 frames!  The application may be doing too much work on its main thread.
+12-10 11:35:08.880  1180  2583 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-10 11:35:08.880  1180  2583 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-10 11:35:09.046  6834  6914 D PhFileGroupPop: Added file groups screen_effect_suggestions
+12-10 11:35:09.073  6834  6914 D PhFileGroupPop: Added file groups selfie_gif_grammars
+12-10 11:35:09.084  6834  6914 D PhFileGroupPop: Added file groups spam_fm_templates
+12-10 11:35:09.100  6834  6914 E MDD     : FileGroupManager: Trying to add expired group webref-model-local-index.
+12-10 11:35:09.104  6834  6914 W MDD     : MDDManager class cxev
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: Failed to add file group
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: cxev
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at cxns.a(PG:941)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at dkqe.a(PG:13)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at dqoh.d(PG:3)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at dqoj.run(PG:42)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at dqso.run(PG:76)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at crzm.run(PG:3)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at cryq.run(PG:6)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at java.lang.Thread.run(Thread.java:1012)
+12-10 11:35:09.119  6834  6914 E PhFileGroupPop: 	at csaw.run(PG:64)
+12-10 11:35:09.122  6834  6914 D PhFileGroupPop: Added file groups smart_actions_grammars
+12-10 11:35:09.293  6834  6914 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.google.android.apps.messaging/shared_prefs/gms_icing_mdd_shared_files.xml: [<1: 256, <2: 515, <4: 97, <8: 85, <16: 41, <32: 9, <64: 8, <128: 7, <256: 4, <512: 2, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-10 11:35:09.375  6834  6914 D PhFileGroupPop: Added file groups smart_actions_ml_models
+12-10 11:35:09.377  6834  6920 D dasx    : Starting download: https://www.gstatic.com/android/keyboard/emoji/20230214122232/en_us.zip
+12-10 11:35:09.377  6834  6920 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/android/keyboard/emoji/20230214122232/en_us.zip)
+12-10 11:35:09.381  6834  6913 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_0_percent_1554768285.pb
+12-10 11:35:09.381  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_0_percent_1554768285.pb)
+12-10 11:35:09.389  6834  6914 D PhFileGroupPop: Added file groups text_classifier
+12-10 11:35:09.390  6834  6914 D PhFileGroupPop: Added file groups smart_actions_emotive_models
+12-10 11:35:09.396  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475895
+12-10 11:35:09.401  6834  6860 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_10_percent_1554768285.pb
+12-10 11:35:09.401  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_10_percent_1554768285.pb)
+12-10 11:35:09.403  6834  6920 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476352
+12-10 11:35:09.417  6834  6914 D PhFileGroupPop: Added file groups smarts_expressive_content_scoped_v1
+12-10 11:35:09.418  6834  6914 D PhFileGroupPop: Added file groups smart_actions_sensitive_classifier_models
+12-10 11:35:09.419  6834  6914 D PhFileGroupPop: Added file groups scripted_reply
+12-10 11:35:09.419  6834  6914 D PhFileGroupPop: Added file groups multitask_experiment
+12-10 11:35:09.419  6834  6914 D PhFileGroupPop: Added file groups spam_verdict_enforcement_policy_config
+12-10 11:35:09.420  6834  6914 D PhFileGroupPop: Added file groups smart_suggestion_reranker_models
+12-10 11:35:09.420  6834  6914 D PhFileGroupPop: Added file groups supersort_us_grammars
+12-10 11:35:09.420  6834  6914 D PhFileGroupPop: Added file groups nudge
+12-10 11:35:09.421  6834  6914 D PhFileGroupPop: Added file groups calendar_appointment_grammar
+12-10 11:35:09.428  6834  6913 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_15_percent_1554768285.pb
+12-10 11:35:09.428  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_15_percent_1554768285.pb)
+12-10 11:35:09.429  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475896
+12-10 11:35:09.434  6834  6920 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_20_percent_1554768285.pb
+12-10 11:35:09.434  6834  6920 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_20_percent_1554768285.pb)
+12-10 11:35:09.441  6834  6914 D PhFileGroupPop: Added file groups birthday_suggestion
+12-10 11:35:09.447  6834  6914 D PhFileGroupPop: Added file groups birthday_grammars
+12-10 11:35:09.455  6834  6914 D PhFileGroupPop: Added file groups animated_emoji
+12-10 11:35:09.473  6834  6914 D PhFileGroupPop: Added file groups voice_moods
+12-10 11:35:09.491  6834  6914 D PhFileGroupPop: Added file groups screen_effects
+12-10 11:35:09.492  6834  6914 D PhFileGroupPop: Added file groups screen_effect_suggestions
+12-10 11:35:09.492  6834  6914 D PhFileGroupPop: Added file groups selfie_gif_grammars
+12-10 11:35:09.492  6834  6914 D PhFileGroupPop: Added file groups spam_fm_templates
+12-10 11:35:09.611   508   911 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
+12-10 11:35:09.654  6834  6920 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475898
+12-10 11:35:09.655  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475897
+12-10 11:35:09.665  6834  6860 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_35_percent_1554768285.pb
+12-10 11:35:09.665  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_35_percent_1554768285.pb)
+12-10 11:35:09.666  6834  6913 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_50_percent_1554768285.pb
+12-10 11:35:09.666  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_50_percent_1554768285.pb)
+12-10 11:35:09.730   379  1520 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 880192
+12-10 11:35:09.875  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475900
+12-10 11:35:09.882  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475899
+12-10 11:35:09.882  6834  6913 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_80_percent_1554768285.pb
+12-10 11:35:09.882  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_80_percent_1554768285.pb)
+12-10 11:35:09.889  6834  6920 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_65_percent_1554768285.pb
+12-10 11:35:09.889  6834  6920 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_65_percent_1554768285.pb)
+12-10 11:35:09.895  6834  6920 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475901
+12-10 11:35:09.909  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475902
+12-10 11:35:09.913  6834  6860 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_100_percent_1554768285.pb
+12-10 11:35:09.913  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/rewrite_config_100_percent_1554768285.pb)
+12-10 11:35:09.914  6834  6920 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_0_percent_1556155539.pb
+12-10 11:35:09.914  6834  6920 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_0_percent_1556155539.pb)
+12-10 11:35:10.121  6834  6920 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475904
+12-10 11:35:10.126  6834  6913 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_10_percent_1556155539.pb
+12-10 11:35:10.126  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_10_percent_1556155539.pb)
+12-10 11:35:10.127  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475903
+12-10 11:35:10.128  6834  6920 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_15_percent_1556155539.pb
+12-10 11:35:10.128  6834  6920 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_15_percent_1556155539.pb)
+12-10 11:35:10.271  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 992KB AllocSpace bytes, 254(16MB) LOS objects, 26% free, 67MB/91MB, paused 184us,950us total 107.053ms
+12-10 11:35:10.350  6834  6920 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475906
+12-10 11:35:10.352  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475905
+12-10 11:35:10.354  6834  6860 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_20_percent_1556155539.pb
+12-10 11:35:10.354  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_20_percent_1556155539.pb)
+12-10 11:35:10.355  6834  6913 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_35_percent_1556155539.pb
+12-10 11:35:10.355  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_35_percent_1556155539.pb)
+12-10 11:35:10.457  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 1024KB AllocSpace bytes, 269(17MB) LOS objects, 22% free, 82MB/106MB, paused 276us,1.065ms total 135.523ms
+12-10 11:35:10.572  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475908
+12-10 11:35:10.573  6834  6920 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_50_percent_1556155539.pb
+12-10 11:35:10.573  6834  6920 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_50_percent_1556155539.pb)
+12-10 11:35:10.574  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475907
+12-10 11:35:10.576  6834  6913 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_65_percent_1556155539.pb
+12-10 11:35:10.576  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_65_percent_1556155539.pb)
+12-10 11:35:10.809  6834  6920 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475909
+12-10 11:35:10.810  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475910
+12-10 11:35:10.811  6834  6853 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_100_percent_1556155539.pb
+12-10 11:35:10.811  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_100_percent_1556155539.pb)
+12-10 11:35:10.812  6834  6860 D dasx    : Starting download: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_80_percent_1556155539.pb
+12-10 11:35:10.812  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/icing/idd/rewriter_rules/gif_rewrite_config_80_percent_1556155539.pb)
+12-10 11:35:10.823  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475912
+12-10 11:35:10.826  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/file_id_map.json_1737482826108
+12-10 11:35:10.827  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/file_id_map.json_1737482826108)
+12-10 11:35:10.829  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902475911
+12-10 11:35:10.830  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/priority_map.json_1737482888319
+12-10 11:35:10.830  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/priority_map.json_1737482888319)
+12-10 11:35:10.844  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476835
+12-10 11:35:10.845  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/pumpkin_model_config_screen_effects_experiment.pb_1741726035806
+12-10 11:35:10.845  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/pumpkin_model_config_screen_effects_experiment.pb_1741726035806)
+12-10 11:35:10.852  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476836
+12-10 11:35:10.853  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/screen_effects_templates_experiment.pb_1741726035806
+12-10 11:35:10.853  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/screen_effects_templates_experiment.pb_1741726035806)
+12-10 11:35:10.867  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476837
+12-10 11:35:10.867  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/model_based_provider_configs_pumpkin_screen_effects_experiment.pb_1705014280576
+12-10 11:35:10.867  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/model_based_provider_configs_pumpkin_screen_effects_experiment.pb_1705014280576)
+12-10 11:35:10.882  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476838
+12-10 11:35:10.883  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Thumbsdown_android.far_1741045114249
+12-10 11:35:10.883  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Thumbsdown_android.far_1741045114249)
+12-10 11:35:10.898  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476839
+12-10 11:35:10.899  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Anger_android.far_1741045114249
+12-10 11:35:10.899  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Anger_android.far_1741045114249)
+12-10 11:35:10.912  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476840
+12-10 11:35:10.913  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Sad_android.far_1741221527170
+12-10 11:35:10.913  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Sad_android.far_1741221527170)
+12-10 11:35:10.915  7197  7208 I amilyhealth.app: Compiler allocated 5022KB to compile void com.familyhealth.app.ui.today.TodayScreenKt.TodayScreen(com.familyhealth.app.AppContainer, androidx.compose.foundation.layout.PaddingValues, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, androidx.compose.runtime.Composer, int, int, int)
+12-10 11:35:10.927  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476841
+12-10 11:35:10.928  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Applause_android.far_1741045114249
+12-10 11:35:10.928  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Applause_android.far_1741045114249)
+12-10 11:35:10.947  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476842
+12-10 11:35:10.948  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Surprise_android.far_1741045114249
+12-10 11:35:10.948  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Surprise_android.far_1741045114249)
+12-10 11:35:10.965  7197  7289 D EGL_emulation: app_time_stats: avg=1655.23ms min=73.97ms max=2781.32ms count=3
+12-10 11:35:10.966  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476843
+12-10 11:35:10.967  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Poop_android.far_1741045114249
+12-10 11:35:10.967  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Poop_android.far_1741045114249)
+12-10 11:35:10.972  7197  7197 I Choreographer: Skipped 95 frames!  The application may be doing too much work on its main thread.
+12-10 11:35:10.985  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476844
+12-10 11:35:10.986  7197  7288 I HWUI    : Davey! duration=3150ms; Flags=0, FrameTimelineVsyncId=245085, IntendedVsync=664514991001, Vsync=665564990959, InputEventId=0, HandleInputStart=665565782031, AnimationStart=665565783714, PerformTraversalsStart=665934726736, DrawStart=665934787035, FrameDeadline=665581657625, FrameInterval=665565172183, FrameStartTime=16666666, SyncQueued=666036074173, SyncStart=666036114463, IssueDrawCommandsStart=666040064041, SwapBuffers=667566239765, FrameCompleted=667665255731, DequeueBufferDuration=3525, QueueBufferDuration=144385, GpuCompleted=667665255731, SwapBuffersCompleted=667651973035, DisplayPresentTime=0, CommandSubmissionCompleted=667566239765, 
+12-10 11:35:10.992  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Celebrate_android.far_1741045114249
+12-10 11:35:10.992  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Celebrate_android.far_1741045114249)
+12-10 11:35:11.005  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476845
+12-10 11:35:11.013  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Fall_android.far_1741045114249
+12-10 11:35:11.013  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Fall_android.far_1741045114249)
+12-10 11:35:11.015  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476846
+12-10 11:35:11.016  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Love_android.far_1741045114249
+12-10 11:35:11.016  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Love_android.far_1741045114249)
+12-10 11:35:11.038  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476847
+12-10 11:35:11.039  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Laugh_android.far_1741045114249
+12-10 11:35:11.039  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Laugh_android.far_1741045114249)
+12-10 11:35:11.052  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476848
+12-10 11:35:11.053  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Thumbsup_android.far_1741045114249
+12-10 11:35:11.053  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Thumbsup_android.far_1741045114249)
+12-10 11:35:11.077  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476849
+12-10 11:35:11.082  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Drumroll_android.far_1741045114249
+12-10 11:35:11.082  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Drumroll_android.far_1741045114249)
+12-10 11:35:11.089  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476850
+12-10 11:35:11.094  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Summer_android.far_1741045114249
+12-10 11:35:11.094  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Summer_android.far_1741045114249)
+12-10 11:35:11.110  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476851
+12-10 11:35:11.117  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476852
+12-10 11:35:11.118  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Winter_android.far_1741221527170
+12-10 11:35:11.119  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Winter_android.far_1741221527170)
+12-10 11:35:11.120  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Fireworks_android.far_1741045114249
+12-10 11:35:11.120  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Fireworks_android.far_1741045114249)
+12-10 11:35:11.136  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476853
+12-10 11:35:11.137  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Spring_android.far_1741045114249
+12-10 11:35:11.137  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Spring_android.far_1741045114249)
+12-10 11:35:11.145  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476854
+12-10 11:35:11.147  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Goodmorning_android.far_1741045114249
+12-10 11:35:11.148  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Goodmorning_android.far_1741045114249)
+12-10 11:35:11.155  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476855
+12-10 11:35:11.157  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Pride_android.far_1730233018137
+12-10 11:35:11.157  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Pride_android.far_1730233018137)
+12-10 11:35:11.166  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476856
+12-10 11:35:11.167  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Goodnight_android.far_1741045114249
+12-10 11:35:11.167  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Goodnight_android.far_1741045114249)
+12-10 11:35:11.176  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476857
+12-10 11:35:11.177  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Thanksgiving_android.far_1730233018137
+12-10 11:35:11.177  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Thanksgiving_android.far_1730233018137)
+12-10 11:35:11.183  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476858
+12-10 11:35:11.183  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Christmas_android.far_1730233018137
+12-10 11:35:11.183  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Christmas_android.far_1730233018137)
+12-10 11:35:11.198  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476859
+12-10 11:35:11.199  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Diwali_android.far_1730233018137
+12-10 11:35:11.199  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Diwali_android.far_1730233018137)
+12-10 11:35:11.213  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476860
+12-10 11:35:11.215  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Halloween_android.far_1730233018137
+12-10 11:35:11.215  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Halloween_android.far_1730233018137)
+12-10 11:35:11.237  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476861
+12-10 11:35:11.238  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Hannukah_android.far_1735839955543
+12-10 11:35:11.238  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Hannukah_android.far_1735839955543)
+12-10 11:35:11.253  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476862
+12-10 11:35:11.255  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Lunarnewyear_android.far_1734389311285
+12-10 11:35:11.255  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Lunarnewyear_android.far_1734389311285)
+12-10 11:35:11.267  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476863
+12-10 11:35:11.270  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Easter_android.far_1734389311285
+12-10 11:35:11.270  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/Screen_Effects_Easter_android.far_1734389311285)
+12-10 11:35:11.283  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476864
+12-10 11:35:11.285  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/love_effect.binarypb_1705016173644
+12-10 11:35:11.286  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/love_effect.binarypb_1705016173644)
+12-10 11:35:11.297  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476865
+12-10 11:35:11.299  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/fall_effect.binarypb_1711576461804
+12-10 11:35:11.300  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/fall_effect.binarypb_1711576461804)
+12-10 11:35:11.312  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476830
+12-10 11:35:11.325  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/celebrate_effect.binarypb_1711576323144
+12-10 11:35:11.325  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/celebrate_effect.binarypb_1711576323144)
+12-10 11:35:11.329  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476828
+12-10 11:35:11.351  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/fireworks_effect.binarypb_1711576607746
+12-10 11:35:11.351  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/fireworks_effect.binarypb_1711576607746)
+12-10 11:35:11.353  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476825
+12-10 11:35:11.360  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/good_morning_effect.binarypb_1711576816246
+12-10 11:35:11.360  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/good_morning_effect.binarypb_1711576816246)
+12-10 11:35:11.366  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476826
+12-10 11:35:11.374  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/laugh_effect.binarypb_1711577045067
+12-10 11:35:11.374  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/laugh_effect.binarypb_1711577045067)
+12-10 11:35:11.377  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476817
+12-10 11:35:11.388  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/poop_effect.binarypb_1711577263836
+12-10 11:35:11.388  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/poop_effect.binarypb_1711577263836)
+12-10 11:35:11.399  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476820
+12-10 11:35:11.404  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/spring_effect.binarypb_1711577525326
+12-10 11:35:11.404  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/spring_effect.binarypb_1711577525326)
+12-10 11:35:11.411  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476832
+12-10 11:35:11.420  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/summer_effect.binarypb_1711577624595
+12-10 11:35:11.420  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/summer_effect.binarypb_1711577624595)
+12-10 11:35:11.425  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476822
+12-10 11:35:11.435  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/thumbs_down_effect.binarypb_1711577764760
+12-10 11:35:11.435  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/thumbs_down_effect.binarypb_1711577764760)
+12-10 11:35:11.443  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476815
+12-10 11:35:11.455  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/winter_effect.binarypb_1711577828662
+12-10 11:35:11.455  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/winter_effect.binarypb_1711577828662)
+12-10 11:35:11.459  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476818
+12-10 11:35:11.467  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/diwali_effect.binarypb_1727368166782
+12-10 11:35:11.467  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/diwali_effect.binarypb_1727368166782)
+12-10 11:35:11.474  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476834
+12-10 11:35:11.481  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/good_night_effect.binarypb_1727368289371
+12-10 11:35:11.481  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/good_night_effect.binarypb_1727368289371)
+12-10 11:35:11.495  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476866
+12-10 11:35:11.513  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476867
+12-10 11:35:11.515  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/thanksgiving_effect.binarypb_1730231794200
+12-10 11:35:11.515  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/thanksgiving_effect.binarypb_1730231794200)
+12-10 11:35:11.520  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/christmas_effect.binarypb_1730231587407
+12-10 11:35:11.520  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/christmas_effect.binarypb_1730231587407)
+12-10 11:35:11.537  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476868
+12-10 11:35:11.549  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476869
+12-10 11:35:11.551  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/pride_effect.binarypb_1716494383862
+12-10 11:35:11.551  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/pride_effect.binarypb_1716494383862)
+12-10 11:35:11.561  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/halloween_effect.binarypb_1727368004493
+12-10 11:35:11.561  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/halloween_effect.binarypb_1727368004493)
+12-10 11:35:11.574  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476870
+12-10 11:35:11.592  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476871
+12-10 11:35:11.610   498  6469 D BufferPoolAccessor2.0: bufferpool2 0x770f684d9158 : 8(262144 size) total buffers - 4(131072 size) used buffers - 127/135 (recycle/alloc) - 8/266 (fetch/transfer)
+12-10 11:35:11.610   498  6469 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 11:35:11.611   508   911 D BufferPoolAccessor2.0: bufferpool2 0x7ec87149fce8 : 4(65536 size) total buffers - 0(0 size) used buffers - 127/131 (recycle/alloc) - 4/130 (fetch/transfer)
+12-10 11:35:11.611   508   911 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-10 11:35:11.625  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/hannukah_effect.binarypb_1730231660344
+12-10 11:35:11.625  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/hannukah_effect.binarypb_1730231660344)
+12-10 11:35:11.655  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476872
+12-10 11:35:11.677  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/lunar_new_year_effect.binarypb_1734386340431
+12-10 11:35:11.677  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/lunar_new_year_effect.binarypb_1734386340431)
+12-10 11:35:11.680  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/easter_effect.binarypb_1734386235955
+12-10 11:35:11.681  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/easter_effect.binarypb_1734386235955)
+12-10 11:35:11.697  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476873
+12-10 11:35:11.710  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476874
+12-10 11:35:11.731  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/drumroll_effect.binarypb_1741114278771
+12-10 11:35:11.731  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/drumroll_effect.binarypb_1741114278771)
+12-10 11:35:11.732  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/thumbs_up_effect.binarypb_1741114142080
+12-10 11:35:11.732  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/thumbs_up_effect.binarypb_1741114142080)
+12-10 11:35:11.749  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476827
+12-10 11:35:11.757  6834  6853 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/applause_effect.binarypb_1741113920033
+12-10 11:35:11.757  6834  6853 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/applause_effect.binarypb_1741113920033)
+12-10 11:35:11.758  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476819
+12-10 11:35:11.765  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/surprise_effect.binarypb_1741114006162
+12-10 11:35:11.765  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/surprise_effect.binarypb_1741114006162)
+12-10 11:35:11.774  6834  6853 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476814
+12-10 11:35:11.794  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476813
+12-10 11:35:11.800  6834  6913 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/sad_effect.binarypb_1741113818303
+12-10 11:35:11.800  6834  6913 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/sad_effect.binarypb_1741113818303)
+12-10 11:35:11.811  6834  6860 D dasx    : Starting download: https://www.gstatic.com/messages/effects/screen_effect_suggestions/anger_effect.binarypb_1741113673590
+12-10 11:35:11.811  6834  6860 V dasx    : Is http uri, downloading (uri: https://www.gstatic.com/messages/effects/screen_effect_suggestions/anger_effect.binarypb_1741113673590)
+12-10 11:35:11.817  6834  6913 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476809
+12-10 11:35:11.829  6834  6860 E MDD     : DownloadProgressMonitor: Can't find file group for uri: android://com.google.android.apps.messaging/files/datadownload/shared/public/datadownloadfile_1796902476824
+12-10 11:35:11.928  7197  7288 I HWUI    : Davey! duration=1499ms; Flags=0, FrameTimelineVsyncId=245108, IntendedVsync=665581657625, Vsync=666048324273, InputEventId=0, HandleInputStart=666053436215, AnimationStart=666053437587, PerformTraversalsStart=666113855922, DrawStart=666113930523, FrameDeadline=667698324207, FrameInterval=666050567706, FrameStartTime=16666666, SyncQueued=666132643773, SyncStart=667652071051, IssueDrawCommandsStart=667652220894, SwapBuffers=668503036771, FrameCompleted=668600149855, DequeueBufferDuration=2594, QueueBufferDuration=158366, GpuCompleted=668600149855, SwapBuffersCompleted=668587152273, DisplayPresentTime=0, CommandSubmissionCompleted=668503036771, 
+12-10 11:35:11.936  7197  7197 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-10 11:35:12.485  7197  7289 D EGL_emulation: app_time_stats: avg=760.31ms min=585.44ms max=935.17ms count=2
+12-10 11:35:12.493  7197  7197 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-10 11:35:12.561  7197  7288 I HWUI    : Davey! duration=2283ms; Flags=0, FrameTimelineVsyncId=245122, IntendedVsync=666064990939, Vsync=667648324209, InputEventId=0, HandleInputStart=667664259944, AnimationStart=667664262488, PerformTraversalsStart=667749791870, DrawStart=667749847643, FrameDeadline=668631657503, FrameInterval=667659050480, FrameStartTime=16666666, SyncQueued=667755396912, SyncStart=668588481843, IssueDrawCommandsStart=668588774929, SwapBuffers=669007851483, FrameCompleted=669181821766, DequeueBufferDuration=4707, QueueBufferDuration=2188588, GpuCompleted=669181821766, SwapBuffersCompleted=669172719853, DisplayPresentTime=0, CommandSubmissionCompleted=669007851483, 
+12-10 11:35:12.561  7197  7288 I HWUI    : Davey! duration=1044ms; Flags=0, FrameTimelineVsyncId=245137, IntendedVsync=667664990875, Vsync=668614990837, InputEventId=0, HandleInputStart=668625566506, AnimationStart=668625567458, PerformTraversalsStart=668646698711, DrawStart=668648306384, FrameDeadline=669214990813, FrameInterval=668623432610, FrameStartTime=16666666, SyncQueued=668649768550, SyncStart=669172844979, IssueDrawCommandsStart=669172949725, SwapBuffers=669177819764, FrameCompleted=669232175926, DequeueBufferDuration=4542451, QueueBufferDuration=396520, GpuCompleted=669232175926, SwapBuffersCompleted=669222344412, DisplayPresentTime=0, CommandSubmissionCompleted=669177819764, 
+12-10 11:35:12.562  7197  7312 D ProfileInstaller: Installing profile for com.familyhealth.app
+12-10 11:35:12.599   561   667 D ActivityManager: freezing 7120 com.android.settings
+12-10 11:35:12.832   362   386 I netd    : tetherGetStats() -> {[]} <0.34ms>
+12-10 11:35:13.061  1401  2640 I IPCThreadState: oneway function results for code 2 on binder at 0x7afeb7e0e510 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-10 11:35:13.486  7197  7289 D EGL_emulation: app_time_stats: avg=68.41ms min=45.06ms max=89.31ms count=14
+12-10 11:35:13.644  7197  7209 I amilyhealth.app: Background concurrent mark compact GC freed 5550KB AllocSpace bytes, 6(128KB) LOS objects, 49% free, 6399KB/12MB, paused 171us,6.868ms total 231.294ms
+--------- beginning of kernel
+12-10 11:35:13.823     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-10 11:35:13.923  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 591KB AllocSpace bytes, 246(12MB) LOS objects, 49% free, 12MB/24MB, paused 369us,11.410ms total 144.089ms
+12-10 11:35:14.488  7197  7289 D EGL_emulation: app_time_stats: avg=70.23ms min=54.54ms max=87.41ms count=14
+12-10 11:35:14.924   561   835 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:35:14.924   561   835 W IPCThreadState: Sending oneway calls to frozen process.
+12-10 11:35:14.930  6834  6834 W JobService: onNetworkChanged() not implemented in androidx.work.impl.background.systemjob.SystemJobService. Must override in a subclass.
+12-10 11:35:15.005  1180  2150 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-10 11:35:15.005  1180  2150 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-10 11:35:15.008  3944  3996 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=54 ]
+12-10 11:35:15.009  3944  4017 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[60767415-d5e6]>Handler" thread_id=60 ]
+12-10 11:35:15.026  3944  4017 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=60 ]
+12-10 11:35:15.430   561  1743 I ActivityManager: Killing 3165:com.google.android.configupdater/u0a135 (adj 965): empty #17
+12-10 11:35:15.446   362   386 I netd    : tetherGetStats() -> {[]} <2.60ms>
+12-10 11:35:15.520   561   596 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_10135/pid_3165
+12-10 11:35:15.521  7197  7289 D EGL_emulation: app_time_stats: avg=70.97ms min=48.92ms max=85.64ms count=14
+12-10 11:35:15.524   363   363 I Zygote  : Process 3165 exited due to signal 9 (Killed)
+12-10 11:35:15.525   561   583 D DisplayManagerService: Drop pending events for gone uid 10135
+12-10 11:35:15.649  6834  6839 I .apps.messaging: Background concurrent mark compact GC freed 575KB AllocSpace bytes, 246(12MB) LOS objects, 49% free, 12MB/24MB, paused 435us,1.423ms total 259.823ms
+12-10 11:35:15.849   561  1737 I ActivityManager: Killing 1708:android.process.media/u0a95 (adj 965): empty #17
+12-10 11:35:15.939   363   363 I Zygote  : Process 1708 exited due to signal 9 (Killed)
+12-10 11:35:15.949   561   583 D DisplayManagerService: Drop pending events for gone uid 10095
+12-10 11:35:15.958   924   936 I ssioncontroller: Waiting for a blocking GC ProfileSaver
+12-10 11:35:15.971   561   596 I libprocessgroup: Removed cgroup /sys/fs/cgroup/uid_10095/pid_1708
+12-10 11:35:16.213   561   667 D ActivityManager: freezing 1657 com.google.android.googlequicksearchbox:search
+12-10 11:35:16.328  7317  7317 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-10 11:35:16.328  7317  7317 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-10 11:35:16.394   151   151 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-10 11:35:16.395  7317  7318 I Gralloc4: mapper 4.x is not supported
+12-10 11:35:16.525     0     0 I servicemanager: Caller(pid=7317,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-10 11:35:16.549  7197  7289 D EGL_emulation: app_time_stats: avg=74.80ms min=54.17ms max=97.41ms count=13
+12-10 11:35:17.599  7197  7289 D EGL_emulation: app_time_stats: avg=69.95ms min=47.33ms max=80.15ms count=14
