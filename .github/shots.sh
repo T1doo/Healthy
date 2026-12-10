@@ -68,6 +68,42 @@ sleep 9
 adb shell input swipe 540 1900 540 600 400
 shot 45-memory-habits 3
 
+# @豚豚 only by the tag: the hint after typing "@", and the green tag in the input.
+for r in mentiondemo/1 mentiondemo/2; do
+  adb shell am force-stop $PKG
+  adb shell am start -W -n $PKG/.MainActivity --es open "$r"
+  shot "50-${r//\//-}" 10
+done
+
+# Family messages with the screen off: the one-time banner, the setup sheet and card, and the notifications.
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open pushsheetdemo
+shot 46-push-sheet 10
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open pushcarddemo
+shot 47-push-card 10
+adb shell am force-stop $PKG
+adb shell am start -W -n $PKG/.MainActivity --es open pushdemo
+shot 48-push-banner 10
+adb shell cmd statusbar expand-notifications
+shot 49-push-notifications 3
+adb shell cmd statusbar collapse
+# Leave the app, force deep sleep, and record whether the service, its wake lock and the watchdog alarm are still there.
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell dumpsys battery unplug
+adb shell dumpsys deviceidle force-idle
+sleep 20
+{
+  echo "== service =="; adb shell dumpsys activity services $PKG/.push.FamilyLinkService | grep -E "ServiceRecord|isForeground|foregroundServiceType|startRequested" 
+  echo "== process =="; adb shell pidof $PKG
+  echo "== wake lock =="; adb shell dumpsys power | grep -i "tuntun:family-link"
+  echo "== watchdog alarm =="; adb shell dumpsys alarm | grep -A2 "FamilyLinkWatchdog\|$PKG" | head -20
+  echo "== crashes =="; adb logcat -d -b crash | tail -40
+} > shots/push-check.txt 2>&1
+adb shell dumpsys deviceidle unforce
+adb shell dumpsys battery reset
+
 # 豚豚's 21:00 每日小结 card on its own.
 adb shell am force-stop $PKG
 adb shell am start -W -n $PKG/.MainActivity --es open summarydemo

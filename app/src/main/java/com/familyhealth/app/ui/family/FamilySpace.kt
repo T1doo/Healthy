@@ -124,9 +124,15 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var nudged by remember { mutableStateOf(setOf<String>()) }
+    // One reminder per family member per day, remembered on this phone so leaving the page can't resend it.
+    val nudgePrefs = remember { context.getSharedPreferences("nudges", android.content.Context.MODE_PRIVATE) }
+    var nudged by remember(today) {
+        mutableStateOf(family.members.map { it.userId }.filter { nudgePrefs.getBoolean("$today:$it", false) }.toSet())
+    }
     fun nudge(m: Member, left: List<String>) {
+        if (m.userId in nudged) return
         nudged = nudged + m.userId
+        nudgePrefs.edit().putBoolean("$today:${m.userId}", true).apply()
         scope.launch {
             try {
                 container.cloud.askTuntunInGroup(
@@ -135,6 +141,7 @@ fun SpacePane(container: AppContainer, family: Family, contentPadding: PaddingVa
                 android.widget.Toast.makeText(context, "豚豚去群里提醒${m.name}啦", android.widget.Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 nudged = nudged - m.userId
+                nudgePrefs.edit().remove("$today:${m.userId}").apply()
                 android.widget.Toast.makeText(context, e.message ?: "没发出去，再试一次", android.widget.Toast.LENGTH_SHORT).show()
             }
         }

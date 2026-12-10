@@ -8,6 +8,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.text.withStyle
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -113,6 +115,8 @@ fun ChatPane(
     var error by remember { mutableStateOf<String?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
+    /** The green 「@豚豚」 tag in the input: only this asks 豚豚, never plain text like "@豚豚辉". */
+    var askTuntun by rememberSaveable { mutableStateOf(false) }
     /** Waiting for 豚豚 to answer an @豚豚 question. */
     var tuntunThinking by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf<String?>(null) }
@@ -156,6 +160,11 @@ fun ChatPane(
     LaunchedEffect(family.id) {
         cloud.chatChanges(family.id).collect { live = true; poke.trySend(Unit) }
     }
+    // Back in the app with the chat showing: mark what arrived meanwhile as read.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.currentStateFlow.collect { if (it.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) poke.trySend(Unit) }
+    }
 
     LaunchedEffect(family.id) {
         while (true) {
@@ -167,7 +176,8 @@ fun ChatPane(
                 messages.firstOrNull()?.let { markRecalled(cloud.recalledSince(it.id)) }
                 likes = cloud.likes(messages.takeLast(80).map { it.id })
                 val newest = messages.lastOrNull()?.id ?: 0L
-                if (newest > markedRead) {
+                // Left on screen while the app is in the background, the chat must not mark messages read.
+                if (newest > markedRead && ChatWatch.foreground) {
                     cloud.markRead(newest); markedRead = newest
                     ChatWatch.seen(newest)
                 }
@@ -220,15 +230,20 @@ fun ChatPane(
         if (t.isEmpty() || sending) return
         sending = true
         val quote = replyTo
+        // Only the tag asks 豚豚, and only for what is typed now (not a greeting tapped on the empty chat).
+        val ask = askTuntun && body == text
         scope.launch {
             val sent = try {
-                cloud.sendText(t, quote?.id).also { addAll(listOf(it)); if (body == text) text = ""; replyTo = null }
+                cloud.sendText(if (ask) "$TUNTUN_TAG $t" else t, quote?.id).also {
+                    addAll(listOf(it)); if (body == text) text = ""; replyTo = null
+                    if (ask) askTuntun = false
+                }
             } catch (e: CloudException) { error = e.message; null }
             sending = false
-            if (sent != null && t.contains("@豚豚")) {
+            if (sent != null && ask) {
                 tuntunThinking = true
                 try {
-                    addAll(listOf(cloud.askTuntunInGroup(t.replace("@豚豚", "").trim().ifEmpty { "你好" }, sent.id)))
+                    addAll(listOf(cloud.askTuntunInGroup(t, sent.id)))
                 } catch (e: CloudException) {
                     error = if (e.code == 503) "豚豚还没接上 AI" else e.message
                 }
@@ -394,9 +409,24 @@ fun ChatPane(
         }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         replyTo?.let { r -> ReplyStrip(r, family, me) { replyTo = null } }
+        // Typing "@" (or "@豚豚") offers the tag right above the input, like picking someone in WeChat.
+        val mentionHint = !askTuntun && !voiceMode && mentionStart(text) != null
+        androidx.compose.animation.AnimatedVisibility(
+            visible = mentionHint,
+            enter = androidx.compose.animation.expandVertically() + fadeIn(),
+            exit = androidx.compose.animation.shrinkVertically() + fadeOut(),
+        ) {
+            MentionHint { text = text.substring(0, mentionStart(text) ?: text.length); askTuntun = true }
+        }
         InputBar(
             text = text,
-            onText = { text = it },
+            onText = { v ->
+                // "@豚豚" followed by a space or punctuation turns into the tag; "@豚豚辉" stays plain text.
+                val m = TYPED_TAG.find(v)
+                if (!askTuntun && m != null) { text = v.removeRange(m.range).trimStart(); askTuntun = true } else text = v
+            },
+            askTuntun = askTuntun,
+            onClearTuntun = { askTuntun = false },
             sending = sending,
             panel = panel,
             voiceMode = voiceMode,
@@ -412,7 +442,7 @@ fun ChatPane(
             onSticker = { panel = if (panel == "sticker") null else "sticker"; if (panel != null) keyboard?.hide() },
             onMore = { panel = if (panel == "more") null else "more"; if (panel != null) keyboard?.hide() },
             onSend = { send(text) },
-            onTuntun = { if (!text.contains("@豚豚")) text = "@豚豚 " + text },
+            onTuntun = { askTuntun = !askTuntun },
         )
         androidx.compose.animation.AnimatedVisibility(
             visible = panel != null && ime == 0.dp,
@@ -422,7 +452,7 @@ fun ChatPane(
             if (panel == "more") MorePanel(
                 onPhoto = { panel = null; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 onFile = { panel = null; filePicker.launch(arrayOf("*/*")) },
-                onTuntun = { panel = null; voiceMode = false; if (!text.contains("@豚豚")) text = "@豚豚 " + text },
+                onTuntun = { panel = null; voiceMode = false; askTuntun = true },
             )
             else StickerPanel(container, onSend = ::sendSticker, onError = { error = it })
         }
@@ -583,7 +613,7 @@ private fun MessageRow(
                         bottomStart = 18.dp, bottomEnd = 18.dp,
                     )
                     Text(
-                        m.body,
+                        withTuntunTag(m.body),
                         color = if (mine) BubbleInk else Palette.Ink,
                         fontSize = 15.sp,
                         lineHeight = 21.sp,
@@ -699,6 +729,7 @@ private fun InputBar(
     voiceMode: Boolean, onVoiceMode: () -> Unit,
     onHoldStart: () -> Boolean, onHoldEnd: (Boolean) -> Unit, onCancelHint: (Boolean) -> Unit,
     onSticker: () -> Unit, onMore: () -> Unit, onSend: () -> Unit, onTuntun: () -> Unit,
+    askTuntun: Boolean = false, onClearTuntun: () -> Unit = {},
 ) {
     @Composable
     fun round(icon: String, on: Boolean, onClick: () -> Unit, size: Int = 21) = Box(
@@ -717,9 +748,18 @@ private fun InputBar(
             HoldToTalk(onHoldStart, onHoldEnd, onCancelHint, Modifier.weight(1f))
         } else {
             InputBox(
-                text, onText, if (sending) "发送中…" else "说点什么，@豚豚 可以问它",
+                text, onText,
+                when { sending -> "发送中…"; askTuntun -> "想问豚豚什么？"; else -> "说点什么，点豚豚可以问它" },
                 modifier = Modifier.weight(1f), singleLine = false, minHeight = 44.dp, maxLength = 500,
-                leading = { com.familyhealth.app.ui.components.TuntunAvatar(28.dp, onTap = onTuntun) },
+                leading = {
+                    androidx.compose.animation.AnimatedContent(
+                        askTuntun, label = "tuntunTag",
+                        transitionSpec = { (fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.7f)) togetherWith fadeOut() },
+                    ) { on ->
+                        if (on) TuntunTag(onClearTuntun)
+                        else com.familyhealth.app.ui.components.TuntunAvatar(28.dp, onTap = onTuntun)
+                    }
+                },
             )
         }
         Spacer(Modifier.width(6.dp))
@@ -764,7 +804,13 @@ private fun TuntunMessage(m: Message, family: Family, sticker: @Composable (org.
             return@Row
         }
         Column(Modifier.widthIn(max = 270.dp)) {
-            Text(if (asker != null) "豚豚 · 回复$asker" else "豚豚", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+            // No quoted question means it came from 「让豚豚提醒…」 in 群空间, not from an @豚豚 in the chat.
+            val label = when {
+                asker == null -> "豚豚"
+                m.replyTo == null -> "豚豚 · ${asker}请它来提醒"
+                else -> "豚豚 · 回复$asker"
+            }
+            Text(label, style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
             val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
             if (m.body.isNotBlank()) Text(
                 m.body, color = Palette.Ink, fontSize = 15.sp, lineHeight = 21.sp,
@@ -797,9 +843,61 @@ private fun TuntunThinking() {
 
 private const val SEND = "M4 12l16 -8l-6 16l-3 -7zM11 13l9 -9"
 
+private const val TUNTUN_TAG = "@豚豚"
+/** "@豚豚" typed by hand and closed with a space or punctuation, so "@豚豚辉" never matches. */
+private val TYPED_TAG = Regex("@豚豚(?=[\\s，。,.!?！？、：:；;])")
+
+/** Where a trailing "@", "@豚" or "@豚豚" starts, if the text ends with one. */
+private fun mentionStart(text: String): Int? =
+    listOf("@豚豚", "@豚", "@").firstOrNull { text.endsWith(it) }?.let { text.length - it.length }
+
+/** A message that asks 豚豚 starts with "@豚豚 "; show that part as a green tag. */
+private fun withTuntunTag(body: String): androidx.compose.ui.text.AnnotatedString =
+    if (body.startsWith("$TUNTUN_TAG ")) androidx.compose.ui.text.buildAnnotatedString {
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFF2E8B3A), fontWeight = FontWeight.SemiBold)) { append(TUNTUN_TAG) }
+        append(body.substring(TUNTUN_TAG.length))
+    } else androidx.compose.ui.text.AnnotatedString(body)
+
+/** The green capsule shown in the input while the message will ask 豚豚; × takes it off. */
+@Composable
+private fun TuntunTag(onClear: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(ChatGreen)
+            .pressable(pressedScale = 0.9f, onClick = onClear)
+            .padding(start = 3.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
+    ) {
+        com.familyhealth.app.ui.components.TuntunAvatar(22.dp)
+        Spacer(Modifier.width(4.dp))
+        Text("@豚豚", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(4.dp))
+        Text("×", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
+    }
+}
+
+/** Offered above the input after typing "@": one tap turns it into the tag. */
+@Composable
+private fun MentionHint(onPick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp)).background(Color(0xFFF4FBEF))
+            .border(1.dp, Color(0xFFCDEBB8), RoundedCornerShape(14.dp))
+            .pressable(pressedScale = 0.97f, onClick = onPick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        com.familyhealth.app.ui.components.TuntunAvatar(30.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("@豚豚", style = Type.Label.copy(fontSize = 15.sp, color = Color(0xFF2E8B3A)))
+            Text("点这里召唤豚豚助手，它会看大家分享的记录来回答", style = Type.Tiny)
+        }
+    }
+}
+
 /** Sample conversation used only by the debug screenshot run, to review chat styling without an account. */
 @Composable
-internal fun ChatPreview(container: AppContainer) {
+internal fun ChatPreview(container: AppContainer, mention: Int = 0) {
     val me = "me"
     val family = Family(
         "demo", "我们家", "",
@@ -819,8 +917,10 @@ internal fun ChatPreview(container: AppContainer) {
         msg(7, "dad", Message.TEXT, "", recalled = true),
         msg(8, "dad", Message.VOICE, "[语音]", org.json.JSONObject().put("sec", 9)),
         msg(9, "mom", Message.TEXT, "@豚豚 这周谁喝水最少呀"),
-        msg(10, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water")),
+        msg(10, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water"), reply = 9),
         msg(11, "me", Message.AI, "妈妈今天太棒啦！康复训练两次都做完了，三餐也按时吃，再多喝两杯水就满分了 💪 我今天有点忙，午饭好像漏掉了，明天记得按时吃饭哦。爸爸今天也辛苦啦～大家早点休息，晚安 🌙", org.json.JSONObject().put("bot", "tuntun").put("summary", demoSummary())),
+        // Sent from 「让豚豚提醒…」 in 群空间: no quoted question.
+        msg(12, "dad", Message.AI, "妈妈～豚豚数了一下，今天还差喝水和康复训练哦。不着急，一件件来，豚豚陪着你 🌱", org.json.JSONObject().put("bot", "tuntun")),
     )
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         LazyColumn(
@@ -840,11 +940,15 @@ internal fun ChatPreview(container: AppContainer) {
                 )
             }
         }
-        ReplyStrip(msgs[7], family, me) {}
+        // mention: 0 = plain, 1 = just typed "@" (hint shows), 2 = the 「@豚豚」 tag is on.
+        if (mention == 0) ReplyStrip(msgs[7], family, me) {}
+        if (mention == 1) MentionHint {}
         InputBar(
-            text = "", onText = {}, sending = false, panel = null, voiceMode = false, onVoiceMode = {},
+            text = when (mention) { 1 -> "@"; 2 -> "今天谁还没喝够水"; else -> "" },
+            onText = {}, sending = false, panel = null, voiceMode = false, onVoiceMode = {},
             onHoldStart = { false }, onHoldEnd = {}, onCancelHint = {},
             onSticker = {}, onMore = {}, onSend = {}, onTuntun = {},
+            askTuntun = mention == 2,
         )
     }
 }

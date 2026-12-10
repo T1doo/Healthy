@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
 /**
  * Watches the family chat while the app is running: keeps the unread count for the tab badge and,
  * when the app is in the background, shows a notification for new messages from family.
- * There is no push server, so nothing arrives once the phone has closed the app.
+ * [com.familyhealth.app.push.FamilyLink] keeps the process alive in the background; if the phone still
+ * killed it, the last notified id is remembered so messages that arrived meanwhile are shown on restart.
  */
 object ChatWatch {
     private const val CHANNEL = "family-chat"
@@ -36,14 +37,23 @@ object ChatWatch {
     /** The app is in the foreground (any screen). */
     @Volatile var foreground = false
     @Volatile private var lastNotified = 0L
+    private var prefs: android.content.SharedPreferences? = null
+
+    private fun remember(id: Long) {
+        if (id <= lastNotified) return
+        lastNotified = id
+        prefs?.edit()?.putLong("chat", id)?.apply()
+    }
 
     fun seen(lastId: Long) {
         _unread.value = 0
-        if (lastId > lastNotified) lastNotified = lastId
+        remember(lastId)
     }
 
     fun start(context: Context, c: AppContainer) {
         createChannel(context)
+        prefs = context.getSharedPreferences("family-link", Context.MODE_PRIVATE)
+        lastNotified = prefs?.getLong("chat", 0L) ?: 0L
         c.scope.launch {
             c.cloud.family.collectLatest { st ->
                 val fam = (st as? FamilyState.In)?.family ?: run { _unread.value = 0; return@collectLatest }
@@ -51,23 +61,27 @@ object ChatWatch {
                 kotlinx.coroutines.coroutineScope {
                     launch { c.cloud.chatChanges(fam.id).collect { refresh(context, c) } }
                     launch { while (true) { kotlinx.coroutines.delay(60_000); refresh(context, c) } }
+                    launch { com.familyhealth.app.push.FamilyLink.pokes.collect { refresh(context, c) } }
                 }
             }
         }
     }
 
     private suspend fun refresh(context: Context, c: AppContainer, first: Boolean = false) {
-        if (open) return
+        // The chat on screen shows new messages itself; but "open" stays true when the user leaves the app with the chat showing.
+        if (open && foreground) return
         runCatching { _unread.value = c.cloud.unreadCount() }
-        if (first) {
-            // Don't notify about history on start, only about what arrives from now on.
-            lastNotified = maxOf(lastNotified, runCatching { c.cloud.messages(limit = 1).lastOrNull()?.id }.getOrNull() ?: 0L)
+        if (first && lastNotified == 0L) {
+            // First run on this phone: don't notify about old history, only about what arrives from now on.
+            remember(runCatching { c.cloud.messages(limit = 1).lastOrNull()?.id }.getOrNull() ?: 0L)
             return
         }
-        val fresh = runCatching { c.cloud.newFromOthers(lastNotified) }.getOrNull().orEmpty()
+        val fresh = runCatching { c.cloud.newFromOthers(lastNotified) }.getOrNull() ?: return
         if (fresh.isEmpty()) return
-        lastNotified = fresh.last().id
-        if (!foreground) notify(context, c, fresh)
+        remember(fresh.last().id)
+        // After a restart, catch up on what came in while the app was closed, but not on anything stale.
+        val shown = if (first) fresh.filter { it.createdAt.isAfter(java.time.Instant.now().minusSeconds(12 * 3600)) } else fresh
+        if (!foreground && shown.isNotEmpty()) notify(context, c, shown)
     }
 
     private fun notify(context: Context, c: AppContainer, msgs: List<com.familyhealth.app.cloud.Message>) {
@@ -98,6 +112,31 @@ object ChatWatch {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFY_ID, n)
+    }
+
+    /** Sample notifications for the CI screenshots: a chat message, a check-in and the quiet background one. */
+    internal fun demoNotify(context: Context) {
+        createChannel(context)
+        com.familyhealth.app.push.FamilyLink.createChannel(context)
+        val nm = NotificationManagerCompat.from(context)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        nm.notify(com.familyhealth.app.push.FamilyLink.NOTIFY_ID, com.familyhealth.app.push.FamilyLink.buildNotification(context))
+        val lines = listOf("妈妈：[打卡] 康复训练 ✓", "妈妈：今天脚踝没那么肿了", "爸爸：[表情]")
+        val style = NotificationCompat.InboxStyle().also { s -> lines.forEach { s.addLine(it) } }
+        nm.notify(
+            NOTIFY_ID,
+            NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(0xFF5DBB63.toInt())
+                .setContentTitle("我们家（3 条新消息）")
+                .setContentText(lines.last())
+                .setStyle(style)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .build(),
+        )
     }
 
     fun clearNotification(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFY_ID)

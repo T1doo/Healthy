@@ -394,7 +394,7 @@ class Cloud(context: Context) {
         val uid = userId ?: return 0
         val reads = JSONArray(request("GET", "/rest/v1/message_reads?family_id=eq.${f.id}&user_id=eq.$uid&select=last_read_id"))
         val last = if (reads.length() > 0) reads.getJSONObject(0).optLong("last_read_id") else 0L
-        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}&id=gt.$last&user_id=neq.$uid&recalled_at=is.null&select=id&limit=100"))
+        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}&id=gt.$last&or=(user_id.neq.$uid,kind.eq.ai)&recalled_at=is.null&select=id&limit=100"))
         return arr.length()
     }
 
@@ -402,7 +402,8 @@ class Cloud(context: Context) {
     suspend fun newFromOthers(afterId: Long): List<Message> {
         val f = familyNow ?: return emptyList()
         val uid = userId ?: return emptyList()
-        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}&id=gt.$afterId&user_id=neq.$uid&recalled_at=is.null&order=id.asc&limit=20"))
+        // 豚豚's posts (the 21:00 小结 is stored under the family owner's id) count as from others.
+        val arr = JSONArray(request("GET", "/rest/v1/messages?family_id=eq.${f.id}&id=gt.$afterId&or=(user_id.neq.$uid,kind.eq.ai)&recalled_at=is.null&order=id.asc&limit=20"))
         return (0 until arr.length()).map { parseMessage(arr.getJSONObject(it)) }
     }
 

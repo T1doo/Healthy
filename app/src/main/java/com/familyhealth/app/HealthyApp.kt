@@ -37,6 +37,13 @@ class HealthyApp : Application(), coil.ImageLoaderFactory {
         container.personalSync.start()
         com.familyhealth.app.ui.family.ChatWatch.start(this, container)
         com.familyhealth.app.ui.family.CheerWatch.start(this, container)
+        // Stay connected to the family in the background while signed in to one (see FamilyLink).
+        com.familyhealth.app.push.FamilyLink.createChannel(this)
+        container.scope.launch {
+            container.cloud.family.collect { st ->
+                if (st !is com.familyhealth.app.cloud.FamilyState.Unknown) com.familyhealth.app.push.FamilyLink.sync(this@HealthyApp)
+            }
+        }
     }
 }
 
