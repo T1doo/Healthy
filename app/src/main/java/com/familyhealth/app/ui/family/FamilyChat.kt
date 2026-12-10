@@ -804,7 +804,13 @@ private fun TuntunMessage(m: Message, family: Family, sticker: @Composable (org.
             return@Row
         }
         Column(Modifier.widthIn(max = 270.dp)) {
-            Text(if (asker != null) "豚豚 · 回复$asker" else "豚豚", style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+            // No quoted question means it came from 「让豚豚提醒…」 in 群空间, not from an @豚豚 in the chat.
+            val label = when {
+                asker == null -> "豚豚"
+                m.replyTo == null -> "豚豚 · ${asker}请它来提醒"
+                else -> "豚豚 · 回复$asker"
+            }
+            Text(label, style = Type.Tiny, color = BubbleInk, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
             val shape = RoundedCornerShape(topStart = 5.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
             if (m.body.isNotBlank()) Text(
                 m.body, color = Palette.Ink, fontSize = 15.sp, lineHeight = 21.sp,
@@ -911,8 +917,10 @@ internal fun ChatPreview(container: AppContainer, mention: Int = 0) {
         msg(7, "dad", Message.TEXT, "", recalled = true),
         msg(8, "dad", Message.VOICE, "[语音]", org.json.JSONObject().put("sec", 9)),
         msg(9, "mom", Message.TEXT, "@豚豚 这周谁喝水最少呀"),
-        msg(10, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water")),
+        msg(10, "mom", Message.AI, "这周爸爸喝水最少哦，平均每天才 900 ml，比目标少了一半 💧 妈妈你每天都喝够了，真棒！爸爸记得在桌上放个水杯呀～", org.json.JSONObject().put("bot", "tuntun").put("sticker", "water"), reply = 9),
         msg(11, "me", Message.AI, "妈妈今天太棒啦！康复训练两次都做完了，三餐也按时吃，再多喝两杯水就满分了 💪 我今天有点忙，午饭好像漏掉了，明天记得按时吃饭哦。爸爸今天也辛苦啦～大家早点休息，晚安 🌙", org.json.JSONObject().put("bot", "tuntun").put("summary", demoSummary())),
+        // Sent from 「让豚豚提醒…」 in 群空间: no quoted question.
+        msg(12, "dad", Message.AI, "妈妈～豚豚数了一下，今天还差喝水和康复训练哦。不着急，一件件来，豚豚陪着你 🌱", org.json.JSONObject().put("bot", "tuntun")),
     )
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         LazyColumn(
